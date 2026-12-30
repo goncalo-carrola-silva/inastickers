@@ -214,7 +214,7 @@ function rodape(){const fim=viradas===LOTE,n=abertos.filter(a=>a.novo).length;$(
 function packs(){const p=$('pack'),ok=pronto;premios();p.classList.remove('r');p.hidden=!!abertos;$('toque').hidden=true;$('leque').hidden=$('pA').hidden=!abertos;
   if(abertos){$('leque').innerHTML=abertos.map((a,k)=>`<button class="carta" data-k="${k}" style="animation-delay:${k*70}ms" aria-label="Sticker ${k+1}">${carta(a)}</button>`).join('');rodape();return}
   $('toque').hidden=!!abertos||!ok||!S.saq;p.innerHTML=pack();p.disabled=!ok||!S.saq;
-  $('pT').textContent=!pronto?'Getting your packs ready':S.saq?(S.saq===1?'You have 1 pack':`You have ${S.saq} packs`):'Three more tomorrow';
+  $('pT').textContent=!pronto?'Getting your packs ready':S.saq?(S.saq===1?'You have 1 pack':`You have ${S.saq} packs`):`${POR_DIA} more tomorrow`;
   $('pS').textContent=!pronto?'':S.saq?'':'New packs arrive at midnight. You can save up to three days’ worth.'}
 
 /* ---------- album ---------- */
@@ -657,7 +657,7 @@ let atalho=null;
 function casa(){const g=S?CROMOS.filter(x=>colado(x.id)):[],p=S?EQ.reduce((t,e)=>t+pend(e),0):0,rep=S?CROMOS.reduce((t,x)=>t+extra(x.id),0):0,f=g.length/CROMOS.length,ok=pronto,nt=osTimes().length;
   const top=g.filter(x=>x.t==='j').sort((a,b)=>b.r-a.r||a.id-b.id).slice(0,3),carta=(c,x,y,a)=>`<g transform="translate(${x} ${y}) rotate(${a})"><rect x="-34" y="-47" width="68" height="94" rx="8" fill="#fffdf2"/><rect x="-28" y="-41" width="56" height="64" rx="4" fill="${c}"/><path d="M-20 34H20" stroke="#3b1526" stroke-width="5" stroke-linecap="round"/></g>`;
   const l=(h,c,t,sub,arte)=>`<a class="separa" href="#${h}"><div class="ilus" style="background:${c}">${arte}</div><b>${t}</b><span>${sub}</span></a>`;
-  $('lugares').innerHTML=l('packs','#f0a04a','Packs',!ok?'':S.saq+S.g.pr.length?`${S.saq+S.g.pr.length} to open`:'Three more tomorrow',`<div class="saq"${ok&&!(S.saq+S.g.pr.length)?' style="opacity:.55"':''}>${pack()}</div>`)
+  $('lugares').innerHTML=l('packs','#f0a04a','Packs',!ok?'':S.saq+S.g.pr.length?`${S.saq+S.g.pr.length} to open`:`${POR_DIA} more tomorrow`,`<div class="saq"${ok&&!(S.saq+S.g.pr.length)?' style="opacity:.55"':''}>${pack()}</div>`)
    +l('album','#17694a','Album',ok?`${cheias()} of ${EQ.length} pages full`:'',`<div class="tres">${[0,1,2].map(i=>top[i]?`<div>${cromo(top[i])}</div>`:'<div class="vago"></div>').join('')}</div>`)
    +l('team','#b8330f','My Team',ok?(nt===1?'1 team':nt?`${nt} teams`:'Build your eleven'):'',`<svg viewBox="0 0 150 150" aria-hidden="true"><g fill="none" stroke="#fff8e6" stroke-width="4" opacity=".55"><path d="M18 12H132V138H18ZM18 75H132M50 138V116H100V138M50 12V34H100V12"/><circle cx="75" cy="75" r="17"/></g><g fill="#ffc93c">${[[75,126],[32,100],[60,106],[90,106],[118,100],[75,86],[42,66],[108,66],[75,52],[52,28],[98,28]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="8"/>`).join('')}</g></svg>`)
    +l('match','#8c1c3a','Match',ok?(S.g.o===hoje()?'Won today':esc(equipaDia().nome)):'',ok?`<div class="brasH">${brasao(equipaDia())}</div>`:'')
