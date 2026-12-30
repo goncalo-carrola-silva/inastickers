@@ -582,7 +582,7 @@ const FRASE={golo:[n=>`GOAL! ${n} scores!`,n=>`GOAL! ${n} finds the net!`,n=>`GO
 const umaDe=l=>l[Math.random()*l.length|0],prontos=()=>osTimes().map((m,k)=>({m,k})).filter(({m})=>m.t.every(i=>i!==null));
 function comeca(k){const m=osTimes()[k];if(!m||m.t.some(i=>i===null)||J&&!J.fim)return;const d=hoje(),e=equipaDia(d),r=escala(e),pos=TATS.get(TATICAS[e.k]).pos;
   J={d,e,m,m0:m,nome:m.n||`Team ${k+1}`,min:0,g:[0,0],sub:0,bA:m.b.map(i=>i),a:m.t.map((i,q)=>novoJ(TODOS[i],TATS.get(m.f).pos[q])),b:r.onze.map((x,q)=>novoJ(x,pos[q])),bB:e.cromos.filter(x=>x.t==='j'&&!r.onze.includes(x)),log:[],para:false,meio:false,fim:false,oculto:0};
-  diz('Kick-off!');corre();jogo();scrollTo(0,0)}
+  diz('Kick-off!');corre();jogo();if(innerWidth<=820)$('jogoC').scrollIntoView();else scrollTo(0,0)}
 const diz=(t,c='')=>{J.log.unshift([J.min,t,c]);J.log.length=Math.min(J.log.length,60)};
 function corre(){clearTimeout(tJ);if(J&&!J.para&&!J.fim)tJ=setTimeout(anda,rapido?90:330)}
 function pausa(p=true){if(!J||J.fim)return;J.para=p;if(!p)J.meio=false;corre();jogo()}
@@ -602,8 +602,13 @@ function trocaJ(k){if(!J||J.fim)return;J.para=true;corre();jogo();const j=J.a[k]
   const bt=(x,at,en)=>`<button type="button" ${at}>${cromo(x)}<small>${POS[x.pos]}${en==null?'':`, ${Math.round(en)}% energy`}</small></button>`;
   abreD(`<h3 tabindex="-1" autofocus style="outline:0">${esc(j.x.nome)}</h3><p>${POS[j.role]} spot, ${Math.round(j.en)}% energy.${j.x.pos===j.role?'':` Out of position: ${POS[j.x.pos].toLowerCase()}.`}</p>${pode?`<h4>Bring on (${MAXSUB-J.sub} left)</h4><div class="esc">${livres.map(x=>bt(x,`data-en="${x.id}"`)).join('')}</div>`:'<h4>No substitutions left</h4>'}<h4>Switch places with</h4><div class="esc">${J.a.map((q,i)=>i===k?'':bt(q.x,`data-tr="${i}"`,q.en)).join('')}</div>`);
   $('dlgC').onclick=e=>{const b=e.target.closest('[data-en],[data-tr]');if(!b)return;e.stopPropagation();$('dlgC').onclick=null;$('dlg').close();if(!J||J.fim)return;
-    if(b.dataset.en){const i=+b.dataset.en,q=J.bA.indexOf(i);if(q<0||J.sub>=MAXSUB)return;J.bA[q]=null;J.sub++;diz(`${J.nome}: ${TODOS[i].nome} on for ${j.x.nome}.`);j.x=TODOS[i];j.en=100}
+    if(b.dataset.en){const i=+b.dataset.en,q=J.bA.indexOf(i);if(q<0||J.sub>=MAXSUB)return;entraJ(q,j)}
     else{const q=J.a[+b.dataset.tr];[j.x,q.x]=[q.x,j.x];[j.en,q.en]=[q.en,j.en]}jogo()}}
+/* tocar num suplente: escolher quem sai */
+function entraJ(q,j){const x=TODOS[J.bA[q]];J.bA[q]=null;J.sub++;diz(`${J.nome}: ${x.nome} on for ${j.x.nome}.`);j.x=x;j.en=100}
+function trocaB(q){if(!J||J.fim||J.sub>=MAXSUB||J.bA[q]==null)return;J.para=true;corre();jogo();const x=TODOS[J.bA[q]];
+  abreD(`<h3 tabindex="-1" autofocus style="outline:0">Bring on ${esc(x.nome)}</h3><p>${POS[x.pos]}. ${MAXSUB-J.sub} substitutions left. Choose who comes off.</p><div class="esc">${J.a.map((j,i)=>`<button type="button" data-s="${i}">${cromo(j.x)}<small>${POS[j.role]}, ${Math.round(j.en)}% energy</small></button>`).join('')}</div>`);
+  $('dlgC').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;e.stopPropagation();$('dlgC').onclick=null;$('dlg').close();if(!J||J.fim||J.sub>=MAXSUB||J.bA[q]==null)return;entraJ(q,J.a[+b.dataset.s]);jogo()}}
 function tatJ(f){if(!J||J.fim||!TATS.has(f))return;const en=new Map(J.a.map(j=>[j.x.id,j.en])),m={f:J.m.f,t:J.a.map(j=>j.x.id)};mudaTat(m,f);J.m={...J.m,f};J.a=m.t.map((i,q)=>({x:TODOS[i],role:TATS.get(f).pos[q],en:en.get(i)}));J.para=true;diz(`${J.nome} switch to ${TATS.get(f).des}.`);corre();jogo()}
 const raridades=l=>NIV.map((n,r)=>[l.filter(x=>x.r===r).length,r]).filter(([n])=>n).reverse().map(([n,r])=>`<span class="niv niv${r}">${n} ${NIV[r]}</span>`).join(' ');
 function jogo(){if(vista()!=='match')return;const o=$('jogoC');if(!pronto){o.innerHTML='';return}
@@ -615,12 +620,13 @@ function jogo(){if(vista()!=='match')return;const o=$('jogoC');if(!pronto){o.inn
   o.innerHTML=`<div class="painel placar"><div class="pl"><span>${esc(J.nome)}</span><b>${J.g[0]} : ${J.g[1]}</b><span>${esc(J.e.nome)}</span></div><p class="est2" role="status">${est}</p><div class="barra"><i style="width:${J.min/90*100}%"></i></div>
     <div class="acoes">${J.fim?'<button class="b v" id="jOutra">Back to the team of the day</button>':`<button class="b v" id="jPausa">${J.meio?'Start second half':J.para?(J.min?'Resume':'Start'):'Pause'}</button><button class="b" id="jRap" aria-pressed="${rapido}">${rapido?'Normal speed':'Faster'}</button>`}</div>
     ${J.fim&&J.des?.l.length?`<div class="dj"><p>${J.des.packs?'All weekly challenges done! You won 2 extra packs.':J.des.l.length>1?'Weekly challenges complete':'Weekly challenge complete'}</p>${J.des.l.map(x=>`<b>${esc(x)}</b>`).join('')}</div>`:''}${J.fim&&J.pr?`<div class="ganho"><p><b>${J.prNovo?'You won a new sticker!':'You won a sticker!'}</b></p>${cromo(J.pr)}${legenda(J.pr)}${J.prNovo?`<button class="b v" id="jCola">Go and glue</button>`:''}</div>`:''}</div>
-   <div class="w"><div class="jg"><div class="lado"><div class="ficha">${J.fim?'':`<label>Tactic <select id="jTat">${$('tTat').innerHTML}</select></label><p>${MAXSUB-J.sub} substitutions left. Tap a player to make a change.</p>`}<h3>Commentary</h3><ol class="rel">${relato()}</ol></div></div>
-   <div id="jCampo">${campoS}<div id="jLinhas">${T.lin.map(({n,larga})=>`<div class="linha${larga?' larga':''}${n>4?' cheia':''}">${Array.from({length:n},()=>{const j=J.a[k];return `<button class="lugar${j.x.pos===j.role?'':' fora'}" data-j="${k++}" ${J.fim?'disabled':''} aria-label="${esc(j.x.nome)}, ${Math.round(j.en)}% energy">${cromo(j.x)}<span class="en"><i style="width:${j.en}%;background:${corEn(j.en)}"></i></span></button>`}).join('')}</div>`).join('')}</div></div></div></div>`;
+   <div class="w"><div class="jg"><div class="lado"><div class="ficha">${J.fim?'':`<label>Tactic <select id="jTat">${$('tTat').innerHTML}</select></label><p>${MAXSUB-J.sub} substitutions left. Tap a player or a substitute to make a change.</p>`}<h3>Commentary</h3><ol class="rel">${relato()}</ol></div></div>
+   <div class="jc"><div id="jCampo">${campoS}<div id="jLinhas">${T.lin.map(({n,larga})=>`<div class="linha${larga?' larga':''}${n>4?' cheia':''}">${Array.from({length:n},()=>{const j=J.a[k];return `<button class="lugar${j.x.pos===j.role?'':' fora'}" data-j="${k++}" ${J.fim?'disabled':''} aria-label="${esc(j.x.nome)}, ${Math.round(j.en)}% energy">${cromo(j.x)}<span class="en"><i style="width:${j.en}%;background:${corEn(j.en)}"></i></span></button>`}).join('')}</div>`).join('')}</div></div>
+    <div class="ficha banco5"><h3>Bench</h3><div id="jBanco" class="sup">${J.bA.map((i,q)=>i===null?'<span class="lugar vz usado" aria-label="Empty"></span>':`<button class="lugar" data-b="${q}" ${J.fim||J.sub>=MAXSUB?'disabled':''} aria-label="${esc(TODOS[i].nome)}, substitute">${cromo(TODOS[i])}</button>`).join('')}</div></div></div></div></div>`;
   if(J.fim){$('jOutra').onclick=()=>{J=null;jogo();scrollTo(0,0)};if($('jCola'))$('jCola').onclick=()=>{const i=J.pr.id;J=null;vaiPara(i)}}
   else{$('jTat').value=J.m.f;$('jTat').onfocus=$('jTat').onpointerdown=()=>{if(!J.para){J.para=true;clearTimeout(tJ);$('jPausa').textContent='Resume'}};$('jTat').onchange=e=>tatJ(e.target.value);$('jPausa').onclick=()=>pausa(!J.para);$('jRap').onclick=()=>{rapido=!rapido;corre();jogo()}}}
 let kJ=-1;const campoS=[...$('campo').querySelectorAll('svg')].map(x=>x.outerHTML).join('');
-$('jogoC').addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(b)trocaJ(+b.dataset.j)});
+$('jogoC').addEventListener('click',e=>{const b=e.target.closest('[data-j],[data-b]');if(b)b.dataset.j?trocaJ(+b.dataset.j):trocaB(+b.dataset.b)});
 $('bonus').onclick=e=>{const b=e.target.closest('[data-pr]');if(b)abrePremio(+b.dataset.pr)};
 
 /* ---------- entrada: os seis separadores como cromos, com o estado de cada um ---------- */

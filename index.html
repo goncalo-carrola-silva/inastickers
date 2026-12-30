@@ -149,9 +149,17 @@ h1{font-size:27px}nav{width:100%;justify-content:space-between;gap:0}nav a{paddi
 .en{position:absolute;left:6%;right:6%;top:4%;height:7px;border-radius:4px;background:#0008;overflow:hidden}.en i{display:block;height:100%}.lugar.fora::before{content:"!";position:absolute;z-index:2;right:-5px;top:-7px;width:22px;height:22px;border-radius:50%;background:var(--verm);color:#fff;font:700 15px/22px Barlow,Arial,sans-serif;text-align:center}.jg .lugar:disabled{color:inherit;cursor:default}
 .esc{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:12px 10px;margin-top:8px}.esc button{border:0;background:none;padding:0;text-align:center}.esc .cromo{width:100%;margin:0}.esc small{display:block;margin-top:4px;font-weight:600;line-height:1.2}
 @media(max-width:820px){.jg{display:flex!important;flex-direction:column-reverse}.rel{max-height:220px}}
-#team #tFolha{grid-template-columns:minmax(0,1fr);gap:14px;padding-top:16px}#team .tTopo{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}#tEstado{grid-column:1/-1}#tBanco{grid-template-columns:repeat(5,minmax(0,1fr));max-width:640px}#tConta{margin-top:6px}body:has(#team:not([hidden])) #barra{display:none}
+#team #tFolha{grid-template-columns:minmax(0,1fr);gap:14px;padding-top:16px}#team .tTopo{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}#tEstado{grid-column:1/-1}:is(#tBanco,#jBanco){grid-template-columns:repeat(5,minmax(0,1fr));max-width:640px}.jc{display:grid;gap:14px}.jc .usado{background:none!important;opacity:.35}#tConta{margin-top:6px}body:has(#team:not([hidden])) #barra,body:has(#match:not([hidden]) .jg) #barra{display:none}
 .dj{display:grid;gap:6px;justify-items:center;font-weight:600}.dj b{background:var(--campo);color:#fff;border-radius:8px;padding:5px 12px}
 #album .setas{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 0}#album #folha{padding-top:14px}
+/* telemóvel: onze e banco cabem no ecrã; todas as cartas do mesmo tamanho (até 6 linhas mais o banco, 5 por linha) */
+@media(max-width:560px){#topo #chapa{max-width:calc(100% - 172px)}}
+@media(max-width:820px){#team{--fora:226px}#match{--fora:206px}:is(#team,#match){--cw:clamp(50px,min((100vw - 56px)/5,((100svh - var(--fora))/7 - 5px)*.75),104px)}
+#team #tFolha{gap:8px;padding-top:8px}#team .tTopo{padding:7px;gap:7px}#team .tTopo label{font-size:0;gap:0}#team .tTopo :is(input,select){font-size:16px;min-height:42px!important;padding-block:4px}#tEstado{display:none}
+:is(#tCampo,#jCampo){border-radius:12px 12px 0 0!important}:is(#tLinhas,#jLinhas){gap:5px!important;padding:8px 6px!important;justify-content:space-evenly!important}:is(#tLinhas,#jLinhas) .linha{gap:6px!important}:is(#tLinhas,#jLinhas) .linha.larga{justify-content:space-evenly}:is(#tLinhas,#jLinhas) .linha .lugar,.banco5 .lugar{flex:0 0 var(--cw)!important;width:var(--cw)}
+:is(#tCampo,#jCampo,.banco5) .lugar.vz{padding:1px!important;gap:0}:is(#tCampo,#jCampo,.banco5) .vz .mais{font-size:28px!important;line-height:26px!important}:is(#tCampo,#jCampo,.banco5) .vz span:last-child{font-size:13px!important}
+.ficha.banco5{display:block!important;margin-top:-8px;border-radius:0 0 12px 12px;padding:6px 6px 8px}.banco5 h3{font-size:14px!important;margin:0 0 3px;text-align:center}:is(#tBanco,#jBanco){display:flex;justify-content:center;gap:6px;max-width:none}.jc{gap:8px}
+#match .jg{padding-top:8px}#match .placar:has(+.w){margin:6px auto 0;padding:8px 12px;gap:5px;grid-template-columns:minmax(0,1fr) auto;align-items:center}#match .placar:has(+.w)>:not(.est2,.barra){grid-column:1/-1}#match .placar .pl{font-size:19px}#match .placar .pl b{font-size:32px}#match .placar .barra{order:2}#match .placar .est2{order:3;font-size:16px}#match .placar .acoes{order:4}#match .placar .acoes .b{min-height:42px;padding-block:5px;flex:1}#match .placar :is(.dj,.ganho){order:5}}
 /* páginas com tema */
 #cenaT,#clima{display:none}.comTema #cena{display:none}
 .comTema{--vis:clamp(176px,25vw,440px)}.comTema #vista{height:var(--vis)}
@@ -175,7 +183,7 @@ h1{font-size:27px}nav{width:100%;justify-content:space-between;gap:0}nav a{paddi
 #cads button{border:0;background:none;text-align:left;display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:14px;align-items:center;min-height:44px;padding:0;font-weight:700}
 textarea{width:100%;height:90px;border:2px solid var(--tinta);border-radius:10px;background:#fffdf2;padding:10px;font-size:16px;margin:12px 0}
 </style>
-<section id="team" hidden><div class="w"><div id="tFolha" hidden><div class="ficha tTopo"><label>Name <input id="tNome" maxlength="24" autocomplete="off"></label><label>Tactic <select id="tTat"></select></label><p id="tEstado" role="status"></p></div><div id="tCampo"><div id="tLinhas"></div></div><div class="ficha"><h3>Bench</h3><div id="tBanco" class="sup"></div></div></div></div>
+<section id="team" hidden><div class="w"><div id="tFolha" hidden><div class="ficha tTopo"><label>Name <input id="tNome" maxlength="24" autocomplete="off"></label><label>Tactic <select id="tTat"></select></label><p id="tEstado" role="status"></p></div><div id="tCampo"><div id="tLinhas"></div></div><div class="ficha banco5"><h3>Bench</h3><div id="tBanco" class="sup"></div></div></div></div>
 <div class="painel"><h2>Your teams</h2><p id="tConta"></p><p id="tVazio" hidden>Only stickers glued in your album can join a team. Open a pack and glue some players first.</p><div id="tLista" class="eqs" aria-label="Your teams"></div><div class="tAc"><button class="b v" id="tNova" hidden></button><button class="b c" id="tApaga" hidden>Delete team</button></div></div>
 <div class="painel" id="desafios"><h3>Weekly challenges</h3><div id="dLista"></div></div></section>
 <section id="match" hidden><div id="jogoC"></div></section>
@@ -222,9 +230,9 @@ dialog h3{font-size:32px;margin-bottom:6px}dialog h4{margin:16px 0 0}dialog .aco
 <div id="recado" popover="manual" role="status" hidden></div>
 <dialog id="dlg"><div id="dlgC"></div></dialog>
 
-<script src="dados.js?v=16"></script>
-<script src="taticas.js?v=16"></script>
-<script src="temas.js?v=16"></script>
-<script src="app.js?v=16"></script>
-<script src="pwa.js?v=16"></script>
+<script src="dados.js?v=17"></script>
+<script src="taticas.js?v=17"></script>
+<script src="temas.js?v=17"></script>
+<script src="app.js?v=17"></script>
+<script src="pwa.js?v=17"></script>
 </body></html>
