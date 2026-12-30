@@ -12,3 +12,5 @@ A personal, non-commercial football sticker album that installs on a phone (PWA)
 Collections and pictures imported on a device stay on each device and are never uploaded here.
 
 To run it locally: `python3 -m http.server`, then open `http://localhost:8000`.
+
+When publishing, bump the version in both `sw.js` (`CACHE`) and the `?v=` of the scripts in `index.html`, so a device never mixes old and new files.
