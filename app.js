@@ -663,8 +663,7 @@ function casa(){const g=S?CROMOS.filter(x=>colado(x.id)):[],p=S?EQ.reduce((t,e)=
    +l('match','#8c1c3a','Match',ok?(S.g.o===hoje()?'Won today':esc(equipaDia().nome)):'',ok?`<div class="brasH">${brasao(equipaDia())}</div>`:'')
    +l('swaps','#6b2d7b','Swaps',ok?(rep===1?'1 spare':rep?`${rep} spares`:'No spares yet'):'',`<svg viewBox="0 0 220 150" aria-hidden="true">${carta('#d9975b',62,75,-8)}${carta('#ffc93c',158,75,8)}<g fill="none" stroke="#fff8e6" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M86 16Q110 4 134 16M124 5l11 11-14 8M134 134Q110 146 86 134M96 145L85 134l14-8"/></g></svg>`)
    +l('progress','#1f4fa3','Progress',ok?`${g.length} of ${CROMOS.length} glued`:'',`<svg viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="58" fill="none" stroke="#ffffff38" stroke-width="16"/>${f?`<circle cx="75" cy="75" r="58" fill="none" stroke="#ffc93c" stroke-width="16" pathLength="100" stroke-dasharray="${f*100} 100" transform="rotate(-90 75 75)"/>`:''}<text x="75" y="86" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="34" fill="#fff8e6">${pct(g.length,CROMOS.length)}</text></svg>`);
-  const perto=S?EQ.map((e,i)=>({e,i,n:nEq(e),f:e.cromos.length-nEq(e)})).filter(t=>t.n&&t.f).sort((a,b)=>a.f-b.f)[0]:null;
-  const[t,b,fn]=!ok?['','',null]:p?[p===1?'1 sticker to glue':`${p} stickers to glue`,'Glue',()=>$('falta').click()]:!g.length?['Your album is empty','Open a pack',()=>location.hash='packs']:perto?[`${perto.e.nome}: ${perto.f} missing`,'View',()=>{eq=perto.i;location.hash='album'}]:['','',null];
+  const[t,b,fn]=!ok?['','',null]:p?[p===1?'1 sticker to glue':`${p} stickers to glue`,'Glue',()=>$('falta').click()]:!g.length?['Your album is empty','Open a pack',()=>location.hash='packs']:['','',null];
   atalho=fn;$('dica').hidden=!fn;$('dica').innerHTML=`<span>${esc(t)}</span><b>${b}</b>`}
 
 /* ---------- navegação ---------- */
