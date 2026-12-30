@@ -86,7 +86,7 @@ select{min-height:46px;border:0;border-radius:10px;background:var(--papel);paddi
 h1 a{display:flex;align-items:center;gap:9px;color:inherit;text-decoration:none;min-height:44px}h1 svg{width:25px;height:25px;flex:none}
 .casa #topo{background:none}.casa #topo h1,.casa #topo nav,.casa #barra{display:none}.casa #chapa{margin-left:0;background:#432034d9}body.casa{padding-bottom:0}
 #home{width:min(100% - 32px,1100px);margin:auto;min-height:calc(100vh - 76px);min-height:calc(100dvh - 76px);display:flex;flex-direction:column;justify-content:center;gap:16px;padding-bottom:max(16px,env(safe-area-inset-bottom))}
-#home .nome{font-size:min(16.5vw,120px);text-align:center;color:#ffd75a;text-shadow:0 4px 0 #3b1526;line-height:.95}
+#home .nome svg{width:.46em;height:.92em;filter:drop-shadow(0 4px 0 #3b1526)}#home .nome{display:flex;align-items:center;justify-content:center;gap:.1em;font-size:min(15vw,120px);color:#ffd75a;text-shadow:0 4px 0 #3b1526;line-height:.95}
 #lugares{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(140px,1fr);gap:12px;flex:1;max-height:600px}
 .separa{display:flex;flex-direction:column;background:#fffaea;border-radius:14px;padding:8px 8px 10px;color:var(--tinta);text-decoration:none;transition:transform .15s}.separa:hover{transform:translateY(-4px)}.separa:active{transform:scale(.97)}
 .ilus{flex:1 1 0;min-height:0;border-radius:8px;overflow:hidden;position:relative;margin-bottom:7px}.ilus>svg{position:absolute;inset:8%;width:84%;height:84%}
@@ -97,7 +97,7 @@ h1 a{display:flex;align-items:center;gap:9px;color:inherit;text-decoration:none;
 @media(min-width:821px){#lugares{grid-template-columns:repeat(6,1fr);flex:none;grid-auto-rows:320px}}
 @media(max-width:560px){#topo h1{font-size:25px}#topo h1 a{gap:5px}#topo h1 svg{width:22px;height:22px}#topo header .w{gap:6px 10px}#chapa{padding-right:10px;gap:7px}#chapa b,#chapa small{max-width:7.6em}}@media(max-height:700px){#home{gap:10px}#home .nome{font-size:min(14vw,72px)}#lugares{grid-auto-rows:minmax(120px,1fr)}.separa b{font-size:24px}#dica{min-height:50px;padding-block:5px}}
 </style>
-<section id="home" hidden><h1 class="nome">Inastickers</h1><div id="lugares"></div><button id="dica" hidden></button></section>
+<section id="home" hidden><h1 class="nome"><svg viewBox="150 46 212 420" aria-hidden="true"><path d="M260 48H360L282 215H354L163 464L225 262H152Z" fill="#ffc93c"/><path d="M260 48H284L185 262H152Z" fill="#ffe48a"/></svg>Inastickers</h1><div id="lugares"></div><button id="dica" hidden></button></section>
 <section id="packs" hidden><svg id="ceu" viewBox="0 0 1200 760" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><use href="#cenario" transform="translate(0 -152)"/><path d="M-200 552Q600 516 1400 552V900H-200Z" fill="url(#gr)"/><path d="M-200 596Q600 552 1400 596V636Q600 592 -200 636ZM-200 690Q600 642 1400 690V734Q600 688 -200 734Z" fill="#fff" opacity=".05"/><ellipse cx="600" cy="646" rx="330" ry="48" fill="none" stroke="#fff6d0" stroke-width="4" opacity=".65"/><ellipse cx="380" cy="566" rx="320" ry="30" fill="url(#gl)" opacity=".5"/></svg><div class="palco">
 <h2 id="pT"></h2>
 <button id="pack" aria-label="Tear open a pack"></button>
@@ -137,7 +137,7 @@ h1 a{display:flex;align-items:center;gap:9px;color:inherit;text-decoration:none;
 :is(#campo,#tCampo,#jCampo){min-height:0;background:repeating-linear-gradient(180deg,#17694a 0 70px,#1c7452 70px 140px)}:is(#campo,#tCampo,#jCampo) .ho{display:none}:is(#campo,#tCampo,#jCampo) .ve{display:block}:is(#linhas,#tLinhas,#jLinhas){flex-direction:column-reverse;gap:14px;padding:24px 14px}.linha{flex:none;flex-direction:row;gap:10px}.linha .lugar{flex:0 1 104px}.linha.cheia{gap:5px}.linha.cheia .lugar.vz{padding:2px}.linha.cheia .lugar.vz span:last-child{font-size:13px}
 h1{font-size:27px}nav{width:100%;justify-content:space-between;gap:0}nav a{padding-inline:7px;font-size:15px}}
 .sup{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.sup .vz .mais{font-size:34px;line-height:32px}.sup .vz span:last-child{font-size:14px}
-#tFolha{padding:0}#team h2{font-size:clamp(32px,5vw,46px)}#team .topo2{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}#tConta{font-weight:600}#tVazio{margin-top:10px}#tFolha .ficha{display:flex;align-items:stretch}#tFolha label{font-weight:700;display:grid;gap:4px}#tFolha input,#tFolha .ficha select{width:100%;min-height:46px;flex:none;background:#fffdf2;border:2px solid var(--tinta);border-radius:10px}#tEstado{font-weight:600}#tFolha h3{font-size:24px}#tApaga{margin-top:auto;background:#f3e3c6}#tNova{margin-top:10px}
+#tFolha{padding:0}#team h2{font-size:clamp(32px,5vw,46px)}#team .topo2{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}#tConta{font-weight:600}#tVazio{margin-top:10px}#tFolha .ficha{display:flex;align-items:stretch}#tFolha label{font-weight:700;display:grid;gap:4px}#tFolha input,#tFolha .ficha select{width:100%;min-height:46px;flex:none;background:#fffdf2;border:2px solid var(--tinta);border-radius:10px}#tEstado{font-weight:600}#tFolha h3{font-size:24px}.tAc{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
 #ctL{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:14px 10px;min-height:240px;max-height:46vh;overflow-y:auto;align-content:start;margin:10px 0;padding:10px 6px 4px 2px}#ctL button[data-c]{position:relative;border:0;padding:0;background:none;text-align:center}#ctL .cromo{width:100%;margin:0}#ctL small{display:block;margin-top:5px;font-weight:600;line-height:1.2}#ctL [data-mais]{grid-column:1/-1}#ctM{font-weight:600}
 #recado{position:fixed;inset:max(12px,env(safe-area-inset-top)) 0 auto;margin:0 auto;width:fit-content;max-width:min(440px,92vw);border:0;border-radius:12px;padding:12px 18px;background:var(--ouro);color:var(--tinta);font-weight:700;text-align:center;box-shadow:0 6px 24px #0006;z-index:9;pointer-events:none}#recado span{display:block}#recado span+span{margin-top:6px}
 #bonus{display:flex;flex-direction:column;align-items:center;gap:10px;background:#432034e0;border-radius:16px;padding:12px 18px;max-width:560px}#bonus h3{font-size:24px}#bonus .ops{justify-content:center;color:var(--tinta)}#bonus .ops button{background:var(--ouro);font-weight:700}.seq{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 12px;font-weight:600}.pts{display:flex;gap:5px}.pts i{width:14px;height:14px;border-radius:50%;border:2px solid #fff8e6}.pts i.on{background:var(--ouro);border-color:var(--ouro)}.ops small{font-weight:500}
@@ -149,6 +149,8 @@ h1{font-size:27px}nav{width:100%;justify-content:space-between;gap:0}nav a{paddi
 .en{position:absolute;left:6%;right:6%;top:4%;height:7px;border-radius:4px;background:#0008;overflow:hidden}.en i{display:block;height:100%}.lugar.fora::before{content:"!";position:absolute;z-index:2;right:-5px;top:-7px;width:22px;height:22px;border-radius:50%;background:var(--verm);color:#fff;font:700 15px/22px Barlow,Arial,sans-serif;text-align:center}.jg .lugar:disabled{color:inherit;cursor:default}
 .esc{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:12px 10px;margin-top:8px}.esc button{border:0;background:none;padding:0;text-align:center}.esc .cromo{width:100%;margin:0}.esc small{display:block;margin-top:4px;font-weight:600;line-height:1.2}
 @media(max-width:820px){.jg{display:flex!important;flex-direction:column-reverse}.rel{max-height:220px}}
+#team #tFolha{grid-template-columns:minmax(0,1fr);gap:14px;padding-top:16px}#team .tTopo{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}#tEstado{grid-column:1/-1}#tBanco{grid-template-columns:repeat(5,minmax(0,1fr));max-width:640px}#tConta{margin-top:6px}body:has(#team:not([hidden])) #barra{display:none}
+.dj{display:grid;gap:6px;justify-items:center;font-weight:600}.dj b{background:var(--campo);color:#fff;border-radius:8px;padding:5px 12px}
 /* páginas com tema */
 #cenaT,#clima{display:none}.comTema #cena{display:none}
 .comTema{--vis:clamp(176px,25vw,440px)}.comTema #vista{height:var(--vis)}
@@ -165,21 +167,21 @@ h1{font-size:27px}nav{width:100%;justify-content:space-between;gap:0}nav a{paddi
 <div class="painel"><div id="ger"><label for="gersel">Generation</label><select id="gersel"></select></div><div id="lista" class="eqs" aria-label="Teams"></div></div></section>
 
 <style>
-#swaps h2,#progress h2{font-size:clamp(32px,5vw,46px);margin:18px 0 8px}#swaps h2.sep{margin-top:40px}
+#swaps h2,#progress h2{font-size:clamp(32px,5vw,46px);margin:18px 0 8px}#swaps h2.sep{margin-top:40px}#como{margin-top:36px}#como summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;background:#f3e3c6;border-radius:12px;padding:10px 16px;list-style:none}#como summary::-webkit-details-marker{display:none}#como summary h2{margin:0;font-size:28px}#como summary::after{content:"";width:12px;height:12px;border:solid var(--tinta);border-width:0 3px 3px 0;transform:translateY(-3px) rotate(45deg);flex:none;margin-right:4px}#como[open] summary::after{transform:translateY(3px) rotate(225deg)}#como[open] summary{margin-bottom:14px}
 #repL{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:20px 16px;margin-top:20px}
 
 #cads{display:grid;gap:14px;margin:18px 0 34px}
 #cads button{border:0;background:none;text-align:left;display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:14px;align-items:center;min-height:44px;padding:0;font-weight:700}
 textarea{width:100%;height:90px;border:2px solid var(--tinta);border-radius:10px;background:#fffdf2;padding:10px;font-size:16px;margin:12px 0}
 </style>
-<section id="team" hidden><div class="painel"><div class="topo2"><h2>My Team</h2><p id="tConta"></p></div><p id="tVazio" hidden>Only stickers glued in your album can join a team. Open a pack and glue some players first.</p><div id="tLista" class="eqs" aria-label="Your teams"></div><button class="b v" id="tNova" hidden></button></div>
-<div class="painel" id="desafios"><h3>Weekly challenges</h3><div id="dLista"></div></div>
-<div class="w"><div id="tFolha" hidden><div class="lado"><div class="ficha"><label>Name <input id="tNome" maxlength="24" autocomplete="off"></label><label>Tactic <select id="tTat"></select></label><p id="tEstado" role="status"></p><h3>Bench</h3><div id="tBanco" class="sup"></div><button class="b c" id="tApaga">Delete team</button></div></div><div id="tCampo"><div id="tLinhas"></div></div></div></div></section>
+<section id="team" hidden><div class="w"><div id="tFolha" hidden><div class="ficha tTopo"><label>Name <input id="tNome" maxlength="24" autocomplete="off"></label><label>Tactic <select id="tTat"></select></label><p id="tEstado" role="status"></p></div><div id="tCampo"><div id="tLinhas"></div></div><div class="ficha"><h3>Bench</h3><div id="tBanco" class="sup"></div></div></div></div>
+<div class="painel"><h2>Your teams</h2><p id="tConta"></p><p id="tVazio" hidden>Only stickers glued in your album can join a team. Open a pack and glue some players first.</p><div id="tLista" class="eqs" aria-label="Your teams"></div><div class="tAc"><button class="b v" id="tNova" hidden></button><button class="b c" id="tApaga" hidden>Delete team</button></div></div>
+<div class="painel" id="desafios"><h3>Weekly challenges</h3><div id="dLista"></div></div></section>
 <section id="match" hidden><div id="jogoC"></div></section>
 <section id="swaps" class="painel" hidden><h2>Redeem a sticker</h2><label for="cod">Paste the code your friend sent you</label><div class="lin"><input id="cod" autocomplete="off" spellcheck="false" placeholder="OP-…"><button class="b v" id="recebe">Redeem</button></div><p id="codM" role="status"></p>
 <h2 id="repT" class="sep"></h2><p id="repS"></p><div id="repL"></div><div id="envs"></div>
-<h2 class="sep">How swaps work</h2><p>Collect spares of the same sticker and trade them for one you’re missing from the same team. The more spares, the bigger the jump.</p><div id="regra"></div>
-<div id="exC"><p class="selo-ex">Example: this is how your spares will look</p><div id="exL"></div></div></section>
+<details id="como"><summary><h2>How swaps work</h2></summary><p>Collect spares of the same sticker and trade them for one you’re missing from the same team. The more spares, the bigger the jump.</p><div id="regra"></div>
+<div id="exC"><p class="selo-ex">Example: this is how your spares will look</p><div id="exL"></div></div></details></section>
 <style>
 #chapa{margin-left:auto;display:flex;align-items:center;gap:10px;color:#fff8e6;text-decoration:none;min-height:46px;padding:3px 14px 3px 4px;border-radius:26px;background:#fff8e61f;line-height:1.15}#chapa b,#chapa small{display:block;max-width:9.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#chapa small{font-size:14px;font-weight:500}
 .ava{display:block;flex:none;width:44px;height:44px;border-radius:50%;overflow:hidden;background:var(--ouro)}.ava img,.ava svg{display:block;width:100%;height:100%;object-fit:cover}
@@ -219,9 +221,9 @@ dialog h3{font-size:32px;margin-bottom:6px}dialog h4{margin:16px 0 0}dialog .aco
 <div id="recado" popover="manual" role="status" hidden></div>
 <dialog id="dlg"><div id="dlgC"></div></dialog>
 
-<script src="dados.js?v=14"></script>
-<script src="taticas.js?v=14"></script>
-<script src="temas.js?v=14"></script>
-<script src="app.js?v=14"></script>
-<script src="pwa.js?v=14"></script>
+<script src="dados.js?v=15"></script>
+<script src="taticas.js?v=15"></script>
+<script src="temas.js?v=15"></script>
+<script src="app.js?v=15"></script>
+<script src="pwa.js?v=15"></script>
 </body></html>

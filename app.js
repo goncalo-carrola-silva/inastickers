@@ -370,7 +370,7 @@ function pedeReset(){let certo=false;
   abreD(`<h3 tabindex="-1" autofocus style="outline:0">Reset your collection?</h3><p>This clears your ${contaC(()=>1)} glued stickers, spares, teams, bonus packs, medals and level. Your profile and pictures stay. You start with today’s ${POR_DIA} packs.</p><p style="margin-top:10px"><b>This can’t be undone.</b> Copy the backup code first if you may want this collection back.</p><div class="ops"><button type="button" id="rCop">Copy backup code</button></div><textarea id="rCod" readonly hidden aria-label="Backup code"></textarea><div class="acoes"><button type="button" class="b" id="rSim" style="background:var(--verm)">Reset collection</button></div>`);
   $('rCop').onclick=()=>{$('rCod').hidden=false;$('rCod').value=codigoS();$('rCod').select();copiar($('rCod').value,t=>$('rCop').textContent=t)};
   $('rSim').onclick=e=>{e.stopPropagation();if(!certo){certo=true;$('rSim').textContent='Confirm: delete everything';return}
-    const p=S.perfil,q=S.eqp;clearTimeout(tJ);J=null;abertos=null;ti=0;kJ=-1;S=novo();if(p)S.perfil=p;if(q)S.eqp=q;preparaG();grava();$('dlg').close();location.hash='packs';tudo();recado(`New collection! You have ${S.saq} packs to open.`)}}
+    const p=S.perfil,q=S.eqp;clearTimeout(tJ);J=null;abertos=null;entra(0);S=novo();if(p)S.perfil=p;if(q)S.eqp=q;preparaG();grava();$('dlg').close();location.hash='packs';tudo();recado(`New collection! You have ${S.saq} packs to open.`)}}
 function escolheJog(){const at=edita.jog?jogador(edita.jog).e:EQ[eq];
   abreD(`<h3 tabindex="-1" autofocus style="outline:0">Choose a player</h3><div class="ej"><label for="ejN">Name</label><input id="ejN" type="search" autocomplete="off" placeholder="Search all teams"><label for="ejE">Team</label><select id="ejE">${GERACOES.map((g,k)=>`<optgroup label="${esc(ger(g))}">${EQ.map((e,i)=>e.g===k?`<option value="${i}"${e===at?' selected':''}>${esc(e.nome)}</option>`:'').join('')}</optgroup>`).join('')}</select></div><p id="ejM" role="status"></p><div id="ejL"></div>`);
   const lim=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -396,7 +396,7 @@ const TATS=new Map();
  const forma=o=>o.split('/').map(l=>({n:l.split('|').length,larga:l[0]==='*'}));
  for(const e of EQ){const f=TATICAS[e.k];if(f&&!TATS.has(f)&&ONZES[e.k])poe(f,FORMACOES[f][0],forma(ONZES[e.k]))}
  poe('Double Volante','5-4-1',[{n:1},{n:5},{n:2},{n:2,larga:true},{n:1}])}
-let ti=0;
+let ti=+ler('onze-time')||0;const entra=k=>{ti=k;kJ=-1;por('onze-time',k)};   // a última equipa aberta volta a aparecer primeiro
 const meuCromo=i=>Number.isInteger(i)&&TODOS[i]?.t==='j'&&CROMOS.includes(TODOS[i])&&colado(i)?i:null;
 /* só entram jogadores colados, e cada cromo uma vez por equipa */
 const limpaTime=x=>{const v=new Set(),l=(a,n)=>Array.from({length:n},(_,k)=>{const i=meuCromo(a?.[k]);if(i===null||v.has(i))return null;v.add(i);return i});
@@ -410,10 +410,10 @@ function mudaTat(m,f){const a=TATS.get(m.f).pos,b=TATS.get(f).pos,t=Array(11).fi
   m.f=f;m.t=t}
 const vaga=(i,z,k,p)=>i===null?`<button class="lugar vz" data-z="${z}" data-p="${k}" aria-label="Add ${z==='t'?POS[p].toLowerCase():'substitute'}"><span class="mais" aria-hidden="true">+</span><span>${z==='t'?p:'Sub'}</span></button>`
   :`<button class="lugar" data-z="${z}" data-p="${k}" aria-label="${esc(TODOS[i].nome)}, ${z==='t'?POS[p].toLowerCase():'substitute'}. Change">${cromo(TODOS[i])}</button>`;
-function times(){const l=osTimes(),tem=S?CROMOS.some(x=>x.t==='j'&&colado(x.id)):false;ti=Math.max(0,Math.min(ti,l.length-1));const m=l[ti];
+function times(){const l=osTimes(),tem=S?CROMOS.some(x=>x.t==='j'&&colado(x.id)):false;if(pronto)ti=Math.max(0,Math.min(ti,l.length-1));const m=l[ti];
   $('tLista').innerHTML=l.map((x,k)=>`<button data-m="${k}" ${k===ti?'aria-current="true"':''}>${esc(x.n||`Team ${k+1}`)} <b>${[...x.t,...x.b].filter(i=>i!==null).length}/${11+NBANCO}</b></button>`).join('');
   $('tNova').hidden=!pronto||l.length>=MAX_TIMES;$('tNova').textContent=l.length?'New team':'Create your first team';$('tConta').textContent=pronto?`${l.length} of ${MAX_TIMES} teams. Changes save by themselves.`:'';
-  $('tVazio').hidden=!pronto||tem;$('tFolha').hidden=!m;desafios(m);if(!m)return;
+  $('tVazio').hidden=!pronto||tem;$('tFolha').hidden=$('tApaga').hidden=!m;desafios(m);if(!m)return;
   if(document.activeElement!==$('tNome'))$('tNome').value=m.n;$('tNome').placeholder=`Team ${ti+1}`;$('tTat').value=m.f;
   const t=TATS.get(m.f),n=m.t.filter(i=>i!==null).length;let k=0;$('tEstado').textContent=`${t.des}. ${n} of 11 starters`;
   $('tLinhas').innerHTML=t.lin.map(({n,larga})=>`<div class="linha${larga?' larga':''}${n>4?' cheia':''}">${Array.from({length:n},()=>{const h=vaga(m.t[k],'t',k,t.pos[k]);k++;return h}).join('')}</div>`).join('');
@@ -435,13 +435,13 @@ function escolheTime(z,k){const m=osTimes()[ti];if(!m)return;const at=m[z][k],p=
 {const g={};for(const[n,t]of TATS)if(!OFICIAIS.includes(n))(g[t.des]??=[]).push(n);
  $('tTat').innerHTML=`<optgroup label="Victory Road">${OFICIAIS.map(n=>`<option value="${n}">${TATS.get(n).des} ${n}</option>`).join('')}</optgroup>`+Object.keys(g).sort().map(d=>`<optgroup label="${d}">${g[d].sort().map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}</optgroup>`).join('');
  $('tCampo').insertAdjacentHTML('afterbegin',[...$('campo').querySelectorAll('svg')].map(x=>x.outerHTML).join(''))}
-$('tNova').onclick=()=>{if(!pronto||osTimes().length>=MAX_TIMES)return;gravaTime(l=>{l.push(limpaTime({}));ti=l.length-1})};
-$('tLista').onclick=e=>{const b=e.target.closest('[data-m]');if(b){$('tNome').blur();ti=+b.dataset.m;times()}};
+$('tNova').onclick=()=>{if(!pronto||osTimes().length>=MAX_TIMES)return;gravaTime(l=>{l.push(limpaTime({}));entra(l.length-1)})};
+$('tLista').onclick=e=>{const b=e.target.closest('[data-m]');if(b){$('tNome').blur();entra(+b.dataset.m);times();scrollTo(0,0)}};
 $('tNome').onchange=e=>{const v=e.target.value.replace(/\s+/g,' ').trim().slice(0,24);gravaTime(l=>{l[ti].n=v})};
 $('tNome').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 $('tTat').onchange=e=>gravaTime(l=>mudaTat(l[ti],e.target.value));
 $('tFolha').onclick=e=>{const b=e.target.closest('[data-z]');if(b)escolheTime(b.dataset.z,+b.dataset.p)};
-$('tApaga').onclick=()=>{if(!apagar){apagar=true;$('tApaga').textContent='Confirm: delete team';return}gravaTime(l=>{l.splice(ti,1)})};
+$('tApaga').onclick=()=>{if(!apagar){apagar=true;$('tApaga').textContent='Confirm: delete team';return}gravaTime(l=>{l.splice(ti,1);entra(Math.max(0,Math.min(ti,l.length-1)))})};
 
 /* ---------- prémios, conquistas, desafios e jogos: tudo em S.g, com a coleção e o código de segurança ----------
    nv: nível já premiado; pg: páginas já premiadas; pr: packs de prémio por abrir; d: dias seguidos a abrir packs;
@@ -556,10 +556,11 @@ const cumpre=(d,m)=>{if(!m||m.t.some(i=>i===null))return false;const l=m.t.map(i
 function semana(){const g=S.g,id=segunda();if(g.s?.id===id)return g.s;const l=CROMOS.filter(x=>x.t==='j'&&colado(x.id));if(l.length<11||!temGR(l))return null;
   const r=semente('semana'+id),ts=osTimes(),ops=Object.keys(DESAFIOS).map(t=>{let o=DESAFIOS[t].o(l).map(a=>({t,a,f:false}));const n=o.filter(d=>!ts.some(m=>cumpre(d,m)));return{facil:!n.length,o:n.length?n:o,k:r()}}).filter(x=>x.o.length).sort((a,b)=>a.facil-b.facil||a.k-b.k);
   if(ops.length<3)return null;g.s={id,l:ops.slice(0,3).map(x=>x.o[r()*x.o.length|0]),p:false};gravaS();return g.s}
-function entrega(k){const s=S.g.s,m=osTimes()[ti],d=s?.l[k];if(!d||s.id!==segunda()||d.f||!cumpre(d,m))return;d.f=true;
-  if(s.l.every(x=>x.f)&&!s.p){s.p=true;S.g.pr.push({t:'n'},{t:'n'});recado('All weekly challenges done! You won 2 extra packs.')}else recado('Challenge complete');grava();times()}
+/* contam no fim de um jogo, com o onze e a tática do pontapé de saída; ganhar não é preciso */
+const porFazer=m=>{const s=pronto&&S.g?semana():null;return s?s.l.filter(d=>!d.f&&cumpre(d,m)):[]};
+function entrega(m){const l=porFazer(m),s=S.g.s;let packs=false;for(const d of l)d.f=true;if(l.length&&s.l.every(x=>x.f)&&!s.p){s.p=packs=true;S.g.pr.push({t:'n'},{t:'n'})}return{l:l.map(d=>DESAFIOS[d.t].t(d.a)),packs}}
 function desafios(m){const s=pronto&&S.g?semana():null;$('dLista').innerHTML=!pronto?'':!s?'<p>Glue at least 11 players, including a goalkeeper, to unlock the weekly challenges.</p>'
-  :`<p>${s.p?'All done. New challenges arrive on Monday.':`Complete the three for 2 extra packs. ${GR}`}</p><ul>${s.l.map((d,k)=>{const ok=!d.f&&cumpre(d,m);return `<li class="${d.f?'feito':''}"><span>${esc(DESAFIOS[d.t].t(d.a))}</span>${d.f?'<b>Done</b>':ok?`<button class="b v" data-de="${k}">Hand in</button>`:`<small>${m?'This team doesn’t meet it yet':'Create a team'}</small>`}</li>`}).join('')}</ul>`}
+  :`<p>${s.p?'All done. New challenges arrive on Monday.':`Play a full match with a team that meets a challenge to complete it. Win or lose, it counts. Complete the three for 2 extra packs. ${GR}`}</p><ul>${s.l.map(d=>{const ok=!d.f&&cumpre(d,m);return `<li class="${d.f?'feito':''}"><span>${esc(DESAFIOS[d.t].t(d.a))}</span>${d.f?'<b>Done</b>':ok?`<a class="b v lk" href="#match">Ready: play a match</a>`:`<small>${m?'This team doesn’t meet it yet':'Create a team'}</small>`}</li>`}).join('')}</ul>`}
 
 /* ---------- equipa do dia: a mesma em todo o lado; não se repete antes de passarem todas ---------- */
 function equipaDia(d=hoje()){const n=dias('2026-01-01',d),c=Math.floor(n/EQ.length),r=semente('dia'+c),l=EQ.map((_,i)=>i);for(let i=l.length-1;i>0;i--){const j=r()*(i+1)|0;[l[i],l[j]]=[l[j],l[i]]}return EQ[l[n-c*EQ.length]]}
@@ -580,7 +581,7 @@ let J=null,tJ=0,rapido=false;
 const FRASE={golo:[n=>`GOAL! ${n} scores!`,n=>`GOAL! ${n} finds the net!`,n=>`GOAL! What a strike by ${n}!`],defesa:[(n,k)=>`${n} shoots, but ${k} saves it.`,(n,k)=>`Great stop by ${k} to deny ${n}.`],fora:[n=>`${n} shoots wide.`,n=>`${n} hits it over the bar.`,n=>`${n} hits the post!`]};
 const umaDe=l=>l[Math.random()*l.length|0],prontos=()=>osTimes().map((m,k)=>({m,k})).filter(({m})=>m.t.every(i=>i!==null));
 function comeca(k){const m=osTimes()[k];if(!m||m.t.some(i=>i===null)||J&&!J.fim)return;const d=hoje(),e=equipaDia(d),r=escala(e),pos=TATS.get(TATICAS[e.k]).pos;
-  J={d,e,m,nome:m.n||`Team ${k+1}`,min:0,g:[0,0],sub:0,bA:m.b.map(i=>i),a:m.t.map((i,q)=>novoJ(TODOS[i],TATS.get(m.f).pos[q])),b:r.onze.map((x,q)=>novoJ(x,pos[q])),bB:e.cromos.filter(x=>x.t==='j'&&!r.onze.includes(x)),log:[],para:false,meio:false,fim:false,oculto:0};
+  J={d,e,m,m0:m,nome:m.n||`Team ${k+1}`,min:0,g:[0,0],sub:0,bA:m.b.map(i=>i),a:m.t.map((i,q)=>novoJ(TODOS[i],TATS.get(m.f).pos[q])),b:r.onze.map((x,q)=>novoJ(x,pos[q])),bB:e.cromos.filter(x=>x.t==='j'&&!r.onze.includes(x)),log:[],para:false,meio:false,fim:false,oculto:0};
   diz('Kick-off!');corre();jogo();scrollTo(0,0)}
 const diz=(t,c='')=>{J.log.unshift([J.min,t,c]);J.log.length=Math.min(J.log.length,60)};
 function corre(){clearTimeout(tJ);if(J&&!J.para&&!J.fim)tJ=setTimeout(anda,rapido?90:330)}
@@ -596,7 +597,7 @@ const relato=()=>J.log.map(([m,t,c])=>`<li class="${c}"><b>${m}’</b> ${esc(t)}
 function acaba(){J.fim=true;const[a,b]=J.g,g=S.g,ganhou=a>b;diz('Full-time.');g.c.jg++;
   if(ganhou){g.c.vit++;if(contaSerie(g.v,J.d)&&!g.vg.includes(J.e.g))g.vg.push(J.e.g);
     if(g.o!==J.d){g.o=J.d;const l=J.e.cromos,f=l.filter(x=>!Q(x.id)),x=umaDe(f.length?f:l);J.pr=x;J.prNovo=f.length>0;poeQ(x.id,Q(x.id)+1)}}
-  grava();chapa()}
+  J.des=entrega(J.m0);grava();chapa()}
 function trocaJ(k){if(!J||J.fim)return;J.para=true;corre();jogo();const j=J.a[k],livres=J.bA.filter(i=>i!==null).map(i=>TODOS[i]),pode=J.sub<MAXSUB&&livres.length;
   const bt=(x,at,en)=>`<button type="button" ${at}>${cromo(x)}<small>${POS[x.pos]}${en==null?'':`, ${Math.round(en)}% energy`}</small></button>`;
   abreD(`<h3 tabindex="-1" autofocus style="outline:0">${esc(j.x.nome)}</h3><p>${POS[j.role]} spot, ${Math.round(j.en)}% energy.${j.x.pos===j.role?'':` Out of position: ${POS[j.x.pos].toLowerCase()}.`}</p>${pode?`<h4>Bring on (${MAXSUB-J.sub} left)</h4><div class="esc">${livres.map(x=>bt(x,`data-en="${x.id}"`)).join('')}</div>`:'<h4>No substitutions left</h4>'}<h4>Switch places with</h4><div class="esc">${J.a.map((q,i)=>i===k?'':bt(q.x,`data-tr="${i}"`,q.en)).join('')}</div>`);
@@ -606,21 +607,20 @@ function trocaJ(k){if(!J||J.fim)return;J.para=true;corre();jogo();const j=J.a[k]
 function tatJ(f){if(!J||J.fim||!TATS.has(f))return;const en=new Map(J.a.map(j=>[j.x.id,j.en])),m={f:J.m.f,t:J.a.map(j=>j.x.id)};mudaTat(m,f);J.m={...J.m,f};J.a=m.t.map((i,q)=>({x:TODOS[i],role:TATS.get(f).pos[q],en:en.get(i)}));J.para=true;diz(`${J.nome} switch to ${TATS.get(f).des}.`);corre();jogo()}
 const raridades=l=>NIV.map((n,r)=>[l.filter(x=>x.r===r).length,r]).filter(([n])=>n).reverse().map(([n,r])=>`<span class="niv niv${r}">${n} ${NIV[r]}</span>`).join(' ');
 function jogo(){if(vista()!=='match')return;const o=$('jogoC');if(!pronto){o.innerHTML='';return}
-  if(!J){const e=equipaDia(),l=prontos(),r=escala(e),t=TATS.get(TATICAS[e.k]).des,ja=S.g.o===hoje();if(!l.some(x=>x.k===kJ))kJ=l[0]?.k??-1;
+  if(!J){const e=equipaDia(),l=prontos(),r=escala(e),t=TATS.get(TATICAS[e.k]).des,ja=S.g.o===hoje();if(!l.some(x=>x.k===kJ))kJ=(l.find(x=>x.k===ti)||l[0])?.k??-1;
     o.innerHTML=`<div class="painel dia"><p class="selo-ex">Team of the day</p><div class="tit"><span class="brs">${brasao(e)}</span><h2>${esc(e.nome)}</h2></div><p>${esc(ger(GERACOES[e.g]))}. Plays ${t}.</p><p class="rar">${raridades(r.onze)}</p><p><b>${ja?'You already won today’s sticker. Play again for fun and medals.':`Your first win today earns ${e.cromos.some(x=>!Q(x.id))?'a sticker you’re missing':'a random sticker'} from this team.`}</b></p>
-      ${l.length?`<label for="jT">Your team <select id="jT">${l.map(({m,k})=>`<option value="${k}" ${k===kJ?'selected':''}>${esc(m.n||`Team ${k+1}`)} (${TATS.get(m.f).des})</option>`).join('')}</select></label><p class="rar">${raridades(osTimes()[kJ].t.map(i=>TODOS[i]))}</p><button class="b v" id="jVai">Kick off</button><p class="nota">Rarity, players in position and tactics decide the match. Tired players get weaker, so bring five substitutes.</p>`:'<p>You need a team with 11 starters to play.</p><a class="b v lk" href="#team">Go to My Team</a>'}</div>`;
+      ${l.length?`<label for="jT">Your team <select id="jT">${l.map(({m,k})=>`<option value="${k}" ${k===kJ?'selected':''}>${esc(m.n||`Team ${k+1}`)} (${TATS.get(m.f).des})</option>`).join('')}</select></label><p class="rar">${raridades(osTimes()[kJ].t.map(i=>TODOS[i]))}</p>${(d=>d.length?`<div class="dj"><p>Finishing this match completes:</p>${d.map(x=>`<b>${esc(DESAFIOS[x.t].t(x.a))}</b>`).join('')}</div>`:'')(porFazer(osTimes()[kJ]))}<button class="b v" id="jVai">Kick off</button><p class="nota">Rarity, players in position and tactics decide the match. Tired players get weaker, so bring five substitutes.</p>`:'<p>You need a team with 11 starters to play.</p><a class="b v lk" href="#team">Go to My Team</a>'}</div>`;
     if(l.length){$('jT').onchange=e=>{kJ=+e.target.value;jogo()};$('jVai').onclick=()=>comeca(kJ)}return}
   const T=TATS.get(J.m.f),est=J.fim?(J.g[0]>J.g[1]?'You win!':J.g[0]<J.g[1]?'You lose':'Draw'):J.meio?'Half-time':J.para?'Paused':`${J.min}’`;let k=0;
   o.innerHTML=`<div class="painel placar"><div class="pl"><span>${esc(J.nome)}</span><b>${J.g[0]} : ${J.g[1]}</b><span>${esc(J.e.nome)}</span></div><p class="est2" role="status">${est}</p><div class="barra"><i style="width:${J.min/90*100}%"></i></div>
     <div class="acoes">${J.fim?'<button class="b v" id="jOutra">Back to the team of the day</button>':`<button class="b v" id="jPausa">${J.meio?'Start second half':J.para?(J.min?'Resume':'Start'):'Pause'}</button><button class="b" id="jRap" aria-pressed="${rapido}">${rapido?'Normal speed':'Faster'}</button>`}</div>
-    ${J.fim&&J.pr?`<div class="ganho"><p><b>${J.prNovo?'You won a new sticker!':'You won a sticker!'}</b></p>${cromo(J.pr)}${legenda(J.pr)}${J.prNovo?`<button class="b v" id="jCola">Go and glue</button>`:''}</div>`:''}</div>
+    ${J.fim&&J.des?.l.length?`<div class="dj"><p>${J.des.packs?'All weekly challenges done! You won 2 extra packs.':J.des.l.length>1?'Weekly challenges complete':'Weekly challenge complete'}</p>${J.des.l.map(x=>`<b>${esc(x)}</b>`).join('')}</div>`:''}${J.fim&&J.pr?`<div class="ganho"><p><b>${J.prNovo?'You won a new sticker!':'You won a sticker!'}</b></p>${cromo(J.pr)}${legenda(J.pr)}${J.prNovo?`<button class="b v" id="jCola">Go and glue</button>`:''}</div>`:''}</div>
    <div class="w"><div class="jg"><div class="lado"><div class="ficha">${J.fim?'':`<label>Tactic <select id="jTat">${$('tTat').innerHTML}</select></label><p>${MAXSUB-J.sub} substitutions left. Tap a player to make a change.</p>`}<h3>Commentary</h3><ol class="rel">${relato()}</ol></div></div>
    <div id="jCampo">${campoS}<div id="jLinhas">${T.lin.map(({n,larga})=>`<div class="linha${larga?' larga':''}${n>4?' cheia':''}">${Array.from({length:n},()=>{const j=J.a[k];return `<button class="lugar${j.x.pos===j.role?'':' fora'}" data-j="${k++}" ${J.fim?'disabled':''} aria-label="${esc(j.x.nome)}, ${Math.round(j.en)}% energy">${cromo(j.x)}<span class="en"><i style="width:${j.en}%;background:${corEn(j.en)}"></i></span></button>`}).join('')}</div>`).join('')}</div></div></div></div>`;
   if(J.fim){$('jOutra').onclick=()=>{J=null;jogo();scrollTo(0,0)};if($('jCola'))$('jCola').onclick=()=>{const i=J.pr.id;J=null;vaiPara(i)}}
   else{$('jTat').value=J.m.f;$('jTat').onfocus=$('jTat').onpointerdown=()=>{if(!J.para){J.para=true;clearTimeout(tJ);$('jPausa').textContent='Resume'}};$('jTat').onchange=e=>tatJ(e.target.value);$('jPausa').onclick=()=>pausa(!J.para);$('jRap').onclick=()=>{rapido=!rapido;corre();jogo()}}}
 let kJ=-1;const campoS=[...$('campo').querySelectorAll('svg')].map(x=>x.outerHTML).join('');
 $('jogoC').addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(b)trocaJ(+b.dataset.j)});
-$('dLista').onclick=e=>{const b=e.target.closest('[data-de]');if(b)entrega(+b.dataset.de)};
 $('bonus').onclick=e=>{const b=e.target.closest('[data-pr]');if(b)abrePremio(+b.dataset.pr)};
 
 /* ---------- entrada: os seis separadores como cromos, com o estado de cada um ---------- */
