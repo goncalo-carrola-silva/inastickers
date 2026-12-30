@@ -34,7 +34,7 @@ function monta(c){CROMOS=[];for(const e of EQ){const fora=(c.fora[e.k]||[]),t=to
 
 /* ---------- desenho dos cromos ---------- */
 const claro=c=>{const n=parseInt(c.slice(1),16);return(n>>16)*.3+(n>>8&255)*.59+(n&255)*.11>150};
-let uid=0;const IMG=new Map();   // id do cromo -> imagem do utilizador (só neste dispositivo)
+let uid=0;const IMG=new Map(),MINHA=new Set(),BASE=new Map();   // IMG: id -> imagem a mostrar; MINHA: escolhidas neste dispositivo; BASE: pacote do site
 const padrao=(k,b)=>[`<path d="M60 0h20v200H60zM100 0h20v200h-20zM20 0h20v200H20zM140 0h20v200h-20z" fill="${b}"/>`,`<path d="M0 78h200v34H0z" fill="${b}"/>`,`<path d="M100 0h100v200H100z" fill="${b}"/>`,`<path d="M0 40L200 150v42L0 82z" fill="${b}"/>`,`<path d="M0 60L100 110L200 60v34L100 144L0 94z" fill="${b}"/>`,`<path d="M16 0L-2 62H16L-4 128H14L0 200H18L34 112H16L34 48H18L36 0ZM66 0L48 62H66L46 128H64L50 200H68L84 112H66L84 48H68L86 0ZM116 0L98 62H116L96 128H114L100 200H118L134 112H116L134 48H118L136 0ZM166 0L148 62H166L146 128H164L150 200H168L184 112H166L184 48H168L186 0Z" fill="${b}"/>`,`<path d="M108 -8H182L124 116H178L36 300L82 150H28Z" transform="translate(100 100) scale(.62) translate(-105 -146)" fill="${b}"/>`][k];
 const CAMISA='M70 20Q100 40 130 20L160 32L190 78L160 96L150 80V186H50V80L40 96L10 78L40 32Z';
 function camisa(e,num,gr){const[a,b]=gr?[e.cor[1],e.cor[0]]:e.cor,id='c'+uid++;
@@ -235,10 +235,10 @@ const abreD=h=>{$('dlgC').innerHTML=h+'<div class="acoes"><button class="b c" da
 const opcoes=i=>TROCAS.map(([n,s])=>({n,r:TODOS[i].r+s,ok:extra(i)>=n,l:TODOS[i].e.cromos.filter(x=>x.r===TODOS[i].r+s&&!Q(x.id))})).filter(o=>o.r<=3);
 const selo=r=>`<span class="niv niv${r}">${NIV[r]}</span>`;
 function detalhe(i,trocar){const x=TODOS[i],q=pronto?Q(i):0,d=extra(i);
-  let h=(q||IMG.has(i)?cromo(x):`<div class="lugar vz"><span class="num">${x.n}</span><span>${esc(x.nome)}</span></div>`)+`<h3>${esc(x.nome)}</h3><p>${selo(x.r)}</p><p>Number ${x.n}, ${esc(x.e.nome)}, ${esc(ger(GERACOES[x.e.g]))}. ${x.t==='j'?`${POS[x.pos]}, rated ${x.val}. `:''}${q?(d?`You have ${d} spare.`:'No spares.'):'Missing.'}</p>`;
+  let h=(q||MINHA.has(i)?cromo(x):`<div class="lugar vz"><span class="num">${x.n}</span><span>${esc(x.nome)}</span></div>`)+`<h3>${esc(x.nome)}</h3><p>${selo(x.r)}</p><p>Number ${x.n}, ${esc(x.e.nome)}, ${esc(ger(GERACOES[x.e.g]))}. ${x.t==='j'?`${POS[x.pos]}, rated ${x.val}. `:''}${q?(d?`You have ${d} spare.`:'No spares.'):'Missing.'}</p>`;
   if(d){const o=opcoes(i);h+=o.length?o.map(o=>`<h4>${o.n} spares for ${selo(o.r)}</h4>`+(!o.ok?`<p>You need ${o.n-d} more.</p>`:o.l.length?`<div class="ops">${o.l.map(y=>`<button data-t="${i},${y.id},${o.n}">${esc(y.nome)}</button>`).join('')}</div>`:'<p>You’re not missing any of this rarity in this team.</p>')).join(''):'<p>This is the top rarity, so spares can only go to friends.</p>';
     h+=`<h4>Friends</h4><p>Create a code and send it. The spare leaves your collection straight away.</p><div class="ops"><button data-v="${i}">Send a spare</button></div>`}
-  h+=`<h4>Picture</h4><div class="ops"><button data-im="${i}">${IMG.has(i)?'Change picture':'Use my own picture'}</button>${IMG.has(i)?`<button data-ix="${i}">Back to the drawing</button>`:''}</div>`;
+  h+=`<h4>Picture</h4><div class="ops"><button data-im="${i}">${MINHA.has(i)?'Change picture':'Use my own picture'}</button>${MINHA.has(i)?`<button data-ix="${i}">${BASE.has(i)?'Back to the album picture':'Back to the drawing'}</button>`:''}</div>`;
   abreD(h)}
 function troca(i,j,n){const o=opcoes(i).find(o=>o.n===n);if(!pronto||!o?.ok||!o.l.some(x=>x.id===j))return;poeQ(i,Q(i)-n);poeQ(j,1);grava();$('dlg').close();vaiPara(j)}
 
@@ -275,11 +275,11 @@ let bd=null,alvoImg=null;
 const pede=q=>new Promise((ok,no)=>{q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
 const loja=m=>bd.transaction('img',m).objectStore('img');
 async function abreImgs(){try{const q=indexedDB.open('onze-imagens',1);q.onupgradeneeded=()=>q.result.createObjectStore('img');bd=await pede(q);
-  const l=loja('readonly'),[ks,vs]=await Promise.all([pede(l.getAllKeys()),pede(l.getAll())]);ks.forEach((k,i)=>IMG.set(k,URL.createObjectURL(vs[i])));if(ks.length)tudo();contaImgs()}catch{$('imgM').textContent='This browser won’t let the game store pictures.'}}
-const contaImgs=()=>$('imgN').textContent=IMG.size?`Stickers with your own picture on this device: ${IMG.size}`:'You haven’t added any pictures yet.';
+  const l=loja('readonly'),[ks,vs]=await Promise.all([pede(l.getAllKeys()),pede(l.getAll())]);ks.forEach((k,i)=>{MINHA.add(k);IMG.set(k,URL.createObjectURL(vs[i]))});if(ks.length)tudo();contaImgs()}catch{$('imgM').textContent='This browser won’t let the game store pictures.'}}
+const contaImgs=()=>$('imgN').textContent=MINHA.size?`Stickers with your own picture on this device: ${MINHA.size}`:'You haven’t added any pictures yet.';
 async function guardaImg(i,f){if(!bd)throw Error('sem armazenamento');const b=await createImageBitmap(f),k=Math.min(1,480/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(b.width*k));c.height=Math.max(1,Math.round(b.height*k));c.getContext('2d').drawImage(b,0,0,c.width,c.height);b.close();
-  const o=await new Promise((ok,no)=>c.toBlob(x=>x?ok(x):no(Error('imagem')),'image/webp',.86));await pede(loja('readwrite').put(o,i));if(IMG.has(i))URL.revokeObjectURL(IMG.get(i));IMG.set(i,URL.createObjectURL(o));contaImgs()}
-async function tiraImg(i){try{await pede(loja('readwrite').delete(i))}catch{return}URL.revokeObjectURL(IMG.get(i));IMG.delete(i);contaImgs();tudo();detalhe(i)}
+  const o=await new Promise((ok,no)=>c.toBlob(x=>x?ok(x):no(Error('imagem')),'image/webp',.86));await pede(loja('readwrite').put(o,i));if(MINHA.has(i))URL.revokeObjectURL(IMG.get(i));MINHA.add(i);IMG.set(i,URL.createObjectURL(o));contaImgs()}
+async function tiraImg(i){try{await pede(loja('readwrite').delete(i))}catch{return}URL.revokeObjectURL(IMG.get(i));MINHA.delete(i);BASE.has(i)?IMG.set(i,BASE.get(i)):IMG.delete(i);contaImgs();tudo();detalhe(i)}
 /* nome do ficheiro: "123", "Equipa - Cromo" ou "Geração - Equipa - Cromo" (sem distinguir acentos nem maiúsculas) */
 const limpa=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'');
 let INDICE=null;
@@ -288,6 +288,31 @@ function acha(nome){if(!INDICE){INDICE=new Map();const p=(k,x)=>INDICE.set(k,[..
 async function importa(fs){const m=$('imgM');let ok=0,feitos=0;const mal=[];$('escolheImg').disabled=true;try{navigator.storage?.persist?.()}catch{}
   for(const f of fs){const l=acha(f.name);if(!l.length)mal.push(f.name);else try{for(const x of l){await guardaImg(x.id,f);ok++}}catch{mal.push(f.name)}m.textContent=`${++feitos} of ${fs.length} files read`}
   $('escolheImg').disabled=false;tudo();m.textContent=`Pictures added: ${ok}.`+(mal.length?` Not recognised (${mal.length}): ${mal.slice(0,5).join(', ')}${mal.length>5?'…':''}`:'')}
+
+/* ---------- imagens do álbum: vêm encriptadas em fotos/ e abrem com a palavra-passe, pedida uma vez por dispositivo ----------
+   guarda-se a chave (não extraível) e as imagens já abertas; se o pacote mudar, atualiza sozinho */
+let bf=null;
+const lojaF=(n,m)=>bf.transaction(n,m).objectStore(n),b64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+const fotosJ=async()=>{const r=await fetch('fotos/fotos.json',{cache:'no-cache'});if(!r.ok)throw Error('rede');return r.json()};
+const abreF=(ch,d)=>crypto.subtle.decrypt({name:'AES-GCM',iv:d.subarray(0,12)},ch,d.subarray(12));
+const mostraF=(ks,vs)=>ks.forEach((k,i)=>{const u=URL.createObjectURL(vs[i]);if(BASE.has(k))URL.revokeObjectURL(BASE.get(k));BASE.set(k,u);if(!MINHA.has(k))IMG.set(k,u)});
+const contaF=()=>{const t=BASE.size>0;$('fotF').hidden=t;$('fotN').textContent=t?`Album pictures unlocked on this device: ${BASE.size}.`:'Enter the password once to unlock the album pictures on this device.'};
+async function descarregaF(j,ch){const m=$('fotM');let k=0;const ids=[];
+  for(const [n] of j.packs){m.textContent=`Downloading pictures: ${Math.round(k++/j.packs.length*100)}%`;const r=await fetch(`fotos/${n}?${j.v}`);if(!r.ok)throw Error('rede');
+    const d=new Uint8Array(await abreF(ch,new Uint8Array(await r.arrayBuffer()))),t=new DataView(d.buffer).getUint32(0),l=JSON.parse(new TextDecoder().decode(d.subarray(4,4+t)));let p=4+t;
+    const vs=l.map(([,c])=>new Blob([d.subarray(p,p+=c)],{type:'image/webp'})),ks=l.map(x=>x[0]);
+    const tr=bf.transaction('img','readwrite'),s=tr.objectStore('img');ks.forEach((i,q)=>s.put(vs[q],i));await new Promise((ok,no)=>{tr.oncomplete=ok;tr.onerror=tr.onabort=()=>no(tr.error)});
+    ids.push(...ks);mostraF(ks,vs)}
+  /* a versão só se grava no fim: uma transferência interrompida recomeça na próxima visita */
+  await pede(lojaF('meta','readwrite').put(j.v,'v'));m.textContent='';contaF();tudo()}
+async function iniciaF(){try{const q=indexedDB.open('inastickers-fotos',1);q.onupgradeneeded=()=>{q.result.createObjectStore('img');q.result.createObjectStore('meta')};bf=await pede(q);
+    const l=lojaF('img','readonly'),[ks,vs]=await Promise.all([pede(l.getAllKeys()),pede(l.getAll())]);mostraF(ks,vs);if(ks.length)tudo();contaF()}catch{$('fotF').hidden=true;$('fotN').textContent='This browser won’t let the game store the album pictures.';return}
+  try{const ch=await pede(lojaF('meta','readonly').get('chave'));if(!ch)return;const v=await pede(lojaF('meta','readonly').get('v')),j=await fotosJ();if(j.v===v)return;await abreF(ch,b64(j.prova));await descarregaF(j,ch)}catch(e){$('fotM').textContent='';if(e?.name==='OperationError'){$('fotF').hidden=false;$('fotN').textContent='The album pictures changed. Enter the new password to update them.'}else contaF()}}
+async function desbloqueia(txt){const m=$('fotM'),bt=$('fotB');bt.disabled=true;m.textContent='Checking the password…';try{navigator.storage?.persist?.()}catch{}
+  try{const j=await fotosJ(),b=await crypto.subtle.importKey('raw',new TextEncoder().encode(txt.toLowerCase().replace(/[^a-z0-9]/g,'')),'PBKDF2',false,['deriveKey']),ch=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b64(j.salt),iterations:j.it},b,{name:'AES-GCM',length:256},false,['decrypt']);
+    try{await abreF(ch,b64(j.prova))}catch{m.textContent='That password isn’t right.';return}
+    await pede(lojaF('meta','readwrite').put(ch,'chave'));await descarregaF(j,ch);$('fotP').value=''}
+  catch(e){m.textContent=e?.name==='QuotaExceededError'?'There isn’t enough space on this device.':'The pictures didn’t download. Check your connection and try again.'}finally{bt.disabled=false}}
 
 /* ---------- perfil: nome e avatar, guardados com a coleção (e no código de segurança) ---------- */
 const AVAT=[['Curly hair',[4,3,1],['#1f4fa3','#ffc93c'],5],['Side parting',[1,1,3],['#17694a','#fff8e6'],2],['Long hair',[2,6,2],['#b8330f','#ffc93c'],1],['Bun',[3,10,1],['#6b2d7b','#ffd24a'],0],['Afro',[5,4,0],['#ffc93c','#3b1526'],4],['Glasses',[0,0,4],['#0f8b8d','#fff3d6'],3,2],['Ponytail',[2,7,5],['#3b1526','#ff9a2e'],1],['Braids',[5,9,0],['#1f4fa3','#fff8e6'],2]];
@@ -377,10 +402,11 @@ $('copia').oninput=()=>{confirma=false;$('repoe').textContent='Restore collectio
 $('som').onclick=()=>{mudo=!mudo;por('onze-mudo',mudo?'1':'0');progress()};
 addEventListener('hashchange',mostra);document.addEventListener('visibilitychange',()=>{if(!document.hidden)contaDias()});setInterval(contaDias,60000);
 $('escolheImg').onclick=()=>$('variasImg').click();$('variasImg').onchange=e=>{const f=[...e.target.files];e.target.value='';importa(f)};
+$('fotF').onsubmit=e=>{e.preventDefault();if(bf&&$('fotP').value.trim())desbloqueia($('fotP').value)};
 $('umaImg').onchange=async e=>{const f=e.target.files[0],i=alvoImg;e.target.value='';if(!f||i==null)return;try{await guardaImg(i,f);tudo();detalhe(i)}catch{abreD('<h3>That picture didn’t work</h3><p>Try a PNG, JPEG or WebP file.</p>')}};
 $('listaImg').onclick=()=>{$('nomesImg').hidden=false;$('nomesImg').value=CROMOS.map(x=>`${x.n} ; ${ger(GERACOES[x.e.g])} - ${x.e.nome} - ${x.nome}`).join('\n');copiar($('nomesImg').value,t=>$('imgM').textContent=t+'.')};
 try{history.scrollRestoration='manual'}catch{}
 /* o navegador salta para a secção do endereço: volta ao topo depois de carregar */
 addEventListener('load',()=>requestAnimationFrame(()=>scrollTo(0,0)));
-mostra();liga();abreImgs();
+mostra();liga();abreImgs().then(iniciaF);
 }
