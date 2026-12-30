@@ -9,6 +9,8 @@ A personal, non-commercial football sticker album that installs on a phone (PWA)
 - `fotos/`: album pictures, encrypted (AES-GCM, key derived from a password with PBKDF2). Each device asks for the password once
 - `sw.js`, `pwa.js`, `manifest.webmanifest`: offline use and installation
 
+My Team keeps up to 10 squads (11 starters, 5 substitutes, one tactic each) made of glued stickers only; they are saved with the collection and its backup code.
+
 Collections and pictures imported on a device stay on each device and are never uploaded here.
 
 To run it locally: `python3 -m http.server`, then open `http://localhost:8000`.

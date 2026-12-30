@@ -366,13 +366,76 @@ function escolheJog(){const at=edita.jog?jogador(edita.jog).e:EQ[eq];
   $('ejL').onclick=e=>{const b=e.target.closest('[data-ej]');if(!b||!edita)return;e.stopPropagation();edita.jog=edita.av='j:'+b.dataset.ej;$('dlg').close();formPerfil();$('perfC').querySelector('[aria-pressed=true]')?.focus({preventScroll:true})};lista()}
 async function fotoPerfil(f){const b=await createImageBitmap(f),l=Math.min(b.width,b.height),c=document.createElement('canvas');c.width=c.height=220;const g=c.getContext('2d');g.fillStyle='#432034';g.fillRect(0,0,220,220);g.drawImage(b,(b.width-l)/2,(b.height-l)/3,l,l,0,0,220,220);b.close();const u=c.toDataURL('image/jpeg',.82);if(!FOTO.test(u))throw Error('foto');return u}
 
-/* ---------- entrada: os quatro separadores como cromos, com o estado de cada um ---------- */
+/* ---------- My Team: até 10 equipas com cromos colados ----------
+   S.times=[{n:nome, f:tática, t:[11 ids], b:[5 ids]}]; vai com a coleção e com o código de segurança */
+const MAX_TIMES=10,NBANCO=5,OFICIAIS=['Diamond','Box','Freedom','Triangle','Delta','Balanced','Hexa','Double Volante'];
+/* desenho de cada tática: linhas (quantos e se são alas) e posição pedida em cada lugar, por ordem */
+const TATS=new Map();
+{const poe=(nome,des,lin)=>{const n=des.split('-').map(Number),q=[['GK',1],['DF',n[0]],['MF',n.slice(1,-1).reduce((a,b)=>a+b,0)],['FW',n.at(-1)]],pos=[];
+  for(const{n:t}of lin){const l=Array(t).fill(null);let falta=t;
+    while(falta){while(!q[0][1])q.shift();const k=Math.min(falta,q[0][1]),liv=l.map((v,i)=>v?-1:i).filter(i=>i>=0),
+        ord=k===2&&liv.length===3?[liv[0],liv[2]]:[...liv].sort((a,b)=>Math.abs(a-(t-1)/2)-Math.abs(b-(t-1)/2)).slice(0,k);   // linha mista: 2 de 3 ficam por fora, senão ao centro
+      for(const i of ord)l[i]=q[0][0];q[0][1]-=k;falta-=k}
+    pos.push(...l)}
+  TATS.set(nome,{des,lin,pos})};
+ const forma=o=>o.split('/').map(l=>({n:l.split('|').length,larga:l[0]==='*'}));
+ for(const e of EQ){const f=TATICAS[e.k];if(f&&!TATS.has(f)&&ONZES[e.k])poe(f,FORMACOES[f][0],forma(ONZES[e.k]))}
+ poe('Double Volante','5-4-1',[{n:1},{n:5},{n:2},{n:2,larga:true},{n:1}])}
+let ti=0;
+const meuCromo=i=>Number.isInteger(i)&&TODOS[i]?.t==='j'&&CROMOS.includes(TODOS[i])&&colado(i)?i:null;
+/* só entram jogadores colados, e cada cromo uma vez por equipa */
+const limpaTime=x=>{const v=new Set(),l=(a,n)=>Array.from({length:n},(_,k)=>{const i=meuCromo(a?.[k]);if(i===null||v.has(i))return null;v.add(i);return i});
+  return{n:typeof x?.n==='string'?x.n.slice(0,24):'',f:TATS.has(x?.f)?x.f:'Diamond',t:l(x?.t,11),b:l(x?.b,NBANCO)}};
+const osTimes=()=>Array.isArray(S?.times)?S.times.slice(0,MAX_TIMES).map(limpaTime):[];
+function gravaTime(f){const l=osTimes();f(l);S.times=l;grava();times()}
+/* ao mudar de tática, cada jogador procura um lugar da mesma posição; quem sobra ocupa os lugares livres */
+function mudaTat(m,f){const a=TATS.get(m.f).pos,b=TATS.get(f).pos,t=Array(11).fill(null),sobra=[];
+  m.t.forEach((i,k)=>{if(i===null)return;const j=b.findIndex((p,q)=>p===a[k]&&t[q]===null);if(j<0)sobra.push(i);else t[j]=i});
+  for(const i of sobra){const p=TODOS[i].pos,j=b.findIndex((x,q)=>x===p&&t[q]===null);t[j<0?t.indexOf(null):j]=i}
+  m.f=f;m.t=t}
+const vaga=(i,z,k,p)=>i===null?`<button class="lugar vz" data-z="${z}" data-p="${k}" aria-label="Add ${z==='t'?POS[p].toLowerCase():'substitute'}"><span class="mais" aria-hidden="true">+</span><span>${z==='t'?p:'Sub'}</span></button>`
+  :`<button class="lugar" data-z="${z}" data-p="${k}" aria-label="${esc(TODOS[i].nome)}, ${z==='t'?POS[p].toLowerCase():'substitute'}. Change">${cromo(TODOS[i])}</button>`;
+function times(){const l=osTimes(),tem=S?CROMOS.some(x=>x.t==='j'&&colado(x.id)):false;ti=Math.max(0,Math.min(ti,l.length-1));const m=l[ti];
+  $('tLista').innerHTML=l.map((x,k)=>`<button data-m="${k}" ${k===ti?'aria-current="true"':''}>${esc(x.n||`Team ${k+1}`)} <b>${[...x.t,...x.b].filter(i=>i!==null).length}/${11+NBANCO}</b></button>`).join('');
+  $('tNova').hidden=!pronto||l.length>=MAX_TIMES;$('tNova').textContent=l.length?'New team':'Create your first team';$('tConta').textContent=pronto?`${l.length} of ${MAX_TIMES} teams. Changes save by themselves.`:'';
+  $('tVazio').hidden=!pronto||tem;$('tFolha').hidden=!m;if(!m)return;
+  if(document.activeElement!==$('tNome'))$('tNome').value=m.n;$('tNome').placeholder=`Team ${ti+1}`;$('tTat').value=m.f;
+  const t=TATS.get(m.f),n=m.t.filter(i=>i!==null).length;let k=0;$('tEstado').textContent=`${t.des}. ${n} of 11 starters`;
+  $('tLinhas').innerHTML=t.lin.map(({n,larga})=>`<div class="linha${larga?' larga':''}${n>4?' cheia':''}">${Array.from({length:n},()=>{const h=vaga(m.t[k],'t',k,t.pos[k]);k++;return h}).join('')}</div>`).join('');
+  $('tBanco').innerHTML=m.b.map((i,k)=>vaga(i,'b',k)).join('');$('tApaga').textContent='Delete team';apagar=false}
+let apagar=false;
+const semAc=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+function escolheTime(z,k){const m=osTimes()[ti];if(!m)return;const at=m[z][k],p=z==='t'?TATS.get(m.f).pos[k]:'',meus=CROMOS.filter(x=>x.t==='j'&&colado(x.id)),onde=new Map([...m.t.map((i,q)=>[i,['t',q]]),...m.b.map((i,q)=>[i,['b',q]])].filter(([i])=>i!==null));
+  if(!meus.length)return abreD('<h3>No players yet</h3><p>Glue player stickers in your album first. Only glued stickers can join your team.</p>');
+  abreD(`<h3 tabindex="-1" autofocus style="outline:0">${at===null?'Choose a player':esc(TODOS[at].nome)}</h3>${at===null?'':'<div class="ops"><button type="button" id="ctTira">Remove from team</button></div>'}<div class="ej"><label for="ctN">Name</label><input id="ctN" type="search" autocomplete="off" placeholder="Player or team"><label for="ctP">Position</label><select id="ctP"><option value="">All positions</option>${Object.entries(POS).map(([a,b])=>`<option value="${a}"${a===p?' selected':''}>${b}</option>`).join('')}</select></div><p id="ctM" role="status"></p><div id="ctL"></div>`);
+  let max=48;
+  const lista=()=>{const q=semAc($('ctN').value),f=$('ctP').value,l=meus.filter(x=>x.id!==at&&(!f||x.pos===f)&&(!q||semAc(x.nome).includes(q)||semAc(x.e.nome).includes(q)));
+    $('ctM').textContent=l.length?`${l.length} glued ${l.length===1?'player':'players'}`:q||!f?'No glued player matches.':`You haven’t glued any other ${POS[f].toLowerCase()} yet. Try all positions.`;
+    $('ctL').innerHTML=l.slice(0,max).map(x=>`<button type="button" data-c="${x.id}">${onde.has(x.id)?'<span class="fita rep">In team</span>':''}${cromo(x)}<small>${esc(x.e.nome)}</small></button>`).join('')+(l.length>max?'<button type="button" class="b c" data-mais>Show more</button>':'')};
+  $('ctN').oninput=$('ctP').onchange=()=>{max=48;lista()};
+  /* escolher alguém que já está na equipa troca os dois de lugar */
+  const fecha=f=>{$('dlg').close();gravaTime(l=>f(l[ti]));$('team').querySelector(`[data-z="${z}"][data-p="${k}"]`)?.focus({preventScroll:true})};
+  if($('ctTira'))$('ctTira').onclick=()=>fecha(m=>{m[z][k]=null});
+  $('ctL').onclick=e=>{e.stopPropagation();if(e.target.closest('[data-mais]')){max+=48;return lista()}const b=e.target.closest('[data-c]');if(!b)return;const i=+b.dataset.c;fecha(m=>{const o=onde.get(i);if(o)m[o[0]][o[1]]=at;m[z][k]=i})};lista()}
+{const g={};for(const[n,t]of TATS)if(!OFICIAIS.includes(n))(g[t.des]??=[]).push(n);
+ $('tTat').innerHTML=`<optgroup label="Victory Road">${OFICIAIS.map(n=>`<option value="${n}">${TATS.get(n).des} ${n}</option>`).join('')}</optgroup>`+Object.keys(g).sort().map(d=>`<optgroup label="${d}">${g[d].sort().map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}</optgroup>`).join('');
+ $('tCampo').insertAdjacentHTML('afterbegin',[...$('campo').querySelectorAll('svg')].map(x=>x.outerHTML).join(''))}
+$('tNova').onclick=()=>{if(!pronto||osTimes().length>=MAX_TIMES)return;gravaTime(l=>{l.push(limpaTime({}));ti=l.length-1})};
+$('tLista').onclick=e=>{const b=e.target.closest('[data-m]');if(b){$('tNome').blur();ti=+b.dataset.m;times()}};
+$('tNome').onchange=e=>{const v=e.target.value.replace(/\s+/g,' ').trim().slice(0,24);gravaTime(l=>{l[ti].n=v})};
+$('tNome').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+$('tTat').onchange=e=>gravaTime(l=>mudaTat(l[ti],e.target.value));
+$('tFolha').onclick=e=>{const b=e.target.closest('[data-z]');if(b)escolheTime(b.dataset.z,+b.dataset.p)};
+$('tApaga').onclick=()=>{if(!apagar){apagar=true;$('tApaga').textContent='Confirm: delete team';return}gravaTime(l=>{l.splice(ti,1)})};
+
+/* ---------- entrada: os cinco separadores como cromos, com o estado de cada um ---------- */
 let atalho=null;
-function casa(){const g=S?CROMOS.filter(x=>colado(x.id)):[],p=S?EQ.reduce((t,e)=>t+pend(e),0):0,rep=S?CROMOS.reduce((t,x)=>t+extra(x.id),0):0,f=g.length/CROMOS.length,ok=pronto;
+function casa(){const g=S?CROMOS.filter(x=>colado(x.id)):[],p=S?EQ.reduce((t,e)=>t+pend(e),0):0,rep=S?CROMOS.reduce((t,x)=>t+extra(x.id),0):0,f=g.length/CROMOS.length,ok=pronto,nt=osTimes().length;
   const top=g.filter(x=>x.t==='j').sort((a,b)=>b.r-a.r||a.id-b.id).slice(0,3),carta=(c,x,y,a)=>`<g transform="translate(${x} ${y}) rotate(${a})"><rect x="-34" y="-47" width="68" height="94" rx="8" fill="#fffdf2"/><rect x="-28" y="-41" width="56" height="64" rx="4" fill="${c}"/><path d="M-20 34H20" stroke="#3b1526" stroke-width="5" stroke-linecap="round"/></g>`;
   const l=(h,c,t,sub,arte)=>`<a class="separa" href="#${h}"><div class="ilus" style="background:${c}">${arte}</div><b>${t}</b><span>${sub}</span></a>`;
   $('lugares').innerHTML=l('packs','#f0a04a','Packs',!ok?'':S.saq?`${S.saq} to open`:'Five more tomorrow',`<div class="saq"${ok&&!S.saq?' style="opacity:.55"':''}>${pack()}</div>`)
    +l('album','#17694a','Album',ok?`${cheias()} of ${EQ.length} pages full`:'',`<div class="tres">${[0,1,2].map(i=>top[i]?`<div>${cromo(top[i])}</div>`:'<div class="vago"></div>').join('')}</div>`)
+   +l('team','#b8330f','My Team',ok?(nt===1?'1 team':nt?`${nt} teams`:'Build your eleven'):'',`<svg viewBox="0 0 150 150" aria-hidden="true"><g fill="none" stroke="#fff8e6" stroke-width="4" opacity=".55"><path d="M18 12H132V138H18ZM18 75H132M50 138V116H100V138M50 12V34H100V12"/><circle cx="75" cy="75" r="17"/></g><g fill="#ffc93c">${[[75,126],[32,100],[60,106],[90,106],[118,100],[75,86],[42,66],[108,66],[75,52],[52,28],[98,28]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="8"/>`).join('')}</g></svg>`)
    +l('swaps','#6b2d7b','Swaps',ok?(rep===1?'1 spare':rep?`${rep} spares`:'No spares yet'):'',`<svg viewBox="0 0 220 150" aria-hidden="true">${carta('#d9975b',62,75,-8)}${carta('#ffc93c',158,75,8)}<g fill="none" stroke="#fff8e6" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M86 16Q110 4 134 16M124 5l11 11-14 8M134 134Q110 146 86 134M96 145L85 134l14-8"/></g></svg>`)
    +l('progress','#1f4fa3','Progress',ok?`${g.length} of ${CROMOS.length} glued`:'',`<svg viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="58" fill="none" stroke="#ffffff38" stroke-width="16"/>${f?`<circle cx="75" cy="75" r="58" fill="none" stroke="#ffc93c" stroke-width="16" pathLength="100" stroke-dasharray="${f*100} 100" transform="rotate(-90 75 75)"/>`:''}<text x="75" y="86" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="34" fill="#fff8e6">${pct(g.length,CROMOS.length)}</text></svg>`);
   const perto=S?EQ.map((e,i)=>({e,i,n:nEq(e),f:e.cromos.length-nEq(e)})).filter(t=>t.n&&t.f).sort((a,b)=>a.f-b.f)[0]:null;
@@ -380,11 +443,11 @@ function casa(){const g=S?CROMOS.filter(x=>colado(x.id)):[],p=S?EQ.reduce((t,e)=
   atalho=fn;$('dica').hidden=!fn;$('dica').innerHTML=`<span>${esc(t)}</span><b>${b}</b>`}
 
 /* ---------- navegação ---------- */
-const VIS=['home','packs','album','swaps','progress','profile'];
+const VIS=['home','packs','album','team','swaps','progress','profile'];
 const vista=()=>{const v=location.hash.slice(1);return VIS.includes(v)?v:'home'};
 function tudo(){veste();chapa();const v=vista(),n=S?CROMOS.filter(x=>colado(x.id)).length:0,p=S?EQ.reduce((s,e)=>s+pend(e),0):0;
   {$('progT').textContent=`${n} of ${CROMOS.length} glued`;$('progB').style.width=n/CROMOS.length*100+'%'}$('falta').hidden=!p;$('falta').textContent=`${p} to glue`;
-  if(v==='home')casa();else if(v==='packs'){if(!$('pack').classList.contains('r'))packs()}else if(v==='album')pagina();else if(v==='swaps')swaps();else if(v==='profile'){if(!edita||!$('pForm'))perfil()}else progress()}
+  if(v==='home')casa();else if(v==='packs'){if(!$('pack').classList.contains('r'))packs()}else if(v==='album')pagina();else if(v==='swaps')swaps();else if(v==='team')times();else if(v==='profile'){if(!edita||!$('pForm'))perfil()}else progress()}
 let antes='';
 function mostra(){const v=vista();if(v!=='profile')edita=null;if(antes&&antes!==v)scrollTo(0,0);antes=v;document.body.classList.toggle('casa',v==='home');for(const i of VIS)$(i).hidden=i!==v;for(const a of document.querySelectorAll('nav a'))a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');if(v!=='packs'&&abertos&&viradas===LOTE)abertos=null;tudo()}
 function vaiPara(i){eq=EQ.indexOf(TODOS[i].e);location.hash='album';mostra();$('folha').querySelector(`[data-i="${i}"]`)?.scrollIntoView({block:'center'})}
@@ -411,7 +474,7 @@ $('inst').onclick=async()=>{try{const i=desk.install,s=await i.state();await(s==
 $('gera').onclick=()=>{if(!pronto)return;$('copia').value=btoa(JSON.stringify(S).replace(/[^\x00-\x7f]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0')));copiar($('copia').value,t=>$('copiaM').textContent=t+'.')};
 let confirma=false;$('repoe').onclick=()=>{let s;try{s=JSON.parse(atob($('copia').value.trim()))}catch{}if(!pronto||!valido(s)){$('copiaM').textContent='That code isn’t valid.';return}
   if(!confirma){confirma=true;$('repoe').textContent='Confirm: replace collection';$('copiaM').textContent='Your current collection will be replaced by the one in the code.';return}
-  confirma=false;$('repoe').textContent='Restore collection';if(!limpaPerfil(s.perfil)&&S.perfil)s.perfil=S.perfil;S=s;grava();contaDias();tudo();$('copiaM').textContent='Collection restored.'};
+  confirma=false;$('repoe').textContent='Restore collection';if(!limpaPerfil(s.perfil)&&S.perfil)s.perfil=S.perfil;if(!Array.isArray(s.times)&&S.times)s.times=S.times;S=s;grava();contaDias();tudo();$('copiaM').textContent='Collection restored.'};
 $('copia').oninput=()=>{confirma=false;$('repoe').textContent='Restore collection'};
 $('som').onclick=()=>{mudo=!mudo;por('onze-mudo',mudo?'1':'0');progress()};
 addEventListener('hashchange',mostra);document.addEventListener('visibilitychange',()=>{if(!document.hidden)contaDias()});setInterval(contaDias,60000);
