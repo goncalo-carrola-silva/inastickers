@@ -2,7 +2,7 @@
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 /* ---------- regras do jogo ---------- */
-const LOTE=5,POR_DIA=5,MAX_GUARDADAS=15,MAX_JOG=16;
+const LOTE=5,POR_DIA=4,MAX_GUARDADAS=12,MAX_JOG=16;
 const NIV=['Bronze','Silver','Gold','Legendary'];
 const PESO=[1,.7,.4,.2];            // probabilidade relativa por raridade
 const TROCAS=[[3,1],[5,2],[7,3]];   // cópias a mais do mesmo cromo -> raridades acima
@@ -159,7 +159,7 @@ monta(ESCOLHAS);
 const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const dias=(a,b)=>Math.round((Date.parse(b+'T00:00Z')-Date.parse(a+'T00:00Z'))/864e5);
 const novo=()=>({v:2,saq:POR_DIA,dia:hoje(),abertas:0,q:'0'.repeat(TODOS.length),c:'0'.repeat(TODOS.length),env:[],rec:[]});
-const valido=s=>!!s&&s.v===2&&Number.isInteger(s.saq)&&s.saq>=0&&s.saq<=MAX_GUARDADAS&&/^\d{4}-\d\d-\d\d$/.test(s.dia)&&/^[0-9a-z]*$/.test(s.q)&&/^[01]*$/.test(s.c)&&s.q.length===TODOS.length&&s.c.length===TODOS.length&&Array.isArray(s.env)&&Array.isArray(s.rec);
+const valido=s=>!!s&&s.v===2&&Number.isInteger(s.saq)&&s.saq>=0&&s.saq<=15&&/^\d{4}-\d\d-\d\d$/.test(s.dia)&&/^[0-9a-z]*$/.test(s.q)&&/^[01]*$/.test(s.c)&&s.q.length===TODOS.length&&s.c.length===TODOS.length&&Array.isArray(s.env)&&Array.isArray(s.rec);
 const copia=x=>JSON.parse(JSON.stringify(x));
 let S=null,doc=null,pronto=false,fila=Promise.resolve(),porGravar=0;
 const ler=k=>{try{return localStorage.getItem(k)}catch{return null}},por=(k,v)=>{try{localStorage.setItem(k,v);return true}catch{return false}};
@@ -171,12 +171,13 @@ const poeQ=(i,n)=>S.q=mete(S.q,i,Math.min(35,n).toString(36));
 const aviso=t=>{$('avisoT').textContent=t||'';$('aviso').hidden=!t};
 const LOCAL='Your progress stays in this browser only. Keep the backup code from Progress.';
 function gravaLocal(){if(!por('onze2-estado',JSON.stringify(S)))aviso('This browser won’t let the game save. Copy the backup code in Progress before you leave.')}
-function grava(){if(!doc)return gravaLocal();const x=copia(S);porGravar++;
+function grava(){avalia();gravaS()}
+function gravaS(){if(!doc)return gravaLocal();const x=copia(S);porGravar++;
   fila=fila.then(()=>doc&&doc.set(x)).then(()=>{porGravar--;if(!porGravar&&doc)aviso('')},er=>{porGravar--;
     if(/permission|denied|forbidden|unauth/i.test((er?.code||'')+' '+(er?.message||''))){doc=null;gravaLocal();aviso(LOCAL);return}
-    aviso('Your last change didn’t save. Check your connection; the game will try again.');setTimeout(()=>{if(!porGravar)grava()},8000)})}
+    aviso('Your last change didn’t save. Check your connection; the game will try again.');setTimeout(()=>{if(!porGravar)gravaS()},8000)})}
 function contaDias(){if(!S)return;const d=dias(S.dia,hoje());if(d>0){S.saq=Math.max(S.saq,Math.min(MAX_GUARDADAS,S.saq+d*POR_DIA));S.dia=hoje();grava();tudo()}}
-function arranca(s){S=valido(s)?copia(s):novo();pronto=true;aviso(doc||!window.claude?.use?'':LOCAL);contaDias();mostra()}
+function arranca(s){S=valido(s)?copia(s):novo();preparaG();pronto=true;aviso(doc||!window.claude?.use?'':LOCAL);contaDias();mostra()}
 const escuta=(d,f,falha)=>d.onSnapshot(sn=>{if(sn.metadata?.fromCache&&!sn.exists)return;f(sn.exists?sn.data():null)},falha);
 async function liga(){
   const use=async n=>{try{return window.claude?.use?await window.claude.use(n):null}catch{return null}};
@@ -187,7 +188,7 @@ async function liga(){
   doc=db.doc('data/users/'+id+'/estado');
   const erro=()=>{clearTimeout(t);aviso('Your collection didn’t open. Reload the page to try again.')};
   escuta(doc,s=>{if(porGravar)return;if(s&&!valido(s)){clearTimeout(t);aviso('The saved collection couldn’t be read. Nothing was changed.');return}
-    if(!pronto){clearTimeout(t);arranca(s||lerJ('onze2-estado'))}else if(s&&JSON.stringify(s)!==JSON.stringify(S)){S=copia(s);tudo()}},erro)}
+    if(!pronto){clearTimeout(t);arranca(s||lerJ('onze2-estado'))}else if(s&&JSON.stringify(s)!==JSON.stringify(S)){S=copia(s);preparaG();tudo()}},erro)}
 
 /* ---------- som ---------- */
 let ac;function ruido(d,f,v){if(mudo)return;try{ac??=new AudioContext();const n=ac.sampleRate*d,b=ac.createBuffer(1,n,ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*(1-i/n)**2;const s=ac.createBufferSource(),l=ac.createBiquadFilter(),g=ac.createGain();l.type='bandpass';l.frequency.value=f;g.gain.value=v;s.buffer=b;s.connect(l).connect(g).connect(ac.destination);s.start()}catch{}}
@@ -199,18 +200,21 @@ const okCor=v=>Array.isArray(v)&&/^#[0-9a-f]{6}$/i.test(v[0])&&/^#[0-9a-f]{6}$/i
 function veste(){for(const e of EQ){const v=S?.eqp?.[e.k];if(okCor(v)){e.cor=[v[0],v[1]];e.pad=v[2]}else{e.cor=e.cor0;e.pad=e.pad0}}}
 
 /* ---------- packs ---------- */
-function sorteia(){const livres=[...CROMOS],out=[];while(out.length<LOTE){let r=Math.random()*livres.reduce((s,x)=>s+PESO[x.r],0),k=0;while(k<livres.length-1&&(r-=PESO[livres[k].r])>0)k++;out.push(...livres.splice(k,1))}return out}
-function abre(){if(!pronto||S.saq<1||abertos)return;abertos=sorteia().map(x=>({x,novo:Q(x.id)===0,v:false}));
-  for(const{x}of abertos)poeQ(x.id,Q(x.id)+1);S.saq--;S.abertas++;grava();viradas=0;ruido(.45,2600,.5);$('pack').classList.add('r');$('pack').disabled=true;$('toque').hidden=true;
+function sorteia(g){const livres=CROMOS.filter(x=>g==null||x.e.g===g),out=[];while(out.length<LOTE){let r=Math.random()*livres.reduce((s,x)=>s+PESO[x.r],0),k=0;while(k<livres.length-1&&(r-=PESO[livres[k].r])>0)k++;out.push(...livres.splice(k,1))}return out}
+/* pr: pack de prémio; ge: geração escolhida */
+function abre(pr,ge){pr=okPr(pr)?pr:null;const ip=pr?S?.g.pr.indexOf(pr):-1;if(!pronto||abertos||(pr?ip<0:S.saq<1))return;abertos=sorteia(pr?.t==='g'?pr.g:pr?.t==='e'?ge:null).map(x=>({x,novo:Q(x.id)===0,v:false}));
+  for(const{x}of abertos)poeQ(x.id,Q(x.id)+1);if(pr)S.g.pr.splice(ip,1);else S.saq--;S.abertas++;if(abertos.filter(a=>a.x.r===3).length>1)S.g.c.l2++;
+  if(contaSerie(S.g.d)&&S.g.d.n%7===0){S.g.pr.push({t:'e'});recado('7 days in a row! You won a pack from a generation of your choice.')}
+  grava();$('bonus').hidden=true;viradas=0;ruido(.45,2600,.5);$('pack').classList.add('r');$('pack').disabled=true;$('toque').hidden=true;
   setTimeout(packs,matchMedia('(prefers-reduced-motion:reduce)').matches?0:850)}
 function vira(k){const a=abertos[k];if(a.v)return detalhe(a.x.id);a.v=true;viradas++;ruido(.08,1800,.35);const b=$('leque').children[k];b.innerHTML=carta(a);b.querySelector('.cromo').classList.add('vira');rodape()}
 const carta=a=>a.v?`<span class="fita ${a.novo?'':'rep'}">${a.novo?'New '+NIV[a.x.r].toLowerCase():'Duplicate'}</span>${cromo(a.x)}${legenda(a.x)}`:verso;
 function rodape(){const fim=viradas===LOTE,n=abertos.filter(a=>a.novo).length;$('virar').hidden=fim;$('seguir').hidden=$('outra').hidden=!fim;$('outra').disabled=!S.saq;
   $('pT').textContent=fim?(n===0?'All duplicates':n===1?'1 new sticker':n+' new stickers'):'Turn them over';$('pS').textContent=fim?`Packs left: ${S.saq}`:''}
-function packs(){const p=$('pack'),ok=pronto;p.classList.remove('r');p.hidden=!!abertos;$('toque').hidden=true;$('leque').hidden=$('pA').hidden=!abertos;
+function packs(){const p=$('pack'),ok=pronto;premios();p.classList.remove('r');p.hidden=!!abertos;$('toque').hidden=true;$('leque').hidden=$('pA').hidden=!abertos;
   if(abertos){$('leque').innerHTML=abertos.map((a,k)=>`<button class="carta" data-k="${k}" style="animation-delay:${k*70}ms" aria-label="Sticker ${k+1}">${carta(a)}</button>`).join('');rodape();return}
   $('toque').hidden=!!abertos||!ok||!S.saq;p.innerHTML=pack();p.disabled=!ok||!S.saq;
-  $('pT').textContent=!pronto?'Getting your packs ready':S.saq?(S.saq===1?'You have 1 pack':`You have ${S.saq} packs`):'Five more tomorrow';
+  $('pT').textContent=!pronto?'Getting your packs ready':S.saq?(S.saq===1?'You have 1 pack':`You have ${S.saq} packs`):'Four more tomorrow';
   $('pS').textContent=!pronto?'':S.saq?'':'New packs arrive at midnight. You can save up to three days’ worth.'}
 
 /* ---------- album ---------- */
@@ -253,16 +257,16 @@ function detalhe(i,trocar){const x=TODOS[i],q=pronto?Q(i):0,d=extra(i);
     h+=`<h4>Friends</h4><p>Create a code and send it. The spare leaves your collection straight away.</p><div class="ops"><button data-v="${i}">Send a spare</button></div>`}
   h+=`<h4>Picture</h4><div class="ops"><button data-im="${i}">${MINHA.has(i)?'Change picture':'Use my own picture'}</button>${MINHA.has(i)?`<button data-ix="${i}">${BASE.has(i)?'Back to the album picture':'Back to the drawing'}</button>`:''}</div>`;
   abreD(h)}
-function troca(i,j,n){const o=opcoes(i).find(o=>o.n===n);if(!pronto||!o?.ok||!o.l.some(x=>x.id===j))return;poeQ(i,Q(i)-n);poeQ(j,1);grava();$('dlg').close();vaiPara(j)}
+function troca(i,j,n){const o=opcoes(i).find(o=>o.n===n);if(!pronto||!o?.ok||!o.l.some(x=>x.id===j))return;poeQ(i,Q(i)-n);poeQ(j,1);S.g.c.tr++;if(TODOS[i].r===0&&TODOS[j].r===3)S.g.c.t7++;grava();$('dlg').close();vaiPara(j)}
 
 /* ---------- amigos: um código por cópia enviada ---------- */
 const soma=s=>(hash('onze|'+s)%46656).toString(36).padStart(3,'0');
 function envia(i){if(!pronto||extra(i)<1)return;const c=i.toString(36).padStart(3,'0')+[...crypto.getRandomValues(new Uint8Array(7))].map(b=>(b%36).toString(36)).join(''),cod='OP-'+(c+soma(c)).toUpperCase();
-  poeQ(i,Q(i)-1);S.env=[[cod,i],...S.env].slice(0,40);grava();tudo();abreD(`${cromo(TODOS[i])}<h3>Code created</h3><p>Send it to one friend only. Whoever uses it gets ${esc(TODOS[i].nome)}.</p><p style="margin:12px 0;font-weight:700;font-size:20px;overflow-wrap:anywhere">${cod}</p><button class="b v" data-cp="${cod}">Copy code</button>`)}
+  poeQ(i,Q(i)-1);S.env=[[cod,i],...S.env].slice(0,40);S.g.c.env++;grava();tudo();abreD(`${cromo(TODOS[i])}<h3>Code created</h3><p>Send it to one friend only. Whoever uses it gets ${esc(TODOS[i].nome)}.</p><p style="margin:12px 0;font-weight:700;font-size:20px;overflow-wrap:anywhere">${cod}</p><button class="b v" data-cp="${cod}">Copy code</button>`)}
 function recebe(){const m=$('codM'),c=$('cod').value.trim().toLowerCase().replace(/^op-/,'');if(!pronto)return;const i=parseInt(c.slice(0,3),36),x=TODOS[i];
   if(!/^[0-9a-z]{13}$/.test(c)||soma(c.slice(0,10))!==c.slice(10)||!x||!CROMOS.includes(x)){m.textContent='That code isn’t valid.';return}
   if(S.rec.includes(c)){m.textContent='You’ve already used this code.';return}
-  const nv=!Q(i);S.rec=[...S.rec,c];S.env=S.env.filter(e=>e[0].toLowerCase()!=='op-'+c);poeQ(i,Q(i)+1);grava();$('cod').value='';tudo();m.textContent=`You got ${x.nome}, ${x.e.nome}.`+(nv?' It’s ready to glue.':' It’s a duplicate.')}
+  const nv=!Q(i);if(!S.env.some(e=>e[0].toLowerCase()==='op-'+c))S.g.c.rec++;S.rec=[...S.rec,c];S.env=S.env.filter(e=>e[0].toLowerCase()!=='op-'+c);poeQ(i,Q(i)+1);grava();$('cod').value='';tudo();m.textContent=`You got ${x.nome}, ${x.e.nome}.`+(nv?' It’s ready to glue.':' It’s a duplicate.')}
 const copiar=async(t,ok)=>{try{await navigator.clipboard.writeText(t);ok('Copied')}catch{ok('Select the text and copy it')}};
 /* estado de um repetido: d cópias a mais, raridade r -> próxima troca */
 const estado=(r,d,ha=()=>true)=>{const p=TROCAS.filter(([,u])=>r+u<=3);if(!p.length)return'<span class="est">Top rarity: send it to a friend</span>';const q=p.filter(([,u])=>ha(r+u));if(!q.length)return'<span class="est">Nothing left to swap for in this team</span>';
@@ -345,7 +349,7 @@ let edita=null;   // rascunho enquanto se edita: {nome,av,foto}
 function perfil(){if(!pronto){$('perfC').innerHTML='';return}const p=euPerfil();if(!p&&!edita)edita={nome:'',av:0,foto:''};if(edita)return formPerfil();
   const l=nivelEu(),tem=CROMOS.filter(x=>colado(x.id)),lend=tem.filter(x=>x.r===3).length,m=[...tem].filter(x=>x.t==='j').sort((a,b)=>b.r-a.r||a.id-b.id)[0];
   const li=[['Stickers glued',`${tem.length} of ${CROMOS.length}`],['Pages completed',`${cheias()} of ${EQ.length}`],['Legendary stickers',lend],['Packs opened',S.abertas],['Spares',CROMOS.reduce((t,x)=>t+extra(x.id),0)],['Points',l.xp]];
-  $('perfC').innerHTML=`<div class="eu">${avatar(p.av)}<div><h2>${esc(p.nome)}</h2><p>Level ${l.n}, ${l.titulo}</p></div></div><div class="barra"><i style="width:${(l.xp-l.de)/(l.ate-l.de)*100}%"></i></div><p class="xp"><span>${l.xp} points</span><span>${l.ate-l.xp} to level ${l.n+1}</span></p><div class="eu2"><dl>${li.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>${m?`<div class="melhor"><h3>Best sticker</h3>${cromo(m)}${legenda(m)}</div>`:''}</div><div class="acoes" style="justify-content:flex-start"><button class="b" id="edPerf">Edit profile</button></div>`;
+  $('perfC').innerHTML=`<div class="eu">${avatar(p.av)}<div><h2>${esc(p.nome)}</h2><p>Level ${l.n}, ${l.titulo}</p></div></div><div class="barra"><i style="width:${(l.xp-l.de)/(l.ate-l.de)*100}%"></i></div><p class="xp"><span>${l.xp} points</span><span>${l.ate-l.xp} to level ${l.n+1}</span></p><div class="eu2"><dl>${li.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>${m?`<div class="melhor"><h3>Best sticker</h3>${cromo(m)}${legenda(m)}</div>`:''}</div><div class="acoes" style="justify-content:flex-start"><button class="b" id="edPerf">Edit profile</button></div>${quadroMedalhas()}`;
   $('edPerf').onclick=()=>{edita={nome:p.nome,av:p.av,foto:typeof p.av==='string'&&!jogador(p.av)?p.av:'',jog:typeof p.av==='string'&&jogador(p.av)?p.av:''};perfil();$('pNome').focus()}}
 function formPerfil(){const tinha=euPerfil(),op=[...(edita.foto?[[edita.foto,'Your photo']]:[]),...(edita.jog?[[edita.jog,jogador(edita.jog).nome]]:[]),...AVAT.map((a,i)=>[i,a[0]])];
   $('perfC').innerHTML=`<h2>${tinha?'Edit profile':'Create your profile'}</h2><form id="pForm"><label for="pNome">Name</label><input id="pNome" maxlength="24" autocomplete="nickname" value="${esc(edita.nome)}"><fieldset><legend>Avatar</legend><div class="avs">${op.map(([v,t],i)=>`<button type="button" data-av="${i}" aria-pressed="${v===edita.av}" aria-label="${t}">${avatar(v)}</button>`).join('')}</div></fieldset><div class="acoes" style="justify-content:flex-start"><button type="button" class="b c" id="pJog">${edita.jog?'Choose another player':'Choose a player'}</button><button type="button" class="b c" id="pFoto">${edita.foto?'Choose another photo':'Use my own photo'}</button></div><input type="file" id="pFich" accept="image/*" hidden><p>Your profile is saved with your collection and goes into the backup code.</p><p id="pMsg" role="status"></p><div class="acoes" style="justify-content:flex-start"><button class="b v">Save profile</button><button type="button" class="b c" id="pNao">Cancel</button></div></form>`;
@@ -398,7 +402,7 @@ const vaga=(i,z,k,p)=>i===null?`<button class="lugar vz" data-z="${z}" data-p="$
 function times(){const l=osTimes(),tem=S?CROMOS.some(x=>x.t==='j'&&colado(x.id)):false;ti=Math.max(0,Math.min(ti,l.length-1));const m=l[ti];
   $('tLista').innerHTML=l.map((x,k)=>`<button data-m="${k}" ${k===ti?'aria-current="true"':''}>${esc(x.n||`Team ${k+1}`)} <b>${[...x.t,...x.b].filter(i=>i!==null).length}/${11+NBANCO}</b></button>`).join('');
   $('tNova').hidden=!pronto||l.length>=MAX_TIMES;$('tNova').textContent=l.length?'New team':'Create your first team';$('tConta').textContent=pronto?`${l.length} of ${MAX_TIMES} teams. Changes save by themselves.`:'';
-  $('tVazio').hidden=!pronto||tem;$('tFolha').hidden=!m;if(!m)return;
+  $('tVazio').hidden=!pronto||tem;$('tFolha').hidden=!m;desafios(m);if(!m)return;
   if(document.activeElement!==$('tNome'))$('tNome').value=m.n;$('tNome').placeholder=`Team ${ti+1}`;$('tTat').value=m.f;
   const t=TATS.get(m.f),n=m.t.filter(i=>i!==null).length;let k=0;$('tEstado').textContent=`${t.des}. ${n} of 11 starters`;
   $('tLinhas').innerHTML=t.lin.map(({n,larga})=>`<div class="linha${larga?' larga':''}${n>4?' cheia':''}">${Array.from({length:n},()=>{const h=vaga(m.t[k],'t',k,t.pos[k]);k++;return h}).join('')}</div>`).join('');
@@ -428,14 +432,195 @@ $('tTat').onchange=e=>gravaTime(l=>mudaTat(l[ti],e.target.value));
 $('tFolha').onclick=e=>{const b=e.target.closest('[data-z]');if(b)escolheTime(b.dataset.z,+b.dataset.p)};
 $('tApaga').onclick=()=>{if(!apagar){apagar=true;$('tApaga').textContent='Confirm: delete team';return}gravaTime(l=>{l.splice(ti,1)})};
 
-/* ---------- entrada: os cinco separadores como cromos, com o estado de cada um ---------- */
+/* ---------- prémios, conquistas, desafios e jogos: tudo em S.g, com a coleção e o código de segurança ----------
+   nv: nível já premiado; pg: páginas já premiadas; pr: packs de prémio por abrir; d: dias seguidos a abrir packs;
+   c: contagens; m: medalhas {id:dia}; s: desafios da semana; o: dia do último prémio de jogo; v: vitórias em dias seguidos; vg: gerações vencidas */
+const nInt=(x,m=1e6)=>Number.isInteger(x)&&x>=0?Math.min(x,m):0,okDia=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)?x:'',serie=x=>({u:okDia(x?.u),n:nInt(x?.n)});
+const okPr=x=>x&&(x.t==='e'||x.t==='n'||x.t==='g'&&GERACOES[x.g]);
+function limpaG(g){const c={};for(const k of['tr','t7','env','rec','jg','vit','l2'])c[k]=nInt(g?.c?.[k]);const m={};for(const x of MEDALHAS)if(okDia(g?.m?.[x.id]))m[x.id]=g.m[x.id];
+  return{nv:nInt(g?.nv),pg:Array.isArray(g?.pg)?[...new Set(g.pg)].filter(k=>EQ.some(e=>e.k===k)):[],pr:Array.isArray(g?.pr)?g.pr.filter(okPr).map(x=>x.t==='g'?{t:'g',g:x.g}:{t:x.t}).slice(0,300):[],d:serie(g?.d),v:serie(g?.v),o:okDia(g?.o),c,m,
+    vg:Array.isArray(g?.vg)?[...new Set(g.vg)].filter(k=>GERACOES[k]):[],s:okDia(g?.s?.id)&&Array.isArray(g.s.l)&&g.s.l.length===3&&g.s.l.every(d=>DESAFIOS[d?.t]&&DESAFIOS[d.t].ok(d.a))?{id:g.s.id,l:g.s.l.map(d=>({t:d.t,a:d.a,f:!!d.f})),p:!!g.s.p}:null}}
+/* o que já estava feito antes desta versão (ou da cópia reposta) não dá packs */
+function semPremio(g){g.nv=Math.max(g.nv,nivelEu().n);for(const e of EQ)if(nEq(e)===e.cromos.length&&!g.pg.includes(e.k))g.pg.push(e.k)}
+function preparaG(){const havia=!!S.g;S.g=limpaG(S.g);if(havia)return;semPremio(S.g);S.g.c.env=S.env.length;S.g.c.rec=S.rec.length;const n=medalhas();if(n.length)recado(n.length===1?`You already earned a medal: ${n[0].nome}`:`You already earned ${n.length} medals. See them in your profile.`)}
+const gerAcaso=()=>Math.random()*GERACOES.length|0;
+function avalia(){const g=S.g;if(!g)return;const n=nivelEu().n;
+  while(g.nv<n){g.nv++;const k=gerAcaso();g.pr.push({t:'g',g:k});recado(`Level ${g.nv}! You won a ${ger(GERACOES[k])} pack.`)}
+  for(const e of EQ)if(!g.pg.includes(e.k)&&nEq(e)===e.cromos.length){g.pg.push(e.k);const k=gerAcaso();g.pr.push({t:'g',g:k});recado(`${e.nome} page complete! You won a ${ger(GERACOES[k])} pack.`)}
+  const m=medalhas();if(m.length>3)recado(`${m.length} new medals. See them in your profile.`);else for(const x of m)recado(`New medal: ${x.nome}`)}
+/* avisos curtos, por cima de tudo */
+let filaR=[],tR=0;
+function recado(t){filaR.push(t);if(!tR)passaR()}
+function passaR(){const r=$('recado'),l=filaR.splice(0,3);try{r.hidePopover()}catch{}if(!l.length){tR=0;r.hidden=true;return}r.innerHTML=l.map(t=>`<span>${esc(t)}</span>`).join('');r.hidden=false;try{r.showPopover()}catch{}tR=setTimeout(passaR,3200+l.length*900)}
+
+/* ---------- conquistas ---------- */
+const contaC=f=>CROMOS.reduce((n,x)=>n+(colado(x.id)&&f(x)?1:0),0),de=f=>()=>[contaC(f),CROMOS.filter(f).length],pagsDe=f=>()=>{const l=EQ.filter(f);return[l.filter(e=>nEq(e)===e.cromos.length).length,l.length]};
+const cheiaE=e=>nEq(e)===e.cromos.length,onzes=()=>osTimes().filter(m=>m.t.every(i=>i!==null)).map(m=>m.t.map(i=>TODOS[i])),temOnze=f=>()=>[onzes().some(f)?1:0,1],melhorOnze=(f,n)=>()=>[Math.min(n,Math.max(0,...osTimes().map(m=>f(m.t.filter(i=>i!==null).map(i=>TODOS[i]))))),n];
+const lenda=x=>x.r===3,ate=(f,n)=>()=>[Math.min(f(),n),n];
+const MEDALHAS=[
+['c1','Collection','First sticker','Glue your first sticker',ate(()=>contaC(()=>1),1)],
+['c100','Collection','Century','Glue 100 stickers',ate(()=>contaC(()=>1),100)],
+['c500','Collection','Dedicated','Glue 500 stickers',ate(()=>contaC(()=>1),500)],
+['c1000','Collection','Four figures','Glue 1000 stickers',ate(()=>contaC(()=>1),1000)],
+['meio','Collection','Halfway there','Glue half of the album',()=>{const n=Math.ceil(CROMOS.length/2);return[Math.min(contaC(()=>1),n),n]}],
+['tudo','Collection','Album complete','Glue every sticker',()=>[contaC(()=>1),CROMOS.length]],
+['p1','Pages','First page','Complete a page',ate(()=>cheias(),1)],
+['p10','Pages','Ten pages','Complete 10 pages',ate(()=>cheias(),10)],
+['p50','Pages','Fifty pages','Complete 50 pages',ate(()=>cheias(),50)],
+['ger1','Pages','Generation master','Complete every page of one generation',()=>{let b=[0,1];GERACOES.forEach((_,k)=>{const l=EQ.filter(e=>e.g===k),n=l.filter(cheiaE).length;if(n/l.length>b[0]/b[1])b=[n,l.length]});return b[0]?b:[0,Math.min(...GERACOES.map((_,k)=>EQ.filter(e=>e.g===k).length))]}],
+['ger9','Pages','Time traveller','Complete one page of every generation',()=>[GERACOES.filter((_,k)=>EQ.some(e=>e.g===k&&cheiaE(e))).length,GERACOES.length]],
+['g1','Rarity','Gold rush','Glue your first gold',ate(()=>contaC(x=>x.r===2),1)],
+['l1','Rarity','A legend arrives','Glue your first legendary',ate(()=>contaC(lenda),1)],
+['g100','Rarity','Treasure chest','Glue 100 golds',ate(()=>contaC(x=>x.r===2),100)],
+['l10','Rarity','Hall of legends','Glue 10 legendaries',ate(()=>contaC(lenda),10)],
+['l27','Rarity','Every legend','Glue all the legendaries',de(lenda)],
+['l13','Rarity','Legends through time','Glue every Chrono Stone legendary',de(x=>lenda(x)&&GERACOES[x.e.g].nome==='Chrono Stone')],
+['ll','Rarity','Double legend','Find two legendaries in one pack',()=>[Math.min(1,S.g.c.l2),1]],
+...[['Evans','The captain'],['Jude','The playmaker'],['Froste','Snow prince'],['Axel','Ace striker']].map(([n,t])=>['n'+n,'Players and teams',t,`Glue every ${n}`,de(x=>x.t==='j'&&x.nome===n)]),
+['dupla','Players and teams','Twice legendary','Glue both legendary versions of Evans, Arion, Zanark and Vulpeen',de(x=>lenda(x)&&['Evans','Arion','Zanark','Vulpeen'].includes(x.nome))],
+['raimon','Players and teams','Raimon forever','Complete every Raimon page',pagsDe(e=>e.nome==='Raimon')],
+['royal','Players and teams','Royal treatment','Complete every Royal Academy page',pagsDe(e=>e.nome==='Royal Academy')],
+['gk50','Players and teams','Safe hands','Glue 50 goalkeepers',ate(()=>contaC(x=>x.pos==='GK'),50)],
+['gk','Players and teams','The great wall','Glue every goalkeeper',de(x=>x.pos==='GK')],
+['e50','Players and teams','Badge hunter','Glue 50 crests',ate(()=>contaC(x=>x.t==='e'),50)],
+['e','Players and teams','Every badge','Glue every crest',de(x=>x.t==='e')],
+['t1','Swaps','First swap','Swap your spares once',ate(()=>S.g.c.tr,1)],
+['t25','Swaps','Trader','Make 25 swaps',ate(()=>S.g.c.tr,25)],
+['t7','Swaps','From dust to glory','Swap 7 bronze spares for a legendary',ate(()=>S.g.c.t7,1)],
+['env','Swaps','Generous','Send a sticker to a friend',ate(()=>S.g.c.env,1)],
+['rec','Swaps','Good friends','Redeem a friend’s sticker',ate(()=>S.g.c.rec,1)],
+['time1','My Team','Full squad','Build a team with 11 starters and 5 substitutes',()=>[Math.max(0,...osTimes().map(m=>[...m.t,...m.b].filter(i=>i!==null).length)),11+NBANCO]],
+['time10','My Team','Head coach','Complete 10 full squads',()=>[osTimes().filter(m=>[...m.t,...m.b].every(i=>i!==null)).length,MAX_TIMES]],
+['ouro','My Team','Golden eleven','Line up 11 golds',melhorOnze(l=>l.filter(x=>x.r===2).length,11)],
+['lend11','My Team','Dream team','Line up 11 legendaries',melhorOnze(l=>l.filter(lenda).length,11)],
+['eq11','My Team','World selection','Line up 11 players from 11 teams',melhorOnze(l=>new Set(l.map(x=>x.e)).size,11)],
+['ger11','My Team','Across the ages','Line up players from all nine generations',()=>[Math.max(0,...onzes().map(l=>new Set(l.map(x=>x.e.g)).size)),GERACOES.length]],
+['d7','Dedication and matches','One week','Open packs 7 days in a row',ate(()=>S.g.d.n,7)],
+['d30','Dedication and matches','One month','Open packs 30 days in a row',ate(()=>S.g.d.n,30)],
+['pk100','Dedication and matches','Pack lover','Open 100 packs',ate(()=>S.abertas,100)],
+['v1','Dedication and matches','First win','Win a match',ate(()=>S.g.c.vit,1)],
+['v50','Dedication and matches','Serial winner','Win 50 matches',ate(()=>S.g.c.vit,50)],
+['v7','Dedication and matches','Unstoppable','Beat the team of the day 7 days in a row',ate(()=>S.g.v.n,7)],
+['vg','Dedication and matches','Beat them all','Beat a team of the day from every generation',()=>[S.g.vg.length,GERACOES.length]]
+].map(([id,gr,nome,desc,f])=>({id,gr,nome,desc,f}));
+/* regista as medalhas acabadas de ganhar; uma vez ganhas, ficam */
+function medalhas(){const l=MEDALHAS.filter(x=>{if(S.g.m[x.id])return false;const[a,b]=x.f();return a>=b});for(const x of l)S.g.m[x.id]=hoje();return l}
+const CORM={Collection:'#1f4fa3',Pages:'#17694a',Rarity:'#c98a00','Players and teams':'#b8330f',Swaps:'#6b2d7b','My Team':'#0f8b8d','Dedication and matches':'#8c1c3a'};
+const medalha=(c,ok)=>`<svg viewBox="0 0 60 70" aria-hidden="true"><path d="M16 2h12l6 22-10 6zM44 2H32l-6 22 10 6z" fill="${ok?c:'#c9b592'}"/><circle cx="30" cy="45" r="21" fill="${ok?'#ffc93c':'#e2d2b2'}" stroke="${ok?'#3b1526':'#b9a27a'}" stroke-width="3"/><path d="M30 32l4 8.400 9 1.200-6.600 6.300 1.700 9.100-8.100-4.400-8.100 4.400 1.700-9.100-6.600-6.300 9-1.200z" fill="${ok?c:'#b9a27a'}"/></svg>`;
+function quadroMedalhas(){const n=Object.keys(S.g.m).length,gr=[...new Set(MEDALHAS.map(x=>x.gr))];
+  return `<h3 class="medT">Medals: ${n} of ${MEDALHAS.length}</h3>`+gr.map(t=>`<h4>${t}</h4><ul class="meds">${MEDALHAS.filter(x=>x.gr===t).map(x=>{const ok=S.g.m[x.id],[a,b]=ok?[1,1]:x.f();return `<li class="${ok?'sim':''}">${medalha(CORM[t],ok)}<div><b>${x.nome}</b><span>${x.desc}</span>${ok?`<small>Earned ${ok.split('-').reverse().join('/')}</small>`:`<span class="barra"><i style="width:${a/b*100}%"></i></span><small>${a} of ${b}</small>`}</div></li>`}).join('')}</ul>`).join('')}
+
+/* ---------- packs de prémio ---------- */
+const nomePr=p=>p.t==='e'?'Choose a generation':p.t==='n'?'Extra pack':`${ger(GERACOES[p.g])} pack`;
+function premios(){const g=S?.g,l=g?.pr||[],m=new Map();l.forEach((p,i)=>{const k=p.t+(p.g??'');m.has(k)?m.get(k).n++:m.set(k,{p,i,n:1})});
+  const ontem=g&&g.d.u&&dias(g.d.u,hoje())<=1?g.d.n:0,feito=g?.d.u===hoje(),passo=ontem?((ontem-1)%7)+1:0;
+  $('bonus').hidden=!g||!!abertos;if(!g||abertos)return;
+  $('bonus').innerHTML=(l.length?`<h3>Bonus packs</h3><div class="ops">${[...m.values()].map(({p,i,n})=>`<button data-pr="${i}">${nomePr(p)}${n>1?` ×${n}`:''}</button>`).join('')}</div>`:'')
+    +`<p class="seq"><span class="pts" aria-hidden="true">${Array.from({length:7},(_,i)=>`<i class="${i<passo?'on':''}"></i>`).join('')}</span><span>${passo?`Day ${passo} of 7.`:'No streak yet.'} ${feito?(passo===7?'You won a pack from any generation!':'Come back tomorrow.'):'Open a pack today to keep going.'}</span></p>`}
+function abrePremio(i){const p=S.g.pr[i];if(!pronto||!p||abertos)return;if(p.t!=='e')return abre(p);
+  abreD(`<h3 tabindex="-1" autofocus style="outline:0">Choose a generation</h3><p>The five stickers will come from its teams.</p><div class="ops">${GERACOES.map((g,k)=>{const l=CROMOS.filter(x=>x.e.g===k),f=l.filter(x=>!Q(x.id)).length;return `<button data-ge="${k}">${esc(ger(g))} <small>${f} missing</small></button>`}).join('')}</div>`);
+  for(const b of $('dlgC').querySelectorAll('[data-ge]'))b.onclick=e=>{e.stopPropagation();$('dlg').close();abre(p,+b.dataset.ge)}}
+function contaSerie(s,d=hoje()){if(s.u===d)return false;s.n=s.u&&dias(s.u,d)===1?s.n+1:1;s.u=d;return true}
+
+/* ---------- desafios da semana ---------- */
+const semente=t=>{let h=hash(t)||1;return()=>{h^=h<<13;h>>>=0;h^=h>>>17;h^=h<<5;h>>>=0;return h/4294967296}};
+const segunda=()=>{const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const conta=(l,f)=>{const m=new Map();for(const x of l)m.set(f(x),(m.get(f(x))||0)+1);return m},desD=()=>[...new Set([...TATS.values()].map(t=>t.des))];
+const noLugar=(m,l)=>l.every((x,k)=>x.pos===TATS.get(m.f).pos[k]),chega=(l,des)=>{const n=des.split('-').map(Number),c=conta(l,x=>x.pos);return(c.get('DF')||0)>=n[0]&&(c.get('MF')||0)>=n.slice(1,-1).reduce((a,b)=>a+b,0)&&(c.get('FW')||0)>=n.at(-1)};
+const temGR=l=>l.some(x=>x.pos==='GK');
+/* t: texto; v: o onze cumpre; o: argumentos possíveis com os jogadores colados; ok: argumento válido */
+const DESAFIOS={
+  ger:{t:a=>`11 starters from ${ger(GERACOES[a])}`,v:(l,a)=>l.every(x=>x.e.g===a),o:l=>GERACOES.map((_,k)=>k).filter(k=>{const q=l.filter(x=>x.e.g===k);return q.length>=11&&temGR(q)}),ok:a=>!!GERACOES[a]},
+  semouro:{t:()=>'No gold or legendary players',v:l=>l.every(x=>x.r<2),o:l=>{const q=l.filter(x=>x.r<2);return q.length>=11&&temGR(q)?[0]:[]},ok:a=>a===0},
+  bronze:{t:()=>'11 bronze starters',v:l=>l.every(x=>x.r===0),o:l=>{const q=l.filter(x=>x.r===0);return q.length>=11&&temGR(q)?[0]:[]},ok:a=>a===0},
+  prata:{t:()=>'11 silver starters',v:l=>l.every(x=>x.r===1),o:l=>{const q=l.filter(x=>x.r===1);return q.length>=11&&temGR(q)?[0]:[]},ok:a=>a===0},
+  ouros:{t:a=>`At least ${a} gold or legendary players`,v:(l,a)=>l.filter(x=>x.r>1).length>=a,o:l=>[2,4,6,8].filter(n=>l.filter(x=>x.r>1&&x.pos!=='GK').length>=n).slice(-2),ok:a=>[2,4,6,8].includes(a)},
+  equipas:{t:()=>'11 starters from 11 different teams',v:l=>new Set(l.map(x=>x.e)).size===11,o:l=>new Set(l.map(x=>x.e)).size>=14?[0]:[],ok:a=>a===0},
+  gers:{t:a=>`Players from at least ${a} generations`,v:(l,a)=>new Set(l.map(x=>x.e.g)).size>=a,o:l=>[5,7,9].filter(n=>new Set(l.filter(x=>x.pos!=='GK').map(x=>x.e.g)).size>=n),ok:a=>[5,7,9].includes(a)},
+  clube:{t:a=>`At least ${a} players from the same team`,v:(l,a)=>Math.max(...conta(l,x=>x.e).values())>=a,o:l=>{const n=Math.max(0,...conta(l.filter(x=>x.pos!=='GK'),x=>x.e).values());return[3,4,5,7].filter(k=>n>=k).slice(-2)},ok:a=>[3,4,5,7].includes(a)},
+  tatica:{t:a=>`A ${a} with everyone in position`,v:(l,a,m)=>TATS.get(m.f).des===a&&noLugar(m,l),o:l=>desD().filter(d=>chega(l,d)),ok:a=>desD().includes(a)}};
+const GR='Every challenge needs 11 starters with a goalkeeper in goal.';
+const cumpre=(d,m)=>{if(!m||m.t.some(i=>i===null))return false;const l=m.t.map(i=>TODOS[i]);return l[0].pos==='GK'&&DESAFIOS[d.t].v(l,d.a,m)};
+/* três desafios possíveis com o que está colado; evita, se der, os que uma equipa já cumpre */
+function semana(){const g=S.g,id=segunda();if(g.s?.id===id)return g.s;const l=CROMOS.filter(x=>x.t==='j'&&colado(x.id));if(l.length<11||!temGR(l))return null;
+  const r=semente('semana'+id),ts=osTimes(),ops=Object.keys(DESAFIOS).map(t=>{let o=DESAFIOS[t].o(l).map(a=>({t,a,f:false}));const n=o.filter(d=>!ts.some(m=>cumpre(d,m)));return{facil:!n.length,o:n.length?n:o,k:r()}}).filter(x=>x.o.length).sort((a,b)=>a.facil-b.facil||a.k-b.k);
+  if(ops.length<3)return null;g.s={id,l:ops.slice(0,3).map(x=>x.o[r()*x.o.length|0]),p:false};gravaS();return g.s}
+function entrega(k){const s=S.g.s,m=osTimes()[ti],d=s?.l[k];if(!d||s.id!==segunda()||d.f||!cumpre(d,m))return;d.f=true;
+  if(s.l.every(x=>x.f)&&!s.p){s.p=true;S.g.pr.push({t:'n'},{t:'n'});recado('All weekly challenges done! You won 2 extra packs.')}else recado('Challenge complete');grava();times()}
+function desafios(m){const s=pronto&&S.g?semana():null;$('dLista').innerHTML=!pronto?'':!s?'<p>Glue at least 11 players, including a goalkeeper, to unlock the weekly challenges.</p>'
+  :`<p>${s.p?'All done. New challenges arrive on Monday.':`Complete the three for 2 extra packs. ${GR}`}</p><ul>${s.l.map((d,k)=>{const ok=!d.f&&cumpre(d,m);return `<li class="${d.f?'feito':''}"><span>${esc(DESAFIOS[d.t].t(d.a))}</span>${d.f?'<b>Done</b>':ok?`<button class="b v" data-de="${k}">Hand in</button>`:`<small>${m?'This team doesn’t meet it yet':'Create a team'}</small>`}</li>`}).join('')}</ul>`}
+
+/* ---------- equipa do dia: a mesma em todo o lado; não se repete antes de passarem todas ---------- */
+function equipaDia(d=hoje()){const n=dias('2026-01-01',d),c=Math.floor(n/EQ.length),r=semente('dia'+c),l=EQ.map((_,i)=>i);for(let i=l.length-1;i>0;i--){const j=r()*(i+1)|0;[l[i],l[j]]=[l[j],l[i]]}return EQ[l[n-c*EQ.length]]}
+
+/* ---------- jogo ---------- */
+const FORCA=[64,69,74,80],GASTA={GK:.08,DF:.44,MF:.58,FW:.52},MAXSUB=5;
+const novoJ=(x,role)=>({x,role,en:100});
+const vale=j=>FORCA[j.x.r]*(j.x.pos===j.role?1:j.role==='GK'||j.x.pos==='GK'?.55:.87)*(.66+.34*j.en/100);
+const linhaJ={FW:[1,.35,.05],MF:[.4,1,.4],DF:[.08,.3,1]};
+function medeT(l){const o=[0,0,0];let gk=30;for(const j of l){const v=vale(j);if(j.role==='GK')gk=v;else linhaJ[j.role].forEach((p,k)=>o[k]+=p*v)}return{at:o[0],me:o[1],de:o[2],gk}}
+/* um minuto; devolve null ou {casa, tipo:'golo'|'defesa'|'fora', j} */
+function minuto(a,b){for(const l of[a,b])for(const j of l)j.en=Math.max(0,j.en-GASTA[j.role]);
+  if(Math.random()>.34)return null;const A=medeT(a),B=medeT(b),ma=A.me**1.7,mb=B.me**1.7,casa=Math.random()<ma/(ma+mb),[x,y,l]=casa?[A,B,a]:[B,A,b];
+  if(Math.random()>Math.min(.85,.45*(x.at/y.de/.69)**1.6))return null;
+  const c=l.filter(j=>j.role!=='GK'),p=c.map(j=>vale(j)*{FW:1,MF:.35,DF:.08}[j.role]);let r=Math.random()*p.reduce((s,v)=>s+v,0),k=0;while(k<c.length-1&&(r-=p[k])>0)k++;
+  const j=c[k],g=Math.min(.6,.25*(vale(j)/y.gk)**1.6);return{casa,j,tipo:Math.random()<g?'golo':Math.random()<.6?'defesa':'fora'}}
+let J=null,tJ=0,rapido=false;
+const FRASE={golo:[n=>`GOAL! ${n} scores!`,n=>`GOAL! ${n} finds the net!`,n=>`GOAL! What a strike by ${n}!`],defesa:[(n,k)=>`${n} shoots, but ${k} saves it.`,(n,k)=>`Great stop by ${k} to deny ${n}.`],fora:[n=>`${n} shoots wide.`,n=>`${n} hits it over the bar.`,n=>`${n} hits the post!`]};
+const umaDe=l=>l[Math.random()*l.length|0],prontos=()=>osTimes().map((m,k)=>({m,k})).filter(({m})=>m.t.every(i=>i!==null));
+function comeca(k){const m=osTimes()[k];if(!m||m.t.some(i=>i===null)||J&&!J.fim)return;const d=hoje(),e=equipaDia(d),r=escala(e),pos=TATS.get(TATICAS[e.k]).pos;
+  J={d,e,m,nome:m.n||`Team ${k+1}`,min:0,g:[0,0],sub:0,bA:m.b.map(i=>i),a:m.t.map((i,q)=>novoJ(TODOS[i],TATS.get(m.f).pos[q])),b:r.onze.map((x,q)=>novoJ(x,pos[q])),bB:e.cromos.filter(x=>x.t==='j'&&!r.onze.includes(x)),log:[],para:false,meio:false,fim:false,oculto:0};
+  diz('Kick-off!');corre();jogo();scrollTo(0,0)}
+const diz=(t,c='')=>{J.log.unshift([J.min,t,c]);J.log.length=Math.min(J.log.length,60)};
+function corre(){clearTimeout(tJ);if(J&&!J.para&&!J.fim)tJ=setTimeout(anda,rapido?90:330)}
+function pausa(p=true){if(!J||J.fim)return;J.para=p;if(!p)J.meio=false;corre();jogo()}
+function passo(){J.min++;const v=minuto(J.a,J.b);if(v){const gk=(v.casa?J.b:J.a).find(j=>j.role==='GK').x.nome;if(v.tipo==='golo'){J.g[v.casa?0:1]++;ruido(.3,1200,.6)}diz(umaDe(FRASE[v.tipo])(v.j.x.nome,gk),v.tipo==='golo'?(v.casa?'nos':'eles'):'')}
+  if([60,70,80].includes(J.min)&&J.bB.length){const c=J.b.filter(j=>j.role!=='GK').sort((p,q)=>p.en-q.en).find(j=>J.bB.some(x=>x.pos===j.role));if(c){const i=J.bB.findIndex(x=>x.pos===c.role),x=J.bB.splice(i,1)[0];diz(`${J.e.nome}: ${x.nome} on for ${c.x.nome}.`);c.x=x;c.en=100}}
+  if(J.min===45){J.para=J.meio=true;diz('Half-time.')}if(J.min>=90)acaba()}
+function anda(){if(!J||J.para||J.fim)return;if(document.hidden||vista()!=='match'){J.para=true;return jogo()}passo();corre();if(J.para||J.fim||!$('jPausa'))return jogo();
+  /* a correr só muda o necessário, para os botões nunca falharem um toque */
+  const o=$('jogoC');o.querySelector('.pl b').textContent=`${J.g[0]} : ${J.g[1]}`;const e=`${J.min}’`;o.querySelector('.est2').textContent=e;o.querySelector('.barra i').style.width=J.min/90*100+'%';o.querySelector('.rel').innerHTML=relato();
+  o.querySelectorAll('[data-j]').forEach(b=>{const j=J.a[+b.dataset.j],i=b.querySelector('.en i');i.style.width=j.en+'%';i.style.background=corEn(j.en)})}
+const relato=()=>J.log.map(([m,t,c])=>`<li class="${c}"><b>${m}’</b> ${esc(t)}</li>`).join(''),corEn=n=>n>66?'#6fd08c':n>40?'#ffc93c':'#ff7a4d';
+function acaba(){J.fim=true;const[a,b]=J.g,g=S.g,ganhou=a>b;diz('Full-time.');g.c.jg++;
+  if(ganhou){g.c.vit++;if(contaSerie(g.v,J.d)&&!g.vg.includes(J.e.g))g.vg.push(J.e.g);
+    if(g.o!==J.d){g.o=J.d;const l=J.e.cromos,f=l.filter(x=>!Q(x.id)),x=umaDe(f.length?f:l);J.pr=x;J.prNovo=f.length>0;poeQ(x.id,Q(x.id)+1)}}
+  grava();chapa()}
+function trocaJ(k){if(!J||J.fim)return;J.para=true;corre();jogo();const j=J.a[k],livres=J.bA.filter(i=>i!==null).map(i=>TODOS[i]),pode=J.sub<MAXSUB&&livres.length;
+  const bt=(x,at,en)=>`<button type="button" ${at}>${cromo(x)}<small>${POS[x.pos]}${en==null?'':`, ${Math.round(en)}% energy`}</small></button>`;
+  abreD(`<h3 tabindex="-1" autofocus style="outline:0">${esc(j.x.nome)}</h3><p>${POS[j.role]} spot, ${Math.round(j.en)}% energy.${j.x.pos===j.role?'':` Out of position: ${POS[j.x.pos].toLowerCase()}.`}</p>${pode?`<h4>Bring on (${MAXSUB-J.sub} left)</h4><div class="esc">${livres.map(x=>bt(x,`data-en="${x.id}"`)).join('')}</div>`:'<h4>No substitutions left</h4>'}<h4>Switch places with</h4><div class="esc">${J.a.map((q,i)=>i===k?'':bt(q.x,`data-tr="${i}"`,q.en)).join('')}</div>`);
+  $('dlgC').onclick=e=>{const b=e.target.closest('[data-en],[data-tr]');if(!b)return;e.stopPropagation();$('dlgC').onclick=null;$('dlg').close();if(!J||J.fim)return;
+    if(b.dataset.en){const i=+b.dataset.en,q=J.bA.indexOf(i);if(q<0||J.sub>=MAXSUB)return;J.bA[q]=null;J.sub++;diz(`${J.nome}: ${TODOS[i].nome} on for ${j.x.nome}.`);j.x=TODOS[i];j.en=100}
+    else{const q=J.a[+b.dataset.tr];[j.x,q.x]=[q.x,j.x];[j.en,q.en]=[q.en,j.en]}jogo()}}
+function tatJ(f){if(!J||J.fim||!TATS.has(f))return;const en=new Map(J.a.map(j=>[j.x.id,j.en])),m={f:J.m.f,t:J.a.map(j=>j.x.id)};mudaTat(m,f);J.m={...J.m,f};J.a=m.t.map((i,q)=>({x:TODOS[i],role:TATS.get(f).pos[q],en:en.get(i)}));J.para=true;diz(`${J.nome} switch to ${TATS.get(f).des}.`);corre();jogo()}
+const raridades=l=>NIV.map((n,r)=>[l.filter(x=>x.r===r).length,r]).filter(([n])=>n).reverse().map(([n,r])=>`<span class="niv niv${r}">${n} ${NIV[r]}</span>`).join(' ');
+function jogo(){if(vista()!=='match')return;const o=$('jogoC');if(!pronto){o.innerHTML='';return}
+  if(!J){const e=equipaDia(),l=prontos(),r=escala(e),t=TATS.get(TATICAS[e.k]).des,ja=S.g.o===hoje();if(!l.some(x=>x.k===kJ))kJ=l[0]?.k??-1;
+    o.innerHTML=`<div class="painel dia"><p class="selo-ex">Team of the day</p><div class="tit"><span class="brs">${brasao(e)}</span><h2>${esc(e.nome)}</h2></div><p>${esc(ger(GERACOES[e.g]))}. Plays ${t}.</p><p class="rar">${raridades(r.onze)}</p><p><b>${ja?'You already won today’s sticker. Play again for fun and medals.':`Your first win today earns ${e.cromos.some(x=>!Q(x.id))?'a sticker you’re missing':'a random sticker'} from this team.`}</b></p>
+      ${l.length?`<label for="jT">Your team <select id="jT">${l.map(({m,k})=>`<option value="${k}" ${k===kJ?'selected':''}>${esc(m.n||`Team ${k+1}`)} (${TATS.get(m.f).des})</option>`).join('')}</select></label><p class="rar">${raridades(osTimes()[kJ].t.map(i=>TODOS[i]))}</p><button class="b v" id="jVai">Kick off</button><p class="nota">Rarity, players in position and tactics decide the match. Tired players get weaker, so bring five substitutes.</p>`:'<p>You need a team with 11 starters to play.</p><a class="b v lk" href="#team">Go to My Team</a>'}</div>`;
+    if(l.length){$('jT').onchange=e=>{kJ=+e.target.value;jogo()};$('jVai').onclick=()=>comeca(kJ)}return}
+  const T=TATS.get(J.m.f),est=J.fim?(J.g[0]>J.g[1]?'You win!':J.g[0]<J.g[1]?'You lose':'Draw'):J.meio?'Half-time':J.para?'Paused':`${J.min}’`;let k=0;
+  o.innerHTML=`<div class="painel placar"><div class="pl"><span>${esc(J.nome)}</span><b>${J.g[0]} : ${J.g[1]}</b><span>${esc(J.e.nome)}</span></div><p class="est2" role="status">${est}</p><div class="barra"><i style="width:${J.min/90*100}%"></i></div>
+    <div class="acoes">${J.fim?'<button class="b v" id="jOutra">Back to the team of the day</button>':`<button class="b v" id="jPausa">${J.meio?'Start second half':J.para?(J.min?'Resume':'Start'):'Pause'}</button><button class="b" id="jRap" aria-pressed="${rapido}">${rapido?'Normal speed':'Faster'}</button>`}</div>
+    ${J.fim&&J.pr?`<div class="ganho"><p><b>${J.prNovo?'You won a new sticker!':'You won a sticker!'}</b></p>${cromo(J.pr)}${legenda(J.pr)}${J.prNovo?`<button class="b v" id="jCola">Go and glue</button>`:''}</div>`:''}</div>
+   <div class="w"><div class="jg"><div class="lado"><div class="ficha">${J.fim?'':`<label>Tactic <select id="jTat">${$('tTat').innerHTML}</select></label><p>${MAXSUB-J.sub} substitutions left. Tap a player to make a change.</p>`}<h3>Commentary</h3><ol class="rel">${relato()}</ol></div></div>
+   <div id="jCampo">${campoS}<div id="jLinhas">${T.lin.map(({n,larga})=>`<div class="linha${larga?' larga':''}${n>4?' cheia':''}">${Array.from({length:n},()=>{const j=J.a[k];return `<button class="lugar${j.x.pos===j.role?'':' fora'}" data-j="${k++}" ${J.fim?'disabled':''} aria-label="${esc(j.x.nome)}, ${Math.round(j.en)}% energy">${cromo(j.x)}<span class="en"><i style="width:${j.en}%;background:${corEn(j.en)}"></i></span></button>`}).join('')}</div>`).join('')}</div></div></div></div>`;
+  if(J.fim){$('jOutra').onclick=()=>{J=null;jogo();scrollTo(0,0)};if($('jCola'))$('jCola').onclick=()=>{const i=J.pr.id;J=null;vaiPara(i)}}
+  else{$('jTat').value=J.m.f;$('jTat').onfocus=$('jTat').onpointerdown=()=>{if(!J.para){J.para=true;clearTimeout(tJ);$('jPausa').textContent='Resume'}};$('jTat').onchange=e=>tatJ(e.target.value);$('jPausa').onclick=()=>pausa(!J.para);$('jRap').onclick=()=>{rapido=!rapido;corre();jogo()}}}
+let kJ=-1;const campoS=[...$('campo').querySelectorAll('svg')].map(x=>x.outerHTML).join('');
+$('jogoC').addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(b)trocaJ(+b.dataset.j)});
+$('dLista').onclick=e=>{const b=e.target.closest('[data-de]');if(b)entrega(+b.dataset.de)};
+$('bonus').onclick=e=>{const b=e.target.closest('[data-pr]');if(b)abrePremio(+b.dataset.pr)};
+
+/* ---------- entrada: os seis separadores como cromos, com o estado de cada um ---------- */
 let atalho=null;
 function casa(){const g=S?CROMOS.filter(x=>colado(x.id)):[],p=S?EQ.reduce((t,e)=>t+pend(e),0):0,rep=S?CROMOS.reduce((t,x)=>t+extra(x.id),0):0,f=g.length/CROMOS.length,ok=pronto,nt=osTimes().length;
   const top=g.filter(x=>x.t==='j').sort((a,b)=>b.r-a.r||a.id-b.id).slice(0,3),carta=(c,x,y,a)=>`<g transform="translate(${x} ${y}) rotate(${a})"><rect x="-34" y="-47" width="68" height="94" rx="8" fill="#fffdf2"/><rect x="-28" y="-41" width="56" height="64" rx="4" fill="${c}"/><path d="M-20 34H20" stroke="#3b1526" stroke-width="5" stroke-linecap="round"/></g>`;
   const l=(h,c,t,sub,arte)=>`<a class="separa" href="#${h}"><div class="ilus" style="background:${c}">${arte}</div><b>${t}</b><span>${sub}</span></a>`;
-  $('lugares').innerHTML=l('packs','#f0a04a','Packs',!ok?'':S.saq?`${S.saq} to open`:'Five more tomorrow',`<div class="saq"${ok&&!S.saq?' style="opacity:.55"':''}>${pack()}</div>`)
+  $('lugares').innerHTML=l('packs','#f0a04a','Packs',!ok?'':S.saq+S.g.pr.length?`${S.saq+S.g.pr.length} to open`:'Four more tomorrow',`<div class="saq"${ok&&!(S.saq+S.g.pr.length)?' style="opacity:.55"':''}>${pack()}</div>`)
    +l('album','#17694a','Album',ok?`${cheias()} of ${EQ.length} pages full`:'',`<div class="tres">${[0,1,2].map(i=>top[i]?`<div>${cromo(top[i])}</div>`:'<div class="vago"></div>').join('')}</div>`)
    +l('team','#b8330f','My Team',ok?(nt===1?'1 team':nt?`${nt} teams`:'Build your eleven'):'',`<svg viewBox="0 0 150 150" aria-hidden="true"><g fill="none" stroke="#fff8e6" stroke-width="4" opacity=".55"><path d="M18 12H132V138H18ZM18 75H132M50 138V116H100V138M50 12V34H100V12"/><circle cx="75" cy="75" r="17"/></g><g fill="#ffc93c">${[[75,126],[32,100],[60,106],[90,106],[118,100],[75,86],[42,66],[108,66],[75,52],[52,28],[98,28]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="8"/>`).join('')}</g></svg>`)
+   +l('match','#8c1c3a','Match',ok?(S.g.o===hoje()?'Won today':esc(equipaDia().nome)):'',ok?`<div class="brasH">${brasao(equipaDia())}</div>`:'')
    +l('swaps','#6b2d7b','Swaps',ok?(rep===1?'1 spare':rep?`${rep} spares`:'No spares yet'):'',`<svg viewBox="0 0 220 150" aria-hidden="true">${carta('#d9975b',62,75,-8)}${carta('#ffc93c',158,75,8)}<g fill="none" stroke="#fff8e6" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M86 16Q110 4 134 16M124 5l11 11-14 8M134 134Q110 146 86 134M96 145L85 134l14-8"/></g></svg>`)
    +l('progress','#1f4fa3','Progress',ok?`${g.length} of ${CROMOS.length} glued`:'',`<svg viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="58" fill="none" stroke="#ffffff38" stroke-width="16"/>${f?`<circle cx="75" cy="75" r="58" fill="none" stroke="#ffc93c" stroke-width="16" pathLength="100" stroke-dasharray="${f*100} 100" transform="rotate(-90 75 75)"/>`:''}<text x="75" y="86" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="34" fill="#fff8e6">${pct(g.length,CROMOS.length)}</text></svg>`);
   const perto=S?EQ.map((e,i)=>({e,i,n:nEq(e),f:e.cromos.length-nEq(e)})).filter(t=>t.n&&t.f).sort((a,b)=>a.f-b.f)[0]:null;
@@ -443,13 +628,13 @@ function casa(){const g=S?CROMOS.filter(x=>colado(x.id)):[],p=S?EQ.reduce((t,e)=
   atalho=fn;$('dica').hidden=!fn;$('dica').innerHTML=`<span>${esc(t)}</span><b>${b}</b>`}
 
 /* ---------- navegação ---------- */
-const VIS=['home','packs','album','team','swaps','progress','profile'];
+const VIS=['home','packs','album','team','match','swaps','progress','profile'];
 const vista=()=>{const v=location.hash.slice(1);return VIS.includes(v)?v:'home'};
 function tudo(){veste();chapa();const v=vista(),n=S?CROMOS.filter(x=>colado(x.id)).length:0,p=S?EQ.reduce((s,e)=>s+pend(e),0):0;
   {$('progT').textContent=`${n} of ${CROMOS.length} glued`;$('progB').style.width=n/CROMOS.length*100+'%'}$('falta').hidden=!p;$('falta').textContent=`${p} to glue`;
-  if(v==='home')casa();else if(v==='packs'){if(!$('pack').classList.contains('r'))packs()}else if(v==='album')pagina();else if(v==='swaps')swaps();else if(v==='team')times();else if(v==='profile'){if(!edita||!$('pForm'))perfil()}else progress()}
+  if(v==='home')casa();else if(v==='packs'){if(!$('pack').classList.contains('r'))packs()}else if(v==='album')pagina();else if(v==='swaps')swaps();else if(v==='team')times();else if(v==='match')jogo();else if(v==='profile'){if(!edita||!$('pForm'))perfil()}else progress()}
 let antes='';
-function mostra(){const v=vista();if(v!=='profile')edita=null;if(antes&&antes!==v)scrollTo(0,0);antes=v;document.body.classList.toggle('casa',v==='home');for(const i of VIS)$(i).hidden=i!==v;for(const a of document.querySelectorAll('nav a'))a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');if(v!=='packs'&&abertos&&viradas===LOTE)abertos=null;tudo()}
+function mostra(){const v=vista();if(v!=='profile')edita=null;if(antes&&antes!==v)scrollTo(0,0);antes=v;document.body.classList.toggle('casa',v==='home');for(const i of VIS)$(i).hidden=i!==v;for(const a of document.querySelectorAll('nav a'))a.hash==='#'+v?(a.setAttribute('aria-current','page'),a.parentNode.scrollLeft=a.offsetLeft-a.parentNode.offsetLeft-90):a.removeAttribute('aria-current');if(v!=='packs'&&abertos&&viradas===LOTE)abertos=null;tudo()}
 function vaiPara(i){eq=EQ.indexOf(TODOS[i].e);location.hash='album';mostra();$('folha').querySelector(`[data-i="${i}"]`)?.scrollIntoView({block:'center'})}
 const passa=d=>{eq=(eq+d+EQ.length)%EQ.length;pagina()};
 
@@ -474,7 +659,7 @@ $('inst').onclick=async()=>{try{const i=desk.install,s=await i.state();await(s==
 $('gera').onclick=()=>{if(!pronto)return;$('copia').value=btoa(JSON.stringify(S).replace(/[^\x00-\x7f]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0')));copiar($('copia').value,t=>$('copiaM').textContent=t+'.')};
 let confirma=false;$('repoe').onclick=()=>{let s;try{s=JSON.parse(atob($('copia').value.trim()))}catch{}if(!pronto||!valido(s)){$('copiaM').textContent='That code isn’t valid.';return}
   if(!confirma){confirma=true;$('repoe').textContent='Confirm: replace collection';$('copiaM').textContent='Your current collection will be replaced by the one in the code.';return}
-  confirma=false;$('repoe').textContent='Restore collection';if(!limpaPerfil(s.perfil)&&S.perfil)s.perfil=S.perfil;if(!Array.isArray(s.times)&&S.times)s.times=S.times;S=s;grava();contaDias();tudo();$('copiaM').textContent='Collection restored.'};
+  confirma=false;$('repoe').textContent='Restore collection';if(!limpaPerfil(s.perfil)&&S.perfil)s.perfil=S.perfil;if(!Array.isArray(s.times)&&S.times)s.times=S.times;const velho=S.g,falta=!s.g;if(falta)s.g=velho;S=s;S.g=limpaG(S.g);if(falta)semPremio(S.g);J=null;grava();contaDias();tudo();$('copiaM').textContent='Collection restored.'};
 $('copia').oninput=()=>{confirma=false;$('repoe').textContent='Restore collection'};
 $('som').onclick=()=>{mudo=!mudo;por('onze-mudo',mudo?'1':'0');progress()};
 addEventListener('hashchange',mostra);document.addEventListener('visibilitychange',()=>{if(!document.hidden)contaDias()});setInterval(contaDias,60000);

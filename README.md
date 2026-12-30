@@ -11,6 +11,8 @@ A personal, non-commercial football sticker album that installs on a phone (PWA)
 
 My Team keeps up to 10 squads (11 starters, 5 substitutes, one tactic each) made of glued stickers only; they are saved with the collection and its backup code.
 
+Rewards live in `S.g`, saved with the collection: four packs a day, a generation pack for each new level, completed page and seventh day in a row, three weekly challenges and 47 medals. Matches are simulated in the browser against the team of the day, which depends only on the date.
+
 Collections and pictures imported on a device stay on each device and are never uploaded here.
 
 To run it locally: `python3 -m http.server`, then open `http://localhost:8000`.
