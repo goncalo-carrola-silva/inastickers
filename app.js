@@ -2,7 +2,7 @@
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 /* ---------- regras do jogo ---------- */
-const LOTE=5,POR_DIA=3,MAX_GUARDADAS=9,MAX_JOG=16;
+const LOTE=5,POR_DIA=3,MAX_GUARDADAS=20,MAX_JOG=16;
 const NIV=['Bronze','Silver','Gold','Legendary'];
 const PESO=[1,.7,.4,.2];            // probabilidade relativa por raridade
 const TROCAS=[[3,1],[5,2],[7,3]];   // cópias a mais do mesmo cromo -> raridades acima
@@ -159,7 +159,7 @@ monta(ESCOLHAS);
 const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const dias=(a,b)=>Math.round((Date.parse(b+'T00:00Z')-Date.parse(a+'T00:00Z'))/864e5);
 const novo=()=>({v:2,saq:POR_DIA,dia:hoje(),abertas:0,q:'0'.repeat(TODOS.length),c:'0'.repeat(TODOS.length),env:[],rec:[]});
-const valido=s=>!!s&&s.v===2&&Number.isInteger(s.saq)&&s.saq>=0&&s.saq<=15&&/^\d{4}-\d\d-\d\d$/.test(s.dia)&&/^[0-9a-z]*$/.test(s.q)&&/^[01]*$/.test(s.c)&&s.q.length===TODOS.length&&s.c.length===TODOS.length&&Array.isArray(s.env)&&Array.isArray(s.rec);
+const valido=s=>!!s&&s.v===2&&Number.isInteger(s.saq)&&s.saq>=0&&s.saq<=MAX_GUARDADAS&&/^\d{4}-\d\d-\d\d$/.test(s.dia)&&/^[0-9a-z]*$/.test(s.q)&&/^[01]*$/.test(s.c)&&s.q.length===TODOS.length&&s.c.length===TODOS.length&&Array.isArray(s.env)&&Array.isArray(s.rec);
 const copia=x=>JSON.parse(JSON.stringify(x));
 let S=null,doc=null,pronto=false,fila=Promise.resolve(),porGravar=0;
 const ler=k=>{try{return localStorage.getItem(k)}catch{return null}},por=(k,v)=>{try{localStorage.setItem(k,v);return true}catch{return false}};
@@ -240,7 +240,11 @@ function escala(e){const r=real(e);if(r)return r;const jg=e.cromos.filter(x=>x.t
 function onze(e){return escala(e).onze}
 /* o nome encolhe até a palavra mais comprida caber ao lado do emblema */
 function ajusta(){const n=$('eqN');n.style.fontSize='';let t=parseFloat(getComputedStyle(n).fontSize);while(n.scrollWidth>n.clientWidth&&t>18)n.style.fontSize=(t-=1)+'px'}
-function pagina(){const e=EQ[eq],jg=e.cromos.filter(x=>x.t==='j');
+/* cenário da página: desenho, clima e cores da equipa (temas.js); só no álbum */
+let temaK='';
+function tema(){const e=EQ[eq],t=vista()==='album'&&typeof TEMAS!=='undefined'&&TEMAS.de(GERACOES[e.g].nome,eq-EQ.findIndex(x=>x.g===e.g),e.k),b=document.body;b.classList.toggle('comTema',!!t);if(!t||temaK===e.k)return;temaK=e.k;
+  $('cenaT').innerHTML=t.svg;$('clima').innerHTML=t.clima;for(const v in t.vars)b.style.setProperty(v,t.vars[v])}
+function pagina(){tema();const e=EQ[eq],jg=e.cromos.filter(x=>x.t==='j');
   $('eqE').innerHTML=brasao(e);$('eqN').textContent=e.nome;ajusta();$('eqP').textContent=`${ger(GERACOES[e.g])}. ${nEq(e)} of ${e.cromos.length} glued`;$('eqB').style.width=nEq(e)/e.cromos.length*100+'%';$('extras').innerHTML=e.cromos.filter(x=>x.t!=='j').map(lugar).join('');
   const{linhas,onze:on}=escala(e);$('banco').innerHTML=jg.filter(x=>!on.includes(x)).map(lugar).join('');$('bancoC').hidden=jg.length===on.length;
   $('linhas').innerHTML=linhas.map(({l,larga})=>`<div class="linha${larga?' larga':''}${l.length>4?' cheia':''}">${l.map(lugar).join('')}</div>`).join('');$('gersel').value=e.g;
@@ -641,7 +645,7 @@ function tudo(){veste();chapa();const v=vista(),n=S?CROMOS.filter(x=>colado(x.id
   {$('progT').textContent=`${n} of ${CROMOS.length} glued`;$('progB').style.width=n/CROMOS.length*100+'%'}$('falta').hidden=!p;$('falta').textContent=`${p} to glue`;
   if(v==='home')casa();else if(v==='packs'){if(!$('pack').classList.contains('r'))packs()}else if(v==='album')pagina();else if(v==='swaps')swaps();else if(v==='team')times();else if(v==='match')jogo();else if(v==='profile'){if(!edita||!$('pForm'))perfil()}else progress()}
 let antes='';
-function mostra(){const v=vista();if(v!=='profile')edita=null;if(antes&&antes!==v)scrollTo(0,0);antes=v;document.body.classList.toggle('casa',v==='home');for(const i of VIS)$(i).hidden=i!==v;for(const a of document.querySelectorAll('nav a'))a.hash==='#'+v?(a.setAttribute('aria-current','page'),a.parentNode.scrollLeft=a.offsetLeft-a.parentNode.offsetLeft-90):a.removeAttribute('aria-current');if(v!=='packs'&&abertos&&viradas===LOTE)abertos=null;tudo()}
+function mostra(){const v=vista();if(v!=='profile')edita=null;if(antes&&antes!==v)scrollTo(0,0);antes=v;document.body.classList.toggle('casa',v==='home');for(const i of VIS)$(i).hidden=i!==v;for(const a of document.querySelectorAll('nav a'))a.hash==='#'+v?(a.setAttribute('aria-current','page'),a.parentNode.scrollLeft=a.offsetLeft-a.parentNode.offsetLeft-90):a.removeAttribute('aria-current');if(v!=='packs'&&abertos&&viradas===LOTE)abertos=null;tema();tudo()}
 function vaiPara(i){eq=EQ.indexOf(TODOS[i].e);location.hash='album';mostra();$('folha').querySelector(`[data-i="${i}"]`)?.scrollIntoView({block:'center'})}
 const passa=d=>{eq=(eq+d+EQ.length)%EQ.length;pagina()};
 
