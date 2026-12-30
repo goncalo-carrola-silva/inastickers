@@ -289,14 +289,41 @@ async function importa(fs){const m=$('imgM');let ok=0,feitos=0;const mal=[];$('e
   for(const f of fs){const l=acha(f.name);if(!l.length)mal.push(f.name);else try{for(const x of l){await guardaImg(x.id,f);ok++}}catch{mal.push(f.name)}m.textContent=`${++feitos} of ${fs.length} files read`}
   $('escolheImg').disabled=false;tudo();m.textContent=`Pictures added: ${ok}.`+(mal.length?` Not recognised (${mal.length}): ${mal.slice(0,5).join(', ')}${mal.length>5?'…':''}`:'')}
 
+/* ---------- perfil: nome e avatar, guardados com a coleção (e no código de segurança) ---------- */
+const AVAT=[['Curly hair',[4,3,1],['#1f4fa3','#ffc93c'],5],['Side parting',[1,1,3],['#17694a','#fff8e6'],2],['Long hair',[2,6,2],['#b8330f','#ffc93c'],1],['Bun',[3,10,1],['#6b2d7b','#ffd24a'],0],['Afro',[5,4,0],['#ffc93c','#3b1526'],4],['Glasses',[0,0,4],['#0f8b8d','#fff3d6'],3,2],['Ponytail',[2,7,5],['#3b1526','#ff9a2e'],1],['Braids',[5,9,0],['#1f4fa3','#fff8e6'],2]];
+const FOTO=/^data:image\/jpeg;base64,[A-Za-z0-9+/=]{100,60000}$/;
+const limpaPerfil=x=>{const nome=typeof x?.nome==='string'?x.nome.replace(/\s+/g,' ').trim().slice(0,24):'';return nome?{nome,av:Number.isInteger(x.av)&&x.av>=0&&x.av<AVAT.length||typeof x.av==='string'&&FOTO.test(x.av)?x.av:0}:null};
+const euPerfil=()=>limpaPerfil(S?.perfil);
+const avatar=a=>{if(typeof a==='string')return `<span class="ava"><img src="${a}" alt=""></span>`;const[,g,cor,pad,ex=0]=AVAT[a],n='~avatar'+a;FIXO[n]??=[...g,0,1,ex];return `<span class="ava" aria-hidden="true"><svg viewBox="50 48 200 200"><path d="M0 0h300v300H0z" fill="${['#ffc93c','#f0a04a','#dfe4ea','#ffd98a','#8a4a52','#ffc93c','#f0a04a','#ffd98a'][a]}"/>${retrato({nome:n,pos:'MF',e:{cor,pad}})}</svg></span>`};
+/* pontos calculados a partir da coleção: nada se perde ao repor uma cópia */
+const PONTOS=[10,20,50,150],PAGINA=100,NIVEL=n=>50*n*(n-1),TITULOS=[[1,'Rookie'],[3,'Substitute'],[6,'Starter'],[10,'Playmaker'],[15,'Captain'],[21,'Manager'],[28,'Champion'],[35,'Hall of Famer']];
+const cheias=()=>EQ.filter(e=>nEq(e)===e.cromos.length).length;
+function nivelEu(){const xp=S?CROMOS.reduce((t,x)=>t+(colado(x.id)?PONTOS[x.r]:0),0)+cheias()*PAGINA:0;let n=1;while(xp>=NIVEL(n+1))n++;return{xp,n,de:NIVEL(n),ate:NIVEL(n+1),titulo:TITULOS.findLast(([l])=>n>=l)[1]}}
+function chapa(){const p=euPerfil(),l=nivelEu();$('chapa').hidden=!pronto;$('chapa').innerHTML=`${avatar(p?p.av:0)}<span><b>${esc(p?p.nome:'Create profile')}</b><small>Level ${l.n}, ${l.titulo}</small></span>`;$('chapa').setAttribute('aria-label',p?`${p.nome}, level ${l.n}, ${l.titulo}. Open your profile`:'Create your profile')}
+let edita=null;   // rascunho enquanto se edita: {nome,av,foto}
+function perfil(){if(!pronto){$('perfC').innerHTML='';return}const p=euPerfil();if(!p&&!edita)edita={nome:'',av:0,foto:''};if(edita)return formPerfil();
+  const l=nivelEu(),tem=CROMOS.filter(x=>colado(x.id)),lend=tem.filter(x=>x.r===3).length,m=[...tem].filter(x=>x.t==='j').sort((a,b)=>b.r-a.r||b.val-a.val)[0];
+  const li=[['Stickers glued',`${tem.length} of ${CROMOS.length}`],['Pages completed',`${cheias()} of ${EQ.length}`],['Legendary stickers',lend],['Packs opened',S.abertas],['Spares',CROMOS.reduce((t,x)=>t+extra(x.id),0)],['Points',l.xp]];
+  $('perfC').innerHTML=`<div class="eu">${avatar(p.av)}<div><h2>${esc(p.nome)}</h2><p>Level ${l.n}, ${l.titulo}</p></div></div><div class="barra"><i style="width:${(l.xp-l.de)/(l.ate-l.de)*100}%"></i></div><p class="xp"><span>${l.xp} points</span><span>${l.ate-l.xp} to level ${l.n+1}</span></p><div class="eu2"><dl>${li.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>${m?`<div class="melhor"><h3>Best sticker</h3>${cromo(m)}${legenda(m)}</div>`:''}</div><div class="acoes" style="justify-content:flex-start"><button class="b" id="edPerf">Edit profile</button></div>`;
+  $('edPerf').onclick=()=>{edita={nome:p.nome,av:p.av,foto:typeof p.av==='string'?p.av:''};perfil();$('pNome').focus()}}
+function formPerfil(){const tinha=euPerfil(),op=[...(edita.foto?[[edita.foto,'Your photo']]:[]),...AVAT.map((a,i)=>[i,a[0]])];
+  $('perfC').innerHTML=`<h2>${tinha?'Edit profile':'Create your profile'}</h2><form id="pForm"><label for="pNome">Name</label><input id="pNome" maxlength="24" autocomplete="nickname" value="${esc(edita.nome)}"><fieldset><legend>Avatar</legend><div class="avs">${op.map(([v,t],i)=>`<button type="button" data-av="${i}" aria-pressed="${v===edita.av}" aria-label="${t}">${avatar(v)}</button>`).join('')}</div></fieldset><button type="button" class="b c" id="pFoto">${edita.foto?'Choose another photo':'Use my own photo'}</button><input type="file" id="pFich" accept="image/*" hidden><p>Your profile is saved with your collection and goes into the backup code.</p><p id="pMsg" role="status"></p><div class="acoes" style="justify-content:flex-start"><button class="b v">Save profile</button><button type="button" class="b c" id="pNao">Cancel</button></div></form>`;
+  $('pNome').oninput=e=>edita.nome=e.target.value;
+  for(const b of $('perfC').querySelectorAll('[data-av]'))b.onclick=()=>{edita.av=op[+b.dataset.av][0];formPerfil();$('perfC').querySelector('[aria-pressed=true]')?.focus({preventScroll:true})};
+  $('pFoto').onclick=()=>$('pFich').click();
+  $('pFich').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const u=await fotoPerfil(f);if(!edita)return;edita.foto=edita.av=u;formPerfil()}catch{$('pMsg').textContent='That photo couldn’t be opened. Try another one.'}};
+  $('pNao').onclick=()=>{edita=null;if(tinha)perfil();else location.hash='packs'};
+  $('pForm').onsubmit=e=>{e.preventDefault();const p=limpaPerfil(edita);if(!p){$('pMsg').textContent='Type a name for your profile.';$('pNome').focus();return}S.perfil=p;edita=null;grava();scrollTo(0,0);tudo()}}
+async function fotoPerfil(f){const b=await createImageBitmap(f),l=Math.min(b.width,b.height),c=document.createElement('canvas');c.width=c.height=220;const g=c.getContext('2d');g.fillStyle='#432034';g.fillRect(0,0,220,220);g.drawImage(b,(b.width-l)/2,(b.height-l)/3,l,l,0,0,220,220);b.close();const u=c.toDataURL('image/jpeg',.82);if(!FOTO.test(u))throw Error('foto');return u}
+
 /* ---------- navegação ---------- */
-const VIS=['packs','album','swaps','progress'];
+const VIS=['packs','album','swaps','progress','profile'];
 const vista=()=>{const v=location.hash.slice(1);return VIS.includes(v)?v:'packs'};
-function tudo(){veste();const v=vista(),n=S?CROMOS.filter(x=>colado(x.id)).length:0,p=S?EQ.reduce((s,e)=>s+pend(e),0):0;
+function tudo(){veste();chapa();const v=vista(),n=S?CROMOS.filter(x=>colado(x.id)).length:0,p=S?EQ.reduce((s,e)=>s+pend(e),0):0;
   {$('progT').textContent=`${n} of ${CROMOS.length} glued`;$('progB').style.width=n/CROMOS.length*100+'%'}$('falta').hidden=!p;$('falta').textContent=`${p} to glue`;
-  if(v==='packs'){if(!$('pack').classList.contains('r'))packs()}else if(v==='album')pagina();else if(v==='swaps')swaps();else progress()}
+  if(v==='packs'){if(!$('pack').classList.contains('r'))packs()}else if(v==='album')pagina();else if(v==='swaps')swaps();else if(v==='profile'){if(!edita||!$('pForm'))perfil()}else progress()}
 let antes='';
-function mostra(){const v=vista();if(antes&&antes!==v)scrollTo(0,0);antes=v;for(const i of VIS)$(i).hidden=i!==v;for(const a of document.querySelectorAll('nav a'))a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');if(v!=='packs'&&abertos&&viradas===LOTE)abertos=null;tudo()}
+function mostra(){const v=vista();if(v!=='profile')edita=null;if(antes&&antes!==v)scrollTo(0,0);antes=v;for(const i of VIS)$(i).hidden=i!==v;for(const a of document.querySelectorAll('nav a'))a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');if(v!=='packs'&&abertos&&viradas===LOTE)abertos=null;tudo()}
 function vaiPara(i){eq=EQ.indexOf(TODOS[i].e);location.hash='album';mostra();$('folha').querySelector(`[data-i="${i}"]`)?.scrollIntoView({block:'center'})}
 const passa=d=>{eq=(eq+d+EQ.length)%EQ.length;pagina()};
 
@@ -317,10 +344,10 @@ $('dlg').onclick=e=>{const b=e.target.closest('button');if(e.target===$('dlg')||
 $('recebe').onclick=recebe;$('cod').onkeydown=e=>{if(e.key==='Enter')recebe()};
 $('cads').onclick=e=>{const b=e.target.closest('[data-c]');if(b){eq=EQ.findIndex(t=>t.g===+b.dataset.c);location.hash='album'}};
 $('inst').onclick=async()=>{try{const i=desk.install,s=await i.state();await(s==='installed'&&i.open?i.open():i.request())}catch{aviso('It didn’t install. Try the install option in the page’s menu in the Claude desktop app.')}};
-$('gera').onclick=()=>{if(!pronto)return;$('copia').value=btoa(JSON.stringify(S));copiar($('copia').value,t=>$('copiaM').textContent=t+'.')};
+$('gera').onclick=()=>{if(!pronto)return;$('copia').value=btoa(JSON.stringify(S).replace(/[^\x00-\x7f]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0')));copiar($('copia').value,t=>$('copiaM').textContent=t+'.')};
 let confirma=false;$('repoe').onclick=()=>{let s;try{s=JSON.parse(atob($('copia').value.trim()))}catch{}if(!pronto||!valido(s)){$('copiaM').textContent='That code isn’t valid.';return}
   if(!confirma){confirma=true;$('repoe').textContent='Confirm: replace collection';$('copiaM').textContent='Your current collection will be replaced by the one in the code.';return}
-  confirma=false;$('repoe').textContent='Restore collection';S=s;grava();contaDias();tudo();$('copiaM').textContent='Collection restored.'};
+  confirma=false;$('repoe').textContent='Restore collection';if(!limpaPerfil(s.perfil)&&S.perfil)s.perfil=S.perfil;S=s;grava();contaDias();tudo();$('copiaM').textContent='Collection restored.'};
 $('copia').oninput=()=>{confirma=false;$('repoe').textContent='Restore collection'};
 $('som').onclick=()=>{mudo=!mudo;por('onze-mudo',mudo?'1':'0');progress()};
 addEventListener('hashchange',mostra);document.addEventListener('visibilitychange',()=>{if(!document.hidden)contaDias()});setInterval(contaDias,60000);
