@@ -109,7 +109,7 @@ h1 a{display:flex;align-items:center;gap:9px;color:inherit;text-decoration:none;
 #folha{display:grid;grid-template-columns:276px minmax(0,1fr);gap:22px;padding-top:20px}
 .lado{display:flex;flex-direction:column;gap:14px}.ficha{display:flex;flex-direction:column;gap:12px;background:#fff8e6f2;border-radius:14px;padding:14px}.painel .barra,.ficha .barra{background:#ead9bd}
 #eqN{font-size:clamp(34px,3.6vw,46px);line-height:.94;overflow-wrap:break-word}
-#eqP{font-weight:600}
+#eqP,#eqT{font-weight:600}
 #extras{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 #banco{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}#bancoC h3{font-size:24px;margin:4px 0 8px}
 #banco .vz .num{font-size:22px}#banco .vz .mais{font-size:34px;line-height:32px}#banco .vz span:last-child{font-size:14px}
@@ -117,7 +117,7 @@ h1 a{display:flex;align-items:center;gap:9px;color:inherit;text-decoration:none;
 #campo{position:relative;border-radius:14px;overflow:hidden;background:repeating-linear-gradient(90deg,#17694a 0 84px,#1c7452 84px 168px);min-height:660px;display:flex}
 #campo>svg{position:absolute;inset:0;width:100%;height:100%}#campo .ve{display:none}
 #linhas{position:relative;flex:1;display:flex;justify-content:space-around;align-items:stretch;gap:12px;padding:30px 28px}
-.linha{flex:0 1 116px;display:flex;flex-direction:column;justify-content:center;gap:14px}
+.linha{flex:0 1 116px;display:flex;flex-direction:column;justify-content:center;gap:14px}.linha.larga{justify-content:space-evenly}
 .lugar{border:0;padding:0;background:none;aspect-ratio:3/4;position:relative;border-radius:9px;display:block;width:100%}
 .lugar.vz{border:2px dashed #cfe5c4;background:#125039;color:#f4f8e8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px;text-align:center}
 .lugar.vz .num{font-size:28px}.lugar.vz span:last-child{font:600 15px/1.1 "Barlow Condensed","Arial Narrow",sans-serif;overflow-wrap:anywhere}
@@ -137,7 +137,7 @@ h1 a{display:flex;align-items:center;gap:9px;color:inherit;text-decoration:none;
 #campo{min-height:0;background:repeating-linear-gradient(180deg,#17694a 0 70px,#1c7452 70px 140px)}#campo .ho{display:none}#campo .ve{display:block}#linhas{flex-direction:column-reverse;gap:14px;padding:24px 14px}.linha{flex:none;flex-direction:row;gap:10px}.linha .lugar{flex:0 1 104px}
 h1{font-size:27px}nav{width:100%;justify-content:space-between;gap:0}nav a{padding-inline:11px;font-size:15px}}
 </style>
-<section id="album" hidden><div class="w" id="folha"><div class="lado"><div class="ficha"><p id="eqP"></p><h2 id="eqN"></h2><div class="barra"><i id="eqB"></i></div><div id="extras"></div><div id="bancoC"><h3>Bench</h3><div id="banco"></div></div></div><div class="setas"><button class="b c" id="ant" aria-label="Previous team">Previous</button><button class="b v" id="prox" aria-label="Next team">Next team</button></div></div><div id="campo"><svg class="ho" viewBox="0 0 940 700" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#f4f8e8" stroke-width="3" opacity=".5"><path d="M14 14H926V686H14ZM470 14V686M14 170H150V530H14M14 262H66V438H14M926 170H790V530H926M926 262H874V438H926"/><ellipse cx="470" cy="350" rx="92" ry="92"/></g></svg><svg class="ve" viewBox="0 0 390 680" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#f4f8e8" stroke-width="2.5" opacity=".5"><path d="M8 8H382V672H8ZM8 340H382M95 8V96H295V8M95 672V584H295V672"/><ellipse cx="195" cy="340" rx="62" ry="52"/></g></svg><div id="linhas"></div></div></div>
+<section id="album" hidden><div class="w" id="folha"><div class="lado"><div class="ficha"><p id="eqP"></p><h2 id="eqN"></h2><p id="eqT"></p><div class="barra"><i id="eqB"></i></div><div id="extras"></div><div id="bancoC"><h3>Bench</h3><div id="banco"></div></div></div><div class="setas"><button class="b c" id="ant" aria-label="Previous team">Previous</button><button class="b v" id="prox" aria-label="Next team">Next team</button></div></div><div id="campo"><svg class="ho" viewBox="0 0 940 700" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#f4f8e8" stroke-width="3" opacity=".5"><path d="M14 14H926V686H14ZM470 14V686M14 170H150V530H14M14 262H66V438H14M926 170H790V530H926M926 262H874V438H926"/><ellipse cx="470" cy="350" rx="92" ry="92"/></g></svg><svg class="ve" viewBox="0 0 390 680" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#f4f8e8" stroke-width="2.5" opacity=".5"><path d="M8 8H382V672H8ZM8 340H382M95 8V96H295V8M95 672V584H295V672"/><ellipse cx="195" cy="340" rx="62" ry="52"/></g></svg><div id="linhas"></div></div></div>
 <div class="painel"><div id="cores"><strong>Kit</strong><label for="cor1">Colour 1 <input type="color" id="cor1"></label><label for="cor2">Colour 2 <input type="color" id="cor2"></label><label for="pad">Pattern <select id="pad"><option value="0">Stripes</option><option value="1">Band</option><option value="2">Halves</option><option value="3">Diagonal</option><option value="4">Chevron</option><option value="5">Lightning</option><option value="6">Single bolt</option></select></label><button class="b c" id="corR">Reset</button></div><div id="ger"><label for="gersel">Generation</label><select id="gersel"></select></div><div id="lista" aria-label="Teams"></div></div></section>
 
 <style>
@@ -192,6 +192,7 @@ dialog h3{font-size:32px;margin-bottom:6px}dialog h4{margin:16px 0 0}dialog .aco
 <dialog id="dlg"><div id="dlgC"></div></dialog>
 
 <script src="dados.js"></script>
+<script src="taticas.js"></script>
 <script src="app.js"></script>
 <script src="pwa.js"></script>
 </body></html>

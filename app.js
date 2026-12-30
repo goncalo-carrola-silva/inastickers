@@ -217,16 +217,24 @@ function packs(){const p=$('pack'),ok=pronto;p.classList.remove('r');p.hidden=!!
 const nEq=e=>S?e.cromos.filter(x=>colado(x.id)).length:0,pend=e=>S?e.cromos.filter(x=>Q(x.id)&&!colado(x.id)).length:0;
 function lugar(x){if(S&&colado(x.id))return `<button class="lugar" data-i="${x.id}" aria-label="${x.n}, ${esc(x.nome)}, glued">${cromo(x)}</button>`;
   const tem=S&&Q(x.id);return `<button class="lugar vz ${tem?'tem':''}" data-i="${x.id}" aria-label="${tem?'Glue ':''}${x.n}, ${esc(x.nome)}${tem?'':', missing'}">${tem?'<span class="mais" aria-hidden="true">+</span>':`<span class="num">${x.n}</span>`}<span>${esc(x.nome)}</span></button>`}
-/* onze inicial: o melhor guarda-redes e a tática com maior soma de avaliações (3-5 defesas, 2-5 médios, 1-3 avançados quando o plantel deixa) */
-function onze(e){const jg=e.cromos.filter(x=>x.t==='j'),P=p=>jg.filter(x=>x.pos===p).sort((a,b)=>b.val-a.val||a.id-b.id),[G,D,M,F]=['GK','DF','MF','FW'].map(P),falta=(n,a,b)=>Math.max(0,a-n,n-b),soma=l=>l.reduce((t,x)=>t+x.val,0);
-  let m=null;const alvo=Math.min(10,D.length+M.length+F.length);
-  for(let d=0;d<=D.length;d++)for(let k=0;k<=M.length;k++){const f=alvo-d-k;if(f<0||f>F.length)continue;const l=[...D.slice(0,d),...M.slice(0,k),...F.slice(0,f)],v=soma(l)-200*(falta(d,3,5)+falta(k,2,5)+falta(f,1,3))-(Math.abs(d-4)+Math.abs(k-4))/9;if(!m||v>m.v)m={v,l}}
-  const s=new Set([G[0],...m.l]);return jg.filter(x=>s.has(x))}
+/* onze inicial na formação da equipa (taticas.js): os melhores de cada posição; se faltar alguém, entra o melhor da posição vizinha */
+function escala(e){const jg=e.cromos.filter(x=>x.t==='j').sort((a,b)=>a.id-b.id),[des,lin,xy]=FORMACOES[TATICAS[e.k]]||['4-4-2'],n=des.split('-').map(Number),livre=new Set(jg),
+    quer={GK:1,DF:n[0],MF:n.slice(1,-1).reduce((a,b)=>a+b,0),FW:n.at(-1)},on={},melhor=ps=>[...livre].filter(x=>ps.includes(x.pos)).sort((a,b)=>b.val-a.val||a.id-b.id)[0],
+    poe=(p,ps)=>{while(on[p].length<quer[p]){const x=melhor(ps);if(!x)break;livre.delete(x);on[p].push(x)}};
+  for(const p in quer){on[p]=[];poe(p,[p])}
+  for(const[p,viz]of[['DF','MF'],['FW','MF'],['MF',['DF','FW']]]){poe(p,viz);poe(p,['DF','MF','FW'])}
+  const linhas=[];let s=0;
+  for(const p in quer){const l=on[p].sort((a,b)=>a.id-b.id).map(x=>({x,xy:xy?.[s++]}));let ks;
+    if(xy&&p==='MF'){l.sort((a,b)=>b.xy[1]-a.xy[1]);ks=lin.split('-').slice(1,-1).map(Number)}else ks=!xy&&p==='MF'&&n.length>3?n.slice(1,-1):[l.length];
+    /* 4 por linha no máximo, equilibradas */
+    ks=ks.flatMap(k=>{const q=Math.ceil(k/4),o=[];for(let i=0,r=k;i<q;i++){const c=Math.ceil(r/(q-i));o.push(c);r-=c}return o});let a=0;
+    for(const k of ks){const f=l.slice(a,a+=k);if(xy)f.sort((a,b)=>a.xy[0]-b.xy[0]);if(f.length)linhas.push({l:f.map(y=>y.x),larga:!!xy&&f.length===2&&f[1].xy[0]-f[0].xy[0]>40})}}
+  return{linhas,onze:Object.values(on).flat()}}
+function onze(e){return escala(e).onze}
 function pagina(){const e=EQ[eq],jg=e.cromos.filter(x=>x.t==='j');
   $('eqN').textContent=e.nome;$('eqP').textContent=`${ger(GERACOES[e.g])}. ${nEq(e)} of ${e.cromos.length} glued`;$('eqB').style.width=nEq(e)/e.cromos.length*100+'%';$('extras').innerHTML=e.cromos.filter(x=>x.t!=='j').map(lugar).join('');
-  const on=onze(e);$('banco').innerHTML=jg.filter(x=>!on.includes(x)).map(lugar).join('');$('bancoC').hidden=jg.length===on.length;
-  /* cada posição divide-se em linhas de 4 no máximo, equilibradas */
-  $('linhas').innerHTML=Object.keys(POS).map(p=>{const l=on.filter(x=>x.pos===p),k=Math.ceil(l.length/4),o=[];for(let i=0,a=0;i<k;i++){const n=Math.ceil((l.length-a)/(k-i));o.push(`<div class="linha">${l.slice(a,a+n).map(lugar).join('')}</div>`);a+=n}return o.join('')}).join('');$('gersel').value=e.g;for(const[i,v]of[['cor1',e.cor[0]],['cor2',e.cor[1]],['pad',e.pad]])if(document.activeElement!==$(i))$(i).value=v;$('corR').disabled=!S?.eqp?.[e.k];
+  const{linhas,onze:on}=escala(e),tat=TATICAS[e.k];$('eqT').textContent=tat?`Formation: ${tat} (${FORMACOES[tat][0].replace(/-/g,'\u2011')})`:'';$('banco').innerHTML=jg.filter(x=>!on.includes(x)).map(lugar).join('');$('bancoC').hidden=jg.length===on.length;
+  $('linhas').innerHTML=linhas.map(({l,larga})=>`<div class="linha${larga?' larga':''}">${l.map(lugar).join('')}</div>`).join('');$('gersel').value=e.g;for(const[i,v]of[['cor1',e.cor[0]],['cor2',e.cor[1]],['pad',e.pad]])if(document.activeElement!==$(i))$(i).value=v;$('corR').disabled=!S?.eqp?.[e.k];
   $('lista').innerHTML=EQ.map((t,k)=>t.g!==e.g?'':`<button data-e="${k}" ${k===eq?'aria-current="true"':''}>${esc(t.nome)} <b>${nEq(t)}/${t.cromos.length}</b>${pend(t)?`<span class="p">+${pend(t)}</span>`:''}</button>`).join('')}
 function cola(i){if(!pronto||!Q(i)||colado(i))return;S.c=mete(S.c,i,'1');grava();ruido(.12,500,.8);tudo();$('folha').querySelector(`[data-i="${i}"]`)?.firstElementChild.classList.add('vira');
   const e=TODOS[i].e;if(nEq(e)===e.cromos.length)abreD(`<svg viewBox="0 0 200 200" style="display:block;width:180px;margin:0 auto 14px">${emblema(e)}</svg><h3>Page complete</h3><p>Every ${esc(e.nome)} sticker is in.</p>`)}

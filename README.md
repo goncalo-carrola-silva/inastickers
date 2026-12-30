@@ -5,6 +5,7 @@ A personal, non-commercial football sticker album that installs on a phone (PWA)
 - `index.html`: page, styles and background scene
 - `app.js`: game rules, sticker art and screens
 - `dados.js`: teams, players and ratings. Do not reorder: a sticker's position identifies it in saved collections
+- `taticas.js`: each team's formation. Pitch positions from [InazumaEleven_API](https://github.com/Zpidero/InazumaEleven_API), team formations from the [Inazuma Eleven Wiki](https://inazuma-eleven.fandom.com) (CC BY-SA)
 - `fotos/`: album pictures, encrypted (AES-GCM, key derived from a password with PBKDF2). Each device asks for the password once
 - `sw.js`, `pwa.js`, `manifest.webmanifest`: offline use and installation
 
