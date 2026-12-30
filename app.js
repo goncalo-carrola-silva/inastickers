@@ -217,8 +217,11 @@ function packs(){const p=$('pack'),ok=pronto;p.classList.remove('r');p.hidden=!!
 const nEq=e=>S?e.cromos.filter(x=>colado(x.id)).length:0,pend=e=>S?e.cromos.filter(x=>Q(x.id)&&!colado(x.id)).length:0;
 function lugar(x){if(S&&colado(x.id))return `<button class="lugar" data-i="${x.id}" aria-label="${x.n}, ${esc(x.nome)}, glued">${cromo(x)}</button>`;
   const tem=S&&Q(x.id);return `<button class="lugar vz ${tem?'tem':''}" data-i="${x.id}" aria-label="${tem?'Glue ':''}${x.n}, ${esc(x.nome)}${tem?'':', missing'}">${tem?'<span class="mais" aria-hidden="true">+</span>':`<span class="num">${x.n}</span>`}<span>${esc(x.nome)}</span></button>`}
-/* onze inicial na formação da equipa (taticas.js): os melhores de cada posição; se faltar alguém, entra o melhor da posição vizinha */
-function escala(e){const jg=e.cromos.filter(x=>x.t==='j').sort((a,b)=>a.id-b.id),[des,lin,xy]=FORMACOES[TATICAS[e.k]]||['4-4-2'],n=des.split('-').map(Number),livre=new Set(jg),
+/* onze inicial real (ONZES, em taticas.js), cada jogador no seu lugar */
+function real(e){const o=ONZES[e.k];if(!o)return null;const linhas=o.split('/').map(s=>({larga:s[0]==='*',l:s.replace('*','').split('|').map(n=>e.cromos.find(x=>x.t==='j'&&x.nome===n))})),onze=linhas.flatMap(x=>x.l);
+  return onze.length===11&&onze.every(Boolean)&&new Set(onze).size===11?{linhas,onze}:null}
+/* sem onze definido: os melhores de cada posição; se faltar alguém, entra o melhor da posição vizinha */
+function escala(e){const r=real(e);if(r)return r;const jg=e.cromos.filter(x=>x.t==='j').sort((a,b)=>a.id-b.id),[des,lin,xy]=FORMACOES[TATICAS[e.k]]||['4-4-2'],n=des.split('-').map(Number),livre=new Set(jg),
     quer={GK:1,DF:n[0],MF:n.slice(1,-1).reduce((a,b)=>a+b,0),FW:n.at(-1)},on={},melhor=ps=>[...livre].filter(x=>ps.includes(x.pos)).sort((a,b)=>b.val-a.val||a.id-b.id)[0],
     poe=(p,ps)=>{while(on[p].length<quer[p]){const x=melhor(ps);if(!x)break;livre.delete(x);on[p].push(x)}};
   for(const p in quer){on[p]=[];poe(p,[p])}
@@ -234,7 +237,7 @@ function onze(e){return escala(e).onze}
 function pagina(){const e=EQ[eq],jg=e.cromos.filter(x=>x.t==='j');
   $('eqN').textContent=e.nome;$('eqP').textContent=`${ger(GERACOES[e.g])}. ${nEq(e)} of ${e.cromos.length} glued`;$('eqB').style.width=nEq(e)/e.cromos.length*100+'%';$('extras').innerHTML=e.cromos.filter(x=>x.t!=='j').map(lugar).join('');
   const{linhas,onze:on}=escala(e),tat=TATICAS[e.k];$('eqT').textContent=tat?`Formation: ${tat} (${FORMACOES[tat][0].replace(/-/g,'\u2011')})`:'';$('banco').innerHTML=jg.filter(x=>!on.includes(x)).map(lugar).join('');$('bancoC').hidden=jg.length===on.length;
-  $('linhas').innerHTML=linhas.map(({l,larga})=>`<div class="linha${larga?' larga':''}">${l.map(lugar).join('')}</div>`).join('');$('gersel').value=e.g;for(const[i,v]of[['cor1',e.cor[0]],['cor2',e.cor[1]],['pad',e.pad]])if(document.activeElement!==$(i))$(i).value=v;$('corR').disabled=!S?.eqp?.[e.k];
+  $('linhas').innerHTML=linhas.map(({l,larga})=>`<div class="linha${larga?' larga':''}${l.length>4?' cheia':''}">${l.map(lugar).join('')}</div>`).join('');$('gersel').value=e.g;for(const[i,v]of[['cor1',e.cor[0]],['cor2',e.cor[1]],['pad',e.pad]])if(document.activeElement!==$(i))$(i).value=v;$('corR').disabled=!S?.eqp?.[e.k];
   $('lista').innerHTML=EQ.map((t,k)=>t.g!==e.g?'':`<button data-e="${k}" ${k===eq?'aria-current="true"':''}>${esc(t.nome)} <b>${nEq(t)}/${t.cromos.length}</b>${pend(t)?`<span class="p">+${pend(t)}</span>`:''}</button>`).join('')}
 function cola(i){if(!pronto||!Q(i)||colado(i))return;S.c=mete(S.c,i,'1');grava();ruido(.12,500,.8);tudo();$('folha').querySelector(`[data-i="${i}"]`)?.firstElementChild.classList.add('vira');
   const e=TODOS[i].e;if(nEq(e)===e.cromos.length)abreD(`<svg viewBox="0 0 200 200" style="display:block;width:180px;margin:0 auto 14px">${emblema(e)}</svg><h3>Page complete</h3><p>Every ${esc(e.nome)} sticker is in.</p>`)}
