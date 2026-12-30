@@ -2,7 +2,7 @@
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 /* ---------- regras do jogo ---------- */
-const LOTE=5,POR_DIA=4,MAX_GUARDADAS=12,MAX_JOG=16;
+const LOTE=5,POR_DIA=3,MAX_GUARDADAS=9,MAX_JOG=16;
 const NIV=['Bronze','Silver','Gold','Legendary'];
 const PESO=[1,.7,.4,.2];            // probabilidade relativa por raridade
 const TROCAS=[[3,1],[5,2],[7,3]];   // cópias a mais do mesmo cromo -> raridades acima
@@ -214,7 +214,7 @@ function rodape(){const fim=viradas===LOTE,n=abertos.filter(a=>a.novo).length;$(
 function packs(){const p=$('pack'),ok=pronto;premios();p.classList.remove('r');p.hidden=!!abertos;$('toque').hidden=true;$('leque').hidden=$('pA').hidden=!abertos;
   if(abertos){$('leque').innerHTML=abertos.map((a,k)=>`<button class="carta" data-k="${k}" style="animation-delay:${k*70}ms" aria-label="Sticker ${k+1}">${carta(a)}</button>`).join('');rodape();return}
   $('toque').hidden=!!abertos||!ok||!S.saq;p.innerHTML=pack();p.disabled=!ok||!S.saq;
-  $('pT').textContent=!pronto?'Getting your packs ready':S.saq?(S.saq===1?'You have 1 pack':`You have ${S.saq} packs`):'Four more tomorrow';
+  $('pT').textContent=!pronto?'Getting your packs ready':S.saq?(S.saq===1?'You have 1 pack':`You have ${S.saq} packs`):'Three more tomorrow';
   $('pS').textContent=!pronto?'':S.saq?'':'New packs arrive at midnight. You can save up to three days’ worth.'}
 
 /* ---------- album ---------- */
@@ -349,7 +349,7 @@ let edita=null;   // rascunho enquanto se edita: {nome,av,foto}
 function perfil(){if(!pronto){$('perfC').innerHTML='';return}const p=euPerfil();if(!p&&!edita)edita={nome:'',av:0,foto:''};if(edita)return formPerfil();
   const l=nivelEu(),tem=CROMOS.filter(x=>colado(x.id)),lend=tem.filter(x=>x.r===3).length,m=[...tem].filter(x=>x.t==='j').sort((a,b)=>b.r-a.r||a.id-b.id)[0];
   const li=[['Stickers glued',`${tem.length} of ${CROMOS.length}`],['Pages completed',`${cheias()} of ${EQ.length}`],['Legendary stickers',lend],['Packs opened',S.abertas],['Spares',CROMOS.reduce((t,x)=>t+extra(x.id),0)],['Points',l.xp]];
-  $('perfC').innerHTML=`<div class="eu">${avatar(p.av)}<div><h2>${esc(p.nome)}</h2><p>Level ${l.n}, ${l.titulo}</p></div></div><div class="barra"><i style="width:${(l.xp-l.de)/(l.ate-l.de)*100}%"></i></div><p class="xp"><span>${l.xp} points</span><span>${l.ate-l.xp} to level ${l.n+1}</span></p><div class="eu2"><dl>${li.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>${m?`<div class="melhor"><h3>Best sticker</h3>${cromo(m)}${legenda(m)}</div>`:''}</div><div class="acoes" style="justify-content:flex-start"><button class="b" id="edPerf">Edit profile</button></div>${quadroMedalhas()}`;
+  $('perfC').innerHTML=`<div class="eu">${avatar(p.av)}<div><h2>${esc(p.nome)}</h2><p>Level ${l.n}, ${l.titulo}</p></div></div><div class="barra"><i style="width:${(l.xp-l.de)/(l.ate-l.de)*100}%"></i></div><p class="xp"><span>${l.xp} points</span><span>${l.ate-l.xp} to level ${l.n+1}</span></p><div class="eu2"><dl>${li.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>${m?`<div class="melhor"><h3>Best sticker</h3>${cromo(m)}${legenda(m)}</div>`:''}</div><div class="acoes" style="justify-content:flex-start"><button class="b" id="edPerf">Edit profile</button></div>${quadroMedalhas()}<h3 class="medT">Start again</h3><p>Clear your collection and play from the beginning.</p><div class="acoes" style="justify-content:flex-start;margin-top:10px"><button class="b c" id="reseta">Reset collection</button></div>`;$('reseta').onclick=pedeReset;
   $('edPerf').onclick=()=>{edita={nome:p.nome,av:p.av,foto:typeof p.av==='string'&&!jogador(p.av)?p.av:'',jog:typeof p.av==='string'&&jogador(p.av)?p.av:''};perfil();$('pNome').focus()}}
 function formPerfil(){const tinha=euPerfil(),op=[...(edita.foto?[[edita.foto,'Your photo']]:[]),...(edita.jog?[[edita.jog,jogador(edita.jog).nome]]:[]),...AVAT.map((a,i)=>[i,a[0]])];
   $('perfC').innerHTML=`<h2>${tinha?'Edit profile':'Create your profile'}</h2><form id="pForm"><label for="pNome">Name</label><input id="pNome" maxlength="24" autocomplete="nickname" value="${esc(edita.nome)}"><fieldset><legend>Avatar</legend><div class="avs">${op.map(([v,t],i)=>`<button type="button" data-av="${i}" aria-pressed="${v===edita.av}" aria-label="${t}">${avatar(v)}</button>`).join('')}</div></fieldset><div class="acoes" style="justify-content:flex-start"><button type="button" class="b c" id="pJog">${edita.jog?'Choose another player':'Choose a player'}</button><button type="button" class="b c" id="pFoto">${edita.foto?'Choose another photo':'Use my own photo'}</button></div><input type="file" id="pFich" accept="image/*" hidden><p>Your profile is saved with your collection and goes into the backup code.</p><p id="pMsg" role="status"></p><div class="acoes" style="justify-content:flex-start"><button class="b v">Save profile</button><button type="button" class="b c" id="pNao">Cancel</button></div></form>`;
@@ -360,6 +360,13 @@ function formPerfil(){const tinha=euPerfil(),op=[...(edita.foto?[[edita.foto,'Yo
   $('pFich').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const u=await fotoPerfil(f);if(!edita)return;edita.foto=edita.av=u;formPerfil()}catch{$('pMsg').textContent='That photo couldn’t be opened. Try another one.'}};
   $('pNao').onclick=()=>{edita=null;if(tinha)perfil();else location.hash='home'};
   $('pForm').onsubmit=e=>{e.preventDefault();const p=limpaPerfil(edita);if(!p){$('pMsg').textContent='Type a name for your profile.';$('pNome').focus();return}S.perfil=p;edita=null;grava();scrollTo(0,0);tudo()}}
+const codigoS=()=>btoa(JSON.stringify(S).replace(/[^\x00-\x7f]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0')));
+/* recomeçar: apaga coleção, equipas, prémios e medalhas; ficam o perfil e as imagens */
+function pedeReset(){let certo=false;
+  abreD(`<h3 tabindex="-1" autofocus style="outline:0">Reset your collection?</h3><p>This clears your ${contaC(()=>1)} glued stickers, spares, teams, bonus packs, medals and level. Your profile and pictures stay. You start with today’s ${POR_DIA} packs.</p><p style="margin-top:10px"><b>This can’t be undone.</b> Copy the backup code first if you may want this collection back.</p><div class="ops"><button type="button" id="rCop">Copy backup code</button></div><textarea id="rCod" readonly hidden aria-label="Backup code"></textarea><div class="acoes"><button type="button" class="b" id="rSim" style="background:var(--verm)">Reset collection</button></div>`);
+  $('rCop').onclick=()=>{$('rCod').hidden=false;$('rCod').value=codigoS();$('rCod').select();copiar($('rCod').value,t=>$('rCop').textContent=t)};
+  $('rSim').onclick=e=>{e.stopPropagation();if(!certo){certo=true;$('rSim').textContent='Confirm: delete everything';return}
+    const p=S.perfil,q=S.eqp;clearTimeout(tJ);J=null;abertos=null;ti=0;kJ=-1;S=novo();if(p)S.perfil=p;if(q)S.eqp=q;preparaG();grava();$('dlg').close();location.hash='packs';tudo();recado(`New collection! You have ${S.saq} packs to open.`)}}
 function escolheJog(){const at=edita.jog?jogador(edita.jog).e:EQ[eq];
   abreD(`<h3 tabindex="-1" autofocus style="outline:0">Choose a player</h3><div class="ej"><label for="ejN">Name</label><input id="ejN" type="search" autocomplete="off" placeholder="Search all teams"><label for="ejE">Team</label><select id="ejE">${GERACOES.map((g,k)=>`<optgroup label="${esc(ger(g))}">${EQ.map((e,i)=>e.g===k?`<option value="${i}"${e===at?' selected':''}>${esc(e.nome)}</option>`:'').join('')}</optgroup>`).join('')}</select></div><p id="ejM" role="status"></p><div id="ejL"></div>`);
   const lim=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -617,7 +624,7 @@ let atalho=null;
 function casa(){const g=S?CROMOS.filter(x=>colado(x.id)):[],p=S?EQ.reduce((t,e)=>t+pend(e),0):0,rep=S?CROMOS.reduce((t,x)=>t+extra(x.id),0):0,f=g.length/CROMOS.length,ok=pronto,nt=osTimes().length;
   const top=g.filter(x=>x.t==='j').sort((a,b)=>b.r-a.r||a.id-b.id).slice(0,3),carta=(c,x,y,a)=>`<g transform="translate(${x} ${y}) rotate(${a})"><rect x="-34" y="-47" width="68" height="94" rx="8" fill="#fffdf2"/><rect x="-28" y="-41" width="56" height="64" rx="4" fill="${c}"/><path d="M-20 34H20" stroke="#3b1526" stroke-width="5" stroke-linecap="round"/></g>`;
   const l=(h,c,t,sub,arte)=>`<a class="separa" href="#${h}"><div class="ilus" style="background:${c}">${arte}</div><b>${t}</b><span>${sub}</span></a>`;
-  $('lugares').innerHTML=l('packs','#f0a04a','Packs',!ok?'':S.saq+S.g.pr.length?`${S.saq+S.g.pr.length} to open`:'Four more tomorrow',`<div class="saq"${ok&&!(S.saq+S.g.pr.length)?' style="opacity:.55"':''}>${pack()}</div>`)
+  $('lugares').innerHTML=l('packs','#f0a04a','Packs',!ok?'':S.saq+S.g.pr.length?`${S.saq+S.g.pr.length} to open`:'Three more tomorrow',`<div class="saq"${ok&&!(S.saq+S.g.pr.length)?' style="opacity:.55"':''}>${pack()}</div>`)
    +l('album','#17694a','Album',ok?`${cheias()} of ${EQ.length} pages full`:'',`<div class="tres">${[0,1,2].map(i=>top[i]?`<div>${cromo(top[i])}</div>`:'<div class="vago"></div>').join('')}</div>`)
    +l('team','#b8330f','My Team',ok?(nt===1?'1 team':nt?`${nt} teams`:'Build your eleven'):'',`<svg viewBox="0 0 150 150" aria-hidden="true"><g fill="none" stroke="#fff8e6" stroke-width="4" opacity=".55"><path d="M18 12H132V138H18ZM18 75H132M50 138V116H100V138M50 12V34H100V12"/><circle cx="75" cy="75" r="17"/></g><g fill="#ffc93c">${[[75,126],[32,100],[60,106],[90,106],[118,100],[75,86],[42,66],[108,66],[75,52],[52,28],[98,28]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="8"/>`).join('')}</g></svg>`)
    +l('match','#8c1c3a','Match',ok?(S.g.o===hoje()?'Won today':esc(equipaDia().nome)):'',ok?`<div class="brasH">${brasao(equipaDia())}</div>`:'')
@@ -656,7 +663,7 @@ $('dlg').onclick=e=>{const b=e.target.closest('button');if(e.target===$('dlg')||
 $('recebe').onclick=recebe;$('cod').onkeydown=e=>{if(e.key==='Enter')recebe()};
 $('cads').onclick=e=>{const b=e.target.closest('[data-c]');if(b){eq=EQ.findIndex(t=>t.g===+b.dataset.c);location.hash='album'}};
 $('inst').onclick=async()=>{try{const i=desk.install,s=await i.state();await(s==='installed'&&i.open?i.open():i.request())}catch{aviso('It didn’t install. Try the install option in the page’s menu in the Claude desktop app.')}};
-$('gera').onclick=()=>{if(!pronto)return;$('copia').value=btoa(JSON.stringify(S).replace(/[^\x00-\x7f]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0')));copiar($('copia').value,t=>$('copiaM').textContent=t+'.')};
+$('gera').onclick=()=>{if(!pronto)return;$('copia').value=codigoS();copiar($('copia').value,t=>$('copiaM').textContent=t+'.')};
 let confirma=false;$('repoe').onclick=()=>{let s;try{s=JSON.parse(atob($('copia').value.trim()))}catch{}if(!pronto||!valido(s)){$('copiaM').textContent='That code isn’t valid.';return}
   if(!confirma){confirma=true;$('repoe').textContent='Confirm: replace collection';$('copiaM').textContent='Your current collection will be replaced by the one in the code.';return}
   confirma=false;$('repoe').textContent='Restore collection';if(!limpaPerfil(s.perfil)&&S.perfil)s.perfil=S.perfil;if(!Array.isArray(s.times)&&S.times)s.times=S.times;const velho=S.g,falta=!s.g;if(falta)s.g=velho;S=s;S.g=limpaG(S.g);if(falta)semPremio(S.g);J=null;grava();contaDias();tudo();$('copiaM').textContent='Collection restored.'};
