@@ -312,18 +312,31 @@ function formPerfil(){const tinha=euPerfil(),op=[...(edita.foto?[[edita.foto,'Yo
   for(const b of $('perfC').querySelectorAll('[data-av]'))b.onclick=()=>{edita.av=op[+b.dataset.av][0];formPerfil();$('perfC').querySelector('[aria-pressed=true]')?.focus({preventScroll:true})};
   $('pFoto').onclick=()=>$('pFich').click();
   $('pFich').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const u=await fotoPerfil(f);if(!edita)return;edita.foto=edita.av=u;formPerfil()}catch{$('pMsg').textContent='That photo couldn’t be opened. Try another one.'}};
-  $('pNao').onclick=()=>{edita=null;if(tinha)perfil();else location.hash='packs'};
+  $('pNao').onclick=()=>{edita=null;if(tinha)perfil();else location.hash='home'};
   $('pForm').onsubmit=e=>{e.preventDefault();const p=limpaPerfil(edita);if(!p){$('pMsg').textContent='Type a name for your profile.';$('pNome').focus();return}S.perfil=p;edita=null;grava();scrollTo(0,0);tudo()}}
 async function fotoPerfil(f){const b=await createImageBitmap(f),l=Math.min(b.width,b.height),c=document.createElement('canvas');c.width=c.height=220;const g=c.getContext('2d');g.fillStyle='#432034';g.fillRect(0,0,220,220);g.drawImage(b,(b.width-l)/2,(b.height-l)/3,l,l,0,0,220,220);b.close();const u=c.toDataURL('image/jpeg',.82);if(!FOTO.test(u))throw Error('foto');return u}
 
+/* ---------- entrada: os quatro separadores como cromos, com o estado de cada um ---------- */
+let atalho=null;
+function casa(){const g=S?CROMOS.filter(x=>colado(x.id)):[],p=S?EQ.reduce((t,e)=>t+pend(e),0):0,rep=S?CROMOS.reduce((t,x)=>t+extra(x.id),0):0,f=g.length/CROMOS.length,ok=pronto;
+  const top=g.filter(x=>x.t==='j').sort((a,b)=>b.r-a.r||b.val-a.val).slice(0,3),carta=(c,x,y,a)=>`<g transform="translate(${x} ${y}) rotate(${a})"><rect x="-34" y="-47" width="68" height="94" rx="8" fill="#fffdf2"/><rect x="-28" y="-41" width="56" height="64" rx="4" fill="${c}"/><path d="M-20 34H20" stroke="#3b1526" stroke-width="5" stroke-linecap="round"/></g>`;
+  const l=(h,c,t,sub,arte)=>`<a class="separa" href="#${h}"><div class="ilus" style="background:${c}">${arte}</div><b>${t}</b><span>${sub}</span></a>`;
+  $('lugares').innerHTML=l('packs','#f0a04a','Packs',!ok?'':S.saq?`${S.saq} to open`:'Five more tomorrow',`<div class="saq"${ok&&!S.saq?' style="opacity:.55"':''}>${pack()}</div>`)
+   +l('album','#17694a','Album',ok?`${cheias()} of ${EQ.length} pages full`:'',`<div class="tres">${[0,1,2].map(i=>top[i]?`<div>${cromo(top[i])}</div>`:'<div class="vago"></div>').join('')}</div>`)
+   +l('swaps','#6b2d7b','Swaps',ok?(rep===1?'1 spare':rep?`${rep} spares`:'No spares yet'):'',`<svg viewBox="0 0 220 150" aria-hidden="true">${carta('#d9975b',62,75,-8)}${carta('#ffc93c',158,75,8)}<g fill="none" stroke="#fff8e6" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M86 16Q110 4 134 16M124 5l11 11-14 8M134 134Q110 146 86 134M96 145L85 134l14-8"/></g></svg>`)
+   +l('progress','#1f4fa3','Progress',ok?`${g.length} of ${CROMOS.length} glued`:'',`<svg viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="58" fill="none" stroke="#ffffff38" stroke-width="16"/>${f?`<circle cx="75" cy="75" r="58" fill="none" stroke="#ffc93c" stroke-width="16" pathLength="100" stroke-dasharray="${f*100} 100" transform="rotate(-90 75 75)"/>`:''}<text x="75" y="86" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="34" fill="#fff8e6">${pct(g.length,CROMOS.length)}</text></svg>`);
+  const perto=S?EQ.map((e,i)=>({e,i,n:nEq(e),f:e.cromos.length-nEq(e)})).filter(t=>t.n&&t.f).sort((a,b)=>a.f-b.f)[0]:null;
+  const[t,b,fn]=!ok?['','',null]:p?[p===1?'1 sticker to glue':`${p} stickers to glue`,'Glue',()=>$('falta').click()]:!g.length?['Your album is empty','Open a pack',()=>location.hash='packs']:perto?[`${perto.e.nome}: ${perto.f} missing`,'View',()=>{eq=perto.i;location.hash='album'}]:['','',null];
+  atalho=fn;$('dica').hidden=!fn;$('dica').innerHTML=`<span>${esc(t)}</span><b>${b}</b>`}
+
 /* ---------- navegação ---------- */
-const VIS=['packs','album','swaps','progress','profile'];
-const vista=()=>{const v=location.hash.slice(1);return VIS.includes(v)?v:'packs'};
+const VIS=['home','packs','album','swaps','progress','profile'];
+const vista=()=>{const v=location.hash.slice(1);return VIS.includes(v)?v:'home'};
 function tudo(){veste();chapa();const v=vista(),n=S?CROMOS.filter(x=>colado(x.id)).length:0,p=S?EQ.reduce((s,e)=>s+pend(e),0):0;
   {$('progT').textContent=`${n} of ${CROMOS.length} glued`;$('progB').style.width=n/CROMOS.length*100+'%'}$('falta').hidden=!p;$('falta').textContent=`${p} to glue`;
-  if(v==='packs'){if(!$('pack').classList.contains('r'))packs()}else if(v==='album')pagina();else if(v==='swaps')swaps();else if(v==='profile'){if(!edita||!$('pForm'))perfil()}else progress()}
+  if(v==='home')casa();else if(v==='packs'){if(!$('pack').classList.contains('r'))packs()}else if(v==='album')pagina();else if(v==='swaps')swaps();else if(v==='profile'){if(!edita||!$('pForm'))perfil()}else progress()}
 let antes='';
-function mostra(){const v=vista();if(v!=='profile')edita=null;if(antes&&antes!==v)scrollTo(0,0);antes=v;for(const i of VIS)$(i).hidden=i!==v;for(const a of document.querySelectorAll('nav a'))a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');if(v!=='packs'&&abertos&&viradas===LOTE)abertos=null;tudo()}
+function mostra(){const v=vista();if(v!=='profile')edita=null;if(antes&&antes!==v)scrollTo(0,0);antes=v;document.body.classList.toggle('casa',v==='home');for(const i of VIS)$(i).hidden=i!==v;for(const a of document.querySelectorAll('nav a'))a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');if(v!=='packs'&&abertos&&viradas===LOTE)abertos=null;tudo()}
 function vaiPara(i){eq=EQ.indexOf(TODOS[i].e);location.hash='album';mostra();$('folha').querySelector(`[data-i="${i}"]`)?.scrollIntoView({block:'center'})}
 const passa=d=>{eq=(eq+d+EQ.length)%EQ.length;pagina()};
 
@@ -334,6 +347,7 @@ $('virar').onclick=()=>abertos.forEach((a,k)=>a.v||vira(k));$('outra').onclick=(
 const proximo=()=>{for(let d=0;d<EQ.length;d++){const e=EQ[(eq+d)%EQ.length],x=e.cromos.find(x=>Q(x.id)&&!colado(x.id));if(x)return x.id}return null};
 $('seguir').onclick=()=>{const a=abertos.find(a=>!colado(a.x.id));abertos=null;const i=a?a.x.id:proximo();if(i!=null)vaiPara(i);else{location.hash='album';mostra()}};
 $('falta').onclick=()=>{const i=proximo();if(i!=null)vaiPara(i)};
+$('dica').onclick=()=>atalho?.();
 $('ant').onclick=()=>passa(-1);$('prox').onclick=()=>passa(1);
 addEventListener('keydown',e=>{if(vista()!=='album'||$('dlg').open||e.target.closest('select,textarea,input'))return;if(e.key==='ArrowLeft')passa(-1);if(e.key==='ArrowRight')passa(1)});
 $('lista').onclick=e=>{const b=e.target.closest('[data-e]');if(b){eq=+b.dataset.e;pagina();$('folha').scrollIntoView()}};
