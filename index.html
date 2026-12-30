@@ -108,8 +108,8 @@ h1 a{display:flex;align-items:center;gap:9px;color:inherit;text-decoration:none;
 <style>
 #folha{display:grid;grid-template-columns:276px minmax(0,1fr);gap:22px;padding-top:20px}
 .lado{display:flex;flex-direction:column;gap:14px}.ficha{display:flex;flex-direction:column;gap:12px;background:#fff8e6f2;border-radius:14px;padding:14px}.painel .barra,.ficha .barra{background:#ead9bd}
-#eqN{font-size:clamp(34px,3.6vw,46px);line-height:.94;overflow-wrap:break-word}
-#eqP,#eqT{font-weight:600}
+#eqN{font-size:clamp(34px,3.6vw,46px);line-height:.94;flex:1}
+#eqP{font-weight:600}.tit{display:flex;align-items:center;gap:12px}#eqE{flex:none;width:60px;height:60px}#eqE>*{display:block;width:100%;height:100%;object-fit:contain}.bras{width:180px;height:180px;margin:0 auto 14px}.bras>*{display:block;width:100%;height:100%;object-fit:contain}
 #extras{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 #banco{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}#bancoC h3{font-size:24px;margin:4px 0 8px}
 #banco .vz .num{font-size:22px}#banco .vz .mais{font-size:34px;line-height:32px}#banco .vz span:last-child{font-size:14px}
@@ -125,34 +125,32 @@ h1 a{display:flex;align-items:center;gap:9px;color:inherit;text-decoration:none;
 #extras .vz:not(.tem),#banco .vz:not(.tem),dialog .vz:not(.tem){background:#7d4150;border-color:#ffe3a3;color:#fff8e6}
 .mais{font:600 46px/44px Barlow,Arial,sans-serif}
 .lugar .cromo{transition:transform .15s}.lugar:hover .cromo{transform:translateY(-3px)}
-#cores{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;padding-block:4px 0;font-weight:600}#cores strong{font-size:18px}#cores label{display:flex;align-items:center;gap:8px}input[type=color]{flex:none;width:58px;height:46px;padding:4px;cursor:pointer}
-#ger{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding-top:22px;font-weight:700}
+#ger{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding-top:4px;font-weight:700}
 #lista{display:flex;flex-wrap:wrap;gap:8px;padding-block:16px 4px}
 #lista button{border:0;border-radius:9px;background:#f3e3c6;min-height:44px;padding:6px 12px;font-weight:600;font-size:15px}
 #lista b{color:#a3350a}#lista button[aria-current]{background:var(--tinta);color:#fff8e6}#lista [aria-current] b{color:var(--ouro)}
 #lista .p{display:inline-block;background:var(--campo);color:#fff;border-radius:7px;padding:0 7px;margin-left:4px;font-weight:700;font-size:14px}
 .niv{display:inline-block;padding:3px 11px;border-radius:7px;font-weight:700;font-size:15px;color:var(--tinta)}
 .niv0{background:#d9975c}.niv1{background:#c3cad3}.niv2{background:var(--ouro)}.niv3{background:#6b2d7b;color:#fff8e6}
-@media(max-width:820px){#folha{grid-template-columns:minmax(0,1fr);gap:14px}.lado{gap:10px}.ficha{display:grid;grid-template-columns:minmax(0,1fr) 164px;gap:8px 14px;align-items:start}#extras{grid-column:2;grid-row:1/4;gap:8px}#bancoC{grid-column:1/-1}.lado .barra{align-self:center}.setas{grid-column:1/-1;margin:4px 0 0}
+@media(max-width:820px){#folha{grid-template-columns:minmax(0,1fr);gap:14px}.lado{gap:10px}.ficha{display:grid;grid-template-columns:minmax(0,1fr) 164px;gap:8px 14px;align-items:start}.tit{grid-column:1/-1;grid-row:1}#extras{grid-column:2;grid-row:2/4;gap:8px}#bancoC{grid-column:1/-1}.lado .barra{align-self:center}.setas{grid-column:1/-1;margin:4px 0 0}
 #campo{min-height:0;background:repeating-linear-gradient(180deg,#17694a 0 70px,#1c7452 70px 140px)}#campo .ho{display:none}#campo .ve{display:block}#linhas{flex-direction:column-reverse;gap:14px;padding:24px 14px}.linha{flex:none;flex-direction:row;gap:10px}.linha .lugar{flex:0 1 104px}.linha.cheia{gap:5px}.linha.cheia .lugar.vz{padding:2px}.linha.cheia .lugar.vz span:last-child{font-size:13px}
 h1{font-size:27px}nav{width:100%;justify-content:space-between;gap:0}nav a{padding-inline:11px;font-size:15px}}
 </style>
-<section id="album" hidden><div class="w" id="folha"><div class="lado"><div class="ficha"><p id="eqP"></p><h2 id="eqN"></h2><p id="eqT"></p><div class="barra"><i id="eqB"></i></div><div id="extras"></div><div id="bancoC"><h3>Bench</h3><div id="banco"></div></div></div><div class="setas"><button class="b c" id="ant" aria-label="Previous team">Previous</button><button class="b v" id="prox" aria-label="Next team">Next team</button></div></div><div id="campo"><svg class="ho" viewBox="0 0 940 700" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#f4f8e8" stroke-width="3" opacity=".5"><path d="M14 14H926V686H14ZM470 14V686M14 170H150V530H14M14 262H66V438H14M926 170H790V530H926M926 262H874V438H926"/><ellipse cx="470" cy="350" rx="92" ry="92"/></g></svg><svg class="ve" viewBox="0 0 390 680" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#f4f8e8" stroke-width="2.5" opacity=".5"><path d="M8 8H382V672H8ZM8 340H382M95 8V96H295V8M95 672V584H295V672"/><ellipse cx="195" cy="340" rx="62" ry="52"/></g></svg><div id="linhas"></div></div></div>
-<div class="painel"><div id="cores"><strong>Kit</strong><label for="cor1">Colour 1 <input type="color" id="cor1"></label><label for="cor2">Colour 2 <input type="color" id="cor2"></label><label for="pad">Pattern <select id="pad"><option value="0">Stripes</option><option value="1">Band</option><option value="2">Halves</option><option value="3">Diagonal</option><option value="4">Chevron</option><option value="5">Lightning</option><option value="6">Single bolt</option></select></label><button class="b c" id="corR">Reset</button></div><div id="ger"><label for="gersel">Generation</label><select id="gersel"></select></div><div id="lista" aria-label="Teams"></div></div></section>
+<section id="album" hidden><div class="w" id="folha"><div class="lado"><div class="ficha"><p id="eqP"></p><div class="tit"><span id="eqE"></span><h2 id="eqN"></h2></div><div class="barra"><i id="eqB"></i></div><div id="extras"></div><div id="bancoC"><h3>Bench</h3><div id="banco"></div></div></div><div class="setas"><button class="b c" id="ant" aria-label="Previous team">Previous</button><button class="b v" id="prox" aria-label="Next team">Next team</button></div></div><div id="campo"><svg class="ho" viewBox="0 0 940 700" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#f4f8e8" stroke-width="3" opacity=".5"><path d="M14 14H926V686H14ZM470 14V686M14 170H150V530H14M14 262H66V438H14M926 170H790V530H926M926 262H874V438H926"/><ellipse cx="470" cy="350" rx="92" ry="92"/></g></svg><svg class="ve" viewBox="0 0 390 680" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#f4f8e8" stroke-width="2.5" opacity=".5"><path d="M8 8H382V672H8ZM8 340H382M95 8V96H295V8M95 672V584H295V672"/><ellipse cx="195" cy="340" rx="62" ry="52"/></g></svg><div id="linhas"></div></div></div>
+<div class="painel"><div id="ger"><label for="gersel">Generation</label><select id="gersel"></select></div><div id="lista" aria-label="Teams"></div></div></section>
 
 <style>
-#swaps h2,#progress h2{font-size:clamp(32px,5vw,46px);margin:18px 0 8px}
+#swaps h2,#progress h2{font-size:clamp(32px,5vw,46px);margin:18px 0 8px}#swaps h2.sep{margin-top:40px}
 #repL{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:20px 16px;margin-top:20px}
 
 #cads{display:grid;gap:14px;margin:18px 0 34px}
 #cads button{border:0;background:none;text-align:left;display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:14px;align-items:center;min-height:44px;padding:0;font-weight:700}
 textarea{width:100%;height:90px;border:2px solid var(--tinta);border-radius:10px;background:#fffdf2;padding:10px;font-size:16px;margin:12px 0}
 </style>
-<section id="swaps" class="painel" hidden><h2 id="repT"></h2><p id="repS"></p><div id="repL"></div>
-<div id="exC"><p class="selo-ex">Example: this is how your spares will look</p><div id="exL"></div></div>
-<h3>How swaps work</h3><p>Collect spares of the same sticker and trade them for one you’re missing from the same team. The more spares, the bigger the jump.</p><div id="regra"></div>
-<h3>Redeem a sticker</h3><label for="cod">Paste the code your friend sent you</label><div class="lin"><input id="cod" autocomplete="off" spellcheck="false" placeholder="OP-…"><button class="b v" id="recebe">Redeem</button></div><p id="codM" role="status"></p>
-<div id="envs"></div></section>
+<section id="swaps" class="painel" hidden><h2>Redeem a sticker</h2><label for="cod">Paste the code your friend sent you</label><div class="lin"><input id="cod" autocomplete="off" spellcheck="false" placeholder="OP-…"><button class="b v" id="recebe">Redeem</button></div><p id="codM" role="status"></p>
+<h2 id="repT" class="sep"></h2><p id="repS"></p><div id="repL"></div><div id="envs"></div>
+<h2 class="sep">How swaps work</h2><p>Collect spares of the same sticker and trade them for one you’re missing from the same team. The more spares, the bigger the jump.</p><div id="regra"></div>
+<div id="exC"><p class="selo-ex">Example: this is how your spares will look</p><div id="exL"></div></div></section>
 <style>
 #chapa{margin-left:auto;display:flex;align-items:center;gap:10px;color:#fff8e6;text-decoration:none;min-height:46px;padding:3px 14px 3px 4px;border-radius:26px;background:#fff8e61f;line-height:1.15}#chapa b,#chapa small{display:block;max-width:9.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#chapa small{font-size:14px;font-weight:500}
 .ava{display:block;flex:none;width:44px;height:44px;border-radius:50%;overflow:hidden;background:var(--ouro)}.ava img,.ava svg{display:block;width:100%;height:100%;object-fit:cover}

@@ -18,7 +18,7 @@ const EQ=[],TODOS=[];
 const ROTULO={IE1:'Football Frontier',IE2:'Alius',IE3:'FFI',GO:"Saints' Way"},ger=g=>ROTULO[g.nome]||g.nome;
 GERACOES.forEach((g,gi)=>g.equipas.forEach(([nome,js],ti)=>{const h=hash(nome),e={k:g.nome+'/'+nome,nome,g:gi,cor:PARES[(h>>>3)%PARES.length],pad:(h>>>9)%5,forma:(h>>>13)%4};
   if(ti&&e.cor===EQ.at(-1).cor)e.cor=PARES[((h>>>3)+5)%PARES.length];
-  e.base=[{t:'e',nome:'Crest',r:1},{t:'k',nome:'Kit',r:0},...js.map(([n,p,v])=>({t:'j',nome:n,pos:p,val:v}))];
+  e.base=[{t:'e',nome:'Crest',r:2},{t:'k',nome:'Kit',r:2},...js.map(([n,p,v])=>({t:'j',nome:n,pos:p,val:v}))];
   for(const x of e.base){x.id=TODOS.length;x.e=e;TODOS.push(x)}EQ.push(e)}));
 const jog=e=>e.base.slice(2);
 let CROMOS=[];
@@ -141,6 +141,8 @@ const genes=n=>{if(FIXO[n])return[...FIXO[n],0,0];let h=hash('cara:'+n);const g=
 function retrato(x){const[p,k,h,o,b,ex,ro,na]=genes(x.nome),pe=PELE[p],[tras,frente]=CORTE[k](CABELO[h]),id='c'+uid++,[a,c]=x.pos==='GK'?[x.e.cor[1],x.e.cor[0]]:x.e.cor,OMB='M50 310Q52 262 112 250Q150 276 188 250Q248 262 250 310Z',R=ROSTO[ro],sob=o===2?['140','143','137']:['131','139','137'];
  return `<g transform="translate(0 6)"><g transform="translate(6 6)" opacity=".18"><path d="${R}"/><path d="${OMB}"/></g>${tras}<path d="M128 206H172V256Q150 280 128 256Z" fill="${pe}"/><path d="M128 226Q150 246 172 226V240Q150 258 128 240Z" fill="#0002"/><clipPath id="${id}"><path d="${OMB}"/></clipPath><g clip-path="url(#${id})"><path d="M40 240h220v80H40z" fill="${a}"/><g transform="translate(50 200)">${padrao(x.e.pad,c)}</g><path d="M190 240h70v80h-70z" fill="#0002"/></g><path d="M110 250Q150 284 190 250" fill="none" stroke="${c}" stroke-width="10"/><circle cx="97" cy="162" r="12" fill="${pe}"/><circle cx="203" cy="162" r="12" fill="${pe}"/><path d="${R}" fill="${pe}"/><path d="M168 98C190 106 202 120 202 140V166C202 206 176 226 152 228C176 214 186 180 168 98Z" fill="#0001"/>${OLHO[o](126)}${OLHO[o](174)}<path d="M113 139Q126 ${sob[0]} 138 ${o===2?sob[1]:137}M187 139Q174 ${sob[0]} 162 ${o===2?sob[1]:137}" fill="none" stroke="${h>5?'#5c4a3a':CABELO[h]}" stroke-width="6" stroke-linecap="round"/><path d="${NARIZ[na]}" fill="none" stroke="#0004" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>${BOCA[b]}${EXTRA[ex]}${frente}</g>`}
 function emblema(e){const id='c'+uid++,f=FORMAS[e.forma];return `<clipPath id="${id}"><path d="${f}"/></clipPath><path d="${f}" fill="#0003" transform="translate(6 7)"/><g clip-path="url(#${id})"><path d="M0 0h200v200H0z" fill="${e.cor[0]}"/><path d="M100 0h100v200H100z" fill="${e.cor[1]}" opacity=".35"/><g transform="translate(${e.forma===2?'14 14':'5 5'}) scale(${e.forma===2?.86:.95})">${SIMB[SIMBDE[e.nome]||'estrela']}</g></g><path d="${f}" fill="none" stroke="#1d1830" stroke-width="13" stroke-linejoin="round"/><path d="${f}" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>`}
+/* emblema como no cromo Crest: a imagem do álbum, se houver, ou o desenho */
+const brasao=e=>{const i=e.base[0].id;return IMG.has(i)?`<img src="${IMG.get(i)}" alt="">`:`<svg viewBox="0 0 200 200" aria-hidden="true">${emblema(e)}</svg>`};
 const raios=(c)=>Array.from({length:12},(_,i)=>`<path d="M150 170L${150+400*Math.cos(i*Math.PI/6)} ${170+400*Math.sin(i*Math.PI/6)}L${150+400*Math.cos(i*Math.PI/6+.26)} ${170+400*Math.sin(i*Math.PI/6+.26)}Z" fill="${c}"/>`).join('');
 const FUNDO=['#edc9a2','#dfe4ea','#ffd24a','#5a2468'];
 function cromo(x){const fs=x.nome.length>13?31:x.nome.length>10?37:x.nome.length>8?43:48,arte=IMG.has(x.id)?(x.t==='j'?`<image href="${IMG.get(x.id)}" width="300" height="316" preserveAspectRatio="xMidYMin slice"/>`:`<image href="${IMG.get(x.id)}" x="30" y="30" width="240" height="260"/>`):x.t==='j'?`<g transform="translate(0 6)">${retrato(x)}</g>`:`<g transform="translate(25 32) scale(1.25)">${x.t==='e'?emblema(x.e):camisa(x.e)}</g>`;
@@ -191,12 +193,10 @@ async function liga(){
 let ac;function ruido(d,f,v){if(mudo)return;try{ac??=new AudioContext();const n=ac.sampleRate*d,b=ac.createBuffer(1,n,ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*(1-i/n)**2;const s=ac.createBufferSource(),l=ac.createBiquadFilter(),g=ac.createGain();l.type='bandpass';l.frequency.value=f;g.gain.value=v;s.buffer=b;s.connect(l).connect(g).connect(ac.destination);s.start()}catch{}}
 
 
-/* ---------- cores escolhidas para cada equipa: S.eqp[equipa]=[cor 1, cor 2, padrão] ---------- */
+/* ---------- cores guardadas de cada equipa: S.eqp[equipa]=[cor 1, cor 2, padrão] (já não se editam) ---------- */
 for(const e of EQ){e.cor0=e.cor;e.pad0=e.pad}
 const okCor=v=>Array.isArray(v)&&/^#[0-9a-f]{6}$/i.test(v[0])&&/^#[0-9a-f]{6}$/i.test(v[1])&&[0,1,2,3,4,5,6].includes(v[2]);
 function veste(){for(const e of EQ){const v=S?.eqp?.[e.k];if(okCor(v)){e.cor=[v[0],v[1]];e.pad=v[2]}else{e.cor=e.cor0;e.pad=e.pad0}}}
-let tCor=0;
-function mudaCor(v){if(!pronto)return;const k=EQ[eq].k,n={...(S.eqp||{})};if(v)n[k]=v;else delete n[k];S.eqp=n;veste();pagina();clearTimeout(tCor);tCor=setTimeout(grava,500)}
 
 /* ---------- packs ---------- */
 function sorteia(){const livres=[...CROMOS],out=[];while(out.length<LOTE){let r=Math.random()*livres.reduce((s,x)=>s+PESO[x.r],0),k=0;while(k<livres.length-1&&(r-=PESO[livres[k].r])>0)k++;out.push(...livres.splice(k,1))}return out}
@@ -234,13 +234,15 @@ function escala(e){const r=real(e);if(r)return r;const jg=e.cromos.filter(x=>x.t
     for(const k of ks){const f=l.slice(a,a+=k);if(xy)f.sort((a,b)=>a.xy[0]-b.xy[0]);if(f.length)linhas.push({l:f.map(y=>y.x),larga:!!xy&&f.length===2&&f[1].xy[0]-f[0].xy[0]>40})}}
   return{linhas,onze:Object.values(on).flat()}}
 function onze(e){return escala(e).onze}
+/* o nome encolhe até a palavra mais comprida caber ao lado do emblema */
+function ajusta(){const n=$('eqN');n.style.fontSize='';let t=parseFloat(getComputedStyle(n).fontSize);while(n.scrollWidth>n.clientWidth&&t>18)n.style.fontSize=(t-=1)+'px'}
 function pagina(){const e=EQ[eq],jg=e.cromos.filter(x=>x.t==='j');
-  $('eqN').textContent=e.nome;$('eqP').textContent=`${ger(GERACOES[e.g])}. ${nEq(e)} of ${e.cromos.length} glued`;$('eqB').style.width=nEq(e)/e.cromos.length*100+'%';$('extras').innerHTML=e.cromos.filter(x=>x.t!=='j').map(lugar).join('');
-  const{linhas,onze:on}=escala(e),tat=TATICAS[e.k];$('eqT').textContent=tat?`Formation: ${tat} (${FORMACOES[tat][0].replace(/-/g,'\u2011')})`:'';$('banco').innerHTML=jg.filter(x=>!on.includes(x)).map(lugar).join('');$('bancoC').hidden=jg.length===on.length;
-  $('linhas').innerHTML=linhas.map(({l,larga})=>`<div class="linha${larga?' larga':''}${l.length>4?' cheia':''}">${l.map(lugar).join('')}</div>`).join('');$('gersel').value=e.g;for(const[i,v]of[['cor1',e.cor[0]],['cor2',e.cor[1]],['pad',e.pad]])if(document.activeElement!==$(i))$(i).value=v;$('corR').disabled=!S?.eqp?.[e.k];
+  $('eqE').innerHTML=brasao(e);$('eqN').textContent=e.nome;ajusta();$('eqP').textContent=`${ger(GERACOES[e.g])}. ${nEq(e)} of ${e.cromos.length} glued`;$('eqB').style.width=nEq(e)/e.cromos.length*100+'%';$('extras').innerHTML=e.cromos.filter(x=>x.t!=='j').map(lugar).join('');
+  const{linhas,onze:on}=escala(e);$('banco').innerHTML=jg.filter(x=>!on.includes(x)).map(lugar).join('');$('bancoC').hidden=jg.length===on.length;
+  $('linhas').innerHTML=linhas.map(({l,larga})=>`<div class="linha${larga?' larga':''}${l.length>4?' cheia':''}">${l.map(lugar).join('')}</div>`).join('');$('gersel').value=e.g;
   $('lista').innerHTML=EQ.map((t,k)=>t.g!==e.g?'':`<button data-e="${k}" ${k===eq?'aria-current="true"':''}>${esc(t.nome)} <b>${nEq(t)}/${t.cromos.length}</b>${pend(t)?`<span class="p">+${pend(t)}</span>`:''}</button>`).join('')}
 function cola(i){if(!pronto||!Q(i)||colado(i))return;S.c=mete(S.c,i,'1');grava();ruido(.12,500,.8);tudo();$('folha').querySelector(`[data-i="${i}"]`)?.firstElementChild.classList.add('vira');
-  const e=TODOS[i].e;if(nEq(e)===e.cromos.length)abreD(`<svg viewBox="0 0 200 200" style="display:block;width:180px;margin:0 auto 14px">${emblema(e)}</svg><h3>Page complete</h3><p>Every ${esc(e.nome)} sticker is in.</p>`)}
+  const e=TODOS[i].e;if(nEq(e)===e.cromos.length)abreD(`<div class="bras">${brasao(e)}</div><h3>Page complete</h3><p>Every ${esc(e.nome)} sticker is in.</p>`)}
 const abreD=h=>{$('dlgC').innerHTML=h+'<div class="acoes"><button class="b c" data-f>Close</button></div>';if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0};
 /* opções de troca: mesmo cromo repetido, mesma equipa, exatamente N raridades acima, ainda em falta */
 const opcoes=i=>TROCAS.map(([n,s])=>({n,r:TODOS[i].r+s,ok:extra(i)>=n,l:TODOS[i].e.cromos.filter(x=>x.r===TODOS[i].r+s&&!Q(x.id))})).filter(o=>o.r<=3);
@@ -267,8 +269,9 @@ const estado=(r,d,ha=()=>true)=>{const p=TROCAS.filter(([,u])=>r+u<=3);if(!p.len
   const ja=q.filter(([n])=>d>=n).at(-1),px=q.find(([n])=>d<n);return(ja?`<span class="est sim">Swap for ${NIV[r+ja[1]]}</span>`:'')+(px?`<span class="mb"><i style="width:${d/px[0]*100}%"></i></span><span class="est">${d} of ${px[0]} for ${NIV[r+px[1]]}</span>`:'')};
 const falta=x=>r=>x.e.cromos.some(y=>y.r===r&&!Q(y.id));
 const ficha2=(x,d,ha)=>`<span class="fita">${d} spare${d===1?'':'s'}</span>${cromo(x)}${legenda(x)}${estado(x.r,d,ha)}`;
-let EX=null;
-function exemplo(){if(EX)return;EX=EQ.map(e=>[0,1,2,3].map(r=>e.cromos.find(x=>x.t==='j'&&x.r===r))).find(l=>l.every(Boolean))||[0,1,2,3].map(r=>CROMOS.find(x=>x.t==='j'&&x.r===r));
+/* exemplo refeito a cada visita: usa uma equipa com imagens nas quatro raridades assim que elas existam */
+function exemplo(){const l=EQ.map(e=>[0,1,2,3].map(r=>{const c=e.cromos.filter(x=>x.t==='j'&&x.r===r);return c.find(x=>IMG.has(x.id))||c[0]})).filter(l=>l.every(Boolean)),
+    um=r=>{const c=CROMOS.filter(x=>x.t==='j'&&x.r===r);return c.find(x=>IMG.has(x.id))||c[0]},EX=l.find(l=>l.every(x=>IMG.has(x.id)))||(IMG.size?[0,1,2,3].map(um):l[0]||[0,1,2,3].map(um));
   $('exL').innerHTML=[[EX[0],1],[EX[0],3],[EX[1],4],[EX[2],3],[EX[3],1]].map(([x,d])=>`<div>${ficha2(x,d)}</div>`).join('');
   $('regra').innerHTML=TROCAS.map(([n,u])=>`<div class="reg"><p>${n} spares: ${u} ${u===1?'rarity':'rarities'} up</p><div class="cx"><span class="fita">${n} spares</span><div class="pilha2">${cromo(EX[0])}</div>${selo(0)}</div><span class="seta-g" aria-hidden="true">→</span><div class="cx">${cromo(EX[u])}<span style="display:block;height:10px"></span>${selo(u)}</div></div>`).join('')}
 function swaps(){exemplo();const l=pronto?CROMOS.filter(x=>extra(x.id)).sort((a,b)=>extra(b.id)-extra(a.id)||a.n-b.n):[],n=l.reduce((s,x)=>s+extra(x.id),0),t=l.filter(x=>opcoes(x.id).some(o=>o.ok&&o.l.length)).length;$('repT').textContent=n===1?'1 spare':`${n} spares`;
@@ -395,11 +398,11 @@ const proximo=()=>{for(let d=0;d<EQ.length;d++){const e=EQ[(eq+d)%EQ.length],x=e
 $('seguir').onclick=()=>{const a=abertos.find(a=>!colado(a.x.id));abertos=null;const i=a?a.x.id:proximo();if(i!=null)vaiPara(i);else{location.hash='album';mostra()}};
 $('falta').onclick=()=>{const i=proximo();if(i!=null)vaiPara(i)};
 $('dica').onclick=()=>atalho?.();
+addEventListener('resize',ajusta);document.fonts?.ready.then(ajusta);
 $('ant').onclick=()=>passa(-1);$('prox').onclick=()=>passa(1);
 addEventListener('keydown',e=>{if(vista()!=='album'||$('dlg').open||e.target.closest('select,textarea,input'))return;if(e.key==='ArrowLeft')passa(-1);if(e.key==='ArrowRight')passa(1)});
 $('lista').onclick=e=>{const b=e.target.closest('[data-e]');if(b){eq=+b.dataset.e;pagina();$('folha').scrollIntoView()}};
 $('folha').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;if(pronto&&Q(i)&&!colado(i))cola(i);else detalhe(i)};
-for(const i of['cor1','cor2','pad'])$(i).oninput=()=>mudaCor([$('cor1').value,$('cor2').value,+$('pad').value]);$('corR').onclick=()=>{document.activeElement?.blur();mudaCor(null)};
 $('repL').onclick=e=>{const b=e.target.closest('[data-i]');if(b)detalhe(+b.dataset.i)};
 $('dlg').onclick=e=>{const b=e.target.closest('button');if(e.target===$('dlg')||b?.hasAttribute('data-f'))return $('dlg').close();if(!b)return;if(b.dataset.t)troca(...b.dataset.t.split(',').map(Number));else if(b.dataset.v)envia(+b.dataset.v);else if(b.dataset.im){alvoImg=+b.dataset.im;$('umaImg').click()}else if(b.dataset.ix)tiraImg(+b.dataset.ix);else if(b.dataset.cp)copiar(b.dataset.cp,t=>b.textContent=t)};
 $('recebe').onclick=recebe;$('cod').onkeydown=e=>{if(e.key==='Enter')recebe()};
