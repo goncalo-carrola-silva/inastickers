@@ -1,0 +1,334 @@
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+/* ---------- regras do jogo ---------- */
+const LOTE=5,POR_DIA=5,MAX_GUARDADAS=15,MAX_JOG=16;
+const NIV=['Bronze','Silver','Gold','Legendary'];
+const PESO=[1,.7,.4,.2];            // probabilidade relativa por raridade
+const TROCAS=[[3,1],[5,2],[7,3]];   // cópias a mais do mesmo cromo -> raridades acima
+const POS={GK:'Goalkeeper',DF:'Defender',MF:'Midfielder',FW:'Forward'};
+const nivel=v=>v<75?0:v<=85?1:2;
+
+const PARES=[['#d7263d','#ffffff'],['#0b4fa8','#ffd23f'],['#127a48','#ffffff'],['#5b2a86','#f2b632'],['#e8590c','#1d1830'],['#0f8b8d','#fff3d6'],['#1d1830','#e2321f'],['#2f9be0','#ffffff'],['#8c1c3a','#f4c9a8'],['#f0b400','#1b3a8a'],['#3d405b','#81e0c4'],['#c2185b','#ffe066'],['#14532d','#f59f00'],['#6d4c2f','#ffe8b8'],['#4361ee','#ff9f1c'],['#b8e04a','#23395b']];
+const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.codePointAt(0),16777619);h^=h>>>15;return Math.imul(h,2246822507)>>>0};
+
+/* ---------- catálogo ----------
+   id = posição fixa na lista completa (inclui quem ficou de fora), por isso as escolhas nunca baralham a coleção */
+const EQ=[],TODOS=[];
+const ROTULO={IE1:'Football Frontier',IE2:'Alius',IE3:'FFI',GO:"Saints' Way"},ger=g=>ROTULO[g.nome]||g.nome;
+GERACOES.forEach((g,gi)=>g.equipas.forEach(([nome,js],ti)=>{const h=hash(nome),e={k:g.nome+'/'+nome,nome,g:gi,cor:PARES[(h>>>3)%PARES.length],pad:(h>>>9)%5,forma:(h>>>13)%4};
+  if(ti&&e.cor===EQ.at(-1).cor)e.cor=PARES[((h>>>3)+5)%PARES.length];
+  e.base=[{t:'e',nome:'Crest',r:1},{t:'k',nome:'Kit',r:0},...js.map(([n,p,v])=>({t:'j',nome:n,pos:p,val:v}))];
+  for(const x of e.base){x.id=TODOS.length;x.e=e;TODOS.push(x)}EQ.push(e)}));
+const jog=e=>e.base.slice(2);
+let CROMOS=[];
+const topo=(e,fora)=>{const l=jog(e).filter(x=>!fora.includes(x.nome)),m=Math.max(...l.map(x=>x.val));return l.filter(x=>x.val===m)};
+/* ---------- escolhas definitivas: quem fica de fora e quem é o cromo especial nos empates ---------- */
+const ESCOLHAS={fora:{"IE2/Fauxshore":["Cracker"],"IE3/Inazuma National":["Tod","Greenway"],"GO/Raimon":["Lars","Sven","Dodge"],"GO/Team Zero":["Glow"],"Orion/Inazuma National":["Fischer","Aphrodite","Billy","Jude","Axel","Donati","Aiden","Quagmire"],"Victory Road/South Cirrus":["Felicier","Winsor","Benzaie","Starla","Stretchen","Cavallo","Highton"]},
+esp:{"IE1/Inazuma Kids FC":"Millie","IE1/Otaku":"Artist","IE2/Cloister Divinity":"Kik","IE2/Mary Times":"Soundtown","IE3/Inazuma National":"Evans","IE3/Dark Angels":"Destra","GO/Raimon":"Victor","GO/Royal Academy":"Remington","GO/Kirkwood":"Laurel","GO/Team Zero":"Bailong","Chrono Stone/White Deer":"Inaba","Chrono Stone/Gihl":"Mehr","Chrono Stone/Chrono Storm":"Arion","Chrono Stone/Children of the Night":"Vulpeen","Chrono Stone/Inazuma Legend National":"Evans","Galaxy/Earth Eleven":"Arion","Galaxy/Muay Tigers":"Rattana","Ares/Green Hill":"Gavin","Ares/Alpine":"Aiden","Orion/Inazuma National":"Sonny","Victory Road/Eastwind":"Yamanouchi","Victory Road/Stormridge":"Westbrook"}};
+function monta(c){CROMOS=[];for(const e of EQ){const fora=(c.fora[e.k]||[]),t=topo(e,fora),esp=t.find(x=>x.nome===c.esp[e.k])||t[0];
+  e.cromos=e.base.filter(x=>x.t!=='j'||!fora.includes(x.nome)).slice(0,MAX_JOG+2);
+  /* numeração: emblema, equipamento, titulares (GK a FW) e só depois o banco */
+  const on=onze(e);e.cromos=[...e.cromos.filter(x=>x.t!=='j'),...on,...e.cromos.filter(x=>x.t==='j'&&!on.includes(x))];let cam=0;
+  for(const x of e.cromos){if(x.t==='j'){x.cam=++cam;x.r=x===esp?(x.val>90?3:2):nivel(x.val)}x.n=CROMOS.length+1;CROMOS.push(x)}}}
+
+/* ---------- desenho dos cromos ---------- */
+const claro=c=>{const n=parseInt(c.slice(1),16);return(n>>16)*.3+(n>>8&255)*.59+(n&255)*.11>150};
+let uid=0;const IMG=new Map();   // id do cromo -> imagem do utilizador (só neste dispositivo)
+const padrao=(k,b)=>[`<path d="M60 0h20v200H60zM100 0h20v200h-20zM20 0h20v200H20zM140 0h20v200h-20z" fill="${b}"/>`,`<path d="M0 78h200v34H0z" fill="${b}"/>`,`<path d="M100 0h100v200H100z" fill="${b}"/>`,`<path d="M0 40L200 150v42L0 82z" fill="${b}"/>`,`<path d="M0 60L100 110L200 60v34L100 144L0 94z" fill="${b}"/>`,`<path d="M16 0L-2 62H16L-4 128H14L0 200H18L34 112H16L34 48H18L36 0ZM66 0L48 62H66L46 128H64L50 200H68L84 112H66L84 48H68L86 0ZM116 0L98 62H116L96 128H114L100 200H118L134 112H116L134 48H118L136 0ZM166 0L148 62H166L146 128H164L150 200H168L184 112H166L184 48H168L186 0Z" fill="${b}"/>`,`<path d="M108 -8H182L124 116H178L36 300L82 150H28Z" transform="translate(100 100) scale(.62) translate(-105 -146)" fill="${b}"/>`][k];
+const CAMISA='M70 20Q100 40 130 20L160 32L190 78L160 96L150 80V186H50V80L40 96L10 78L40 32Z';
+function camisa(e,num,gr){const[a,b]=gr?[e.cor[1],e.cor[0]]:e.cor,id='c'+uid++;
+  return `<clipPath id="${id}"><path d="${CAMISA}"/></clipPath><path d="${CAMISA}" fill="#0003" transform="translate(7 8)"/><g clip-path="url(#${id})"><path d="M0 0h200v200H0z" fill="${a}"/>${padrao(e.pad,b)}<path d="M128 0h72v200h-56z" fill="#0002"/><path d="M66 14Q100 46 134 14L128 34Q100 54 72 34Z" fill="#0003"/></g><path d="${CAMISA}" fill="none" stroke="#1d1830" stroke-width="5" stroke-linejoin="round"/>${num==null?'':`<text x="100" y="148" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="88" fill="#fff" stroke="#1d1830" stroke-width="9" paint-order="stroke" stroke-linejoin="round">${num}</text>`}`}
+const FORMAS=['M100 8L184 34V104Q184 168 100 194Q16 168 16 104V34Z','M100 6a94 94 0 1 1-.1 0Z','M100 4L192 100L100 196L8 100Z','M54 12H146L190 72L160 188H40L10 72Z'];
+/* Arte original da album: símbolos dos emblemas e retratos em papel recortado. Tudo inventado. */
+const K='stroke="#1d1830" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"';
+const _p=(d,f='#fff')=>`<path d="${d}" fill="${f}" ${K}/>`,_l=(d,w=6)=>`<path d="${d}" fill="none" stroke="#1d1830" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`,_c=(x,y,r,f='#fff')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${K}/>`;
+const _r=(n,f)=>Array.from({length:n},(_,i)=>`<g transform="rotate(${i*360/n} 100 100)">${f}</g>`).join('');
+const AM='#ffc61a',VM='#e2321f',AZ='#2f9be0',VD='#3fa35b',CZ='#d9d6e3',CA='#a8693a';
+const SIMB={
+sol:_r(8,_l('M100 40V26',14)+`<path d="M100 40V26" stroke="${AM}" stroke-width="6" stroke-linecap="round"/>`)+_c(100,100,40,AM)+_p('M0 132Q50 96 100 134T200 122V200H0Z')+_p('M0 160Q60 128 112 158T200 150V200H0Z',VM),
+livro:_p('M100 74Q70 50 34 60V136Q70 126 100 150Q130 126 166 136V60Q130 50 100 74Z','#fffaf0')+_l('M100 74V150')+_l('M48 80Q68 76 86 88M48 100Q68 96 86 108M114 88Q132 76 152 80M114 108Q132 96 152 100',5)+_p('M92 58L70 28L86 34L100 16L114 34L130 28L108 58Z',AM),
+onda:_p('M0 142C34 142 44 56 106 50C150 46 168 82 150 104C146 86 126 78 114 92C98 112 120 142 200 136V200H0Z')+_p('M0 170Q30 146 62 168T126 166T200 162V200H0Z',AZ),
+elmo:_p('M52 82Q52 36 100 36Q148 36 148 82V146L100 168L52 146Z','#e4e2ec')+'<path d="M62 88H138V102H108V150H92V102H62Z" fill="#1d1830"/>'+_p('M100 36Q106 10 146 14Q134 26 122 42Z',VM),
+lua:_p('M124 34A58 58 0 1 0 156 116A48 48 0 0 1 124 34Z','#ffe58a')+_p('M0 172L44 118L74 150L112 108L156 156L200 124V200H0Z','#3d405b'),
+comando:_p('M58 70H142Q176 72 178 118Q178 146 158 142L134 120H66L42 142Q22 146 22 118Q24 72 58 70Z')+_l('M64 82V110M50 96H78',11)+`<circle cx="130" cy="104" r="8" fill="${VM}"/><circle cx="148" cy="88" r="8" fill="${AZ}"/>`,
+papagaio:_l('M100 134Q76 150 100 164T94 192')+_p('M100 28L148 78L100 136L52 78Z',AM)+_p('M100 28L148 78H100Z',VM)+_p('M100 136L52 78H100Z',AZ),
+vela:_p('M82 92H118V160H82Z','#fffaf0')+_p('M62 160H138L126 178H74Z',CZ)+_p('M100 30Q124 62 100 84Q76 62 100 30Z',AM)+_l('M118 104Q126 110 118 122'),
+gota:_p('M100 30Q150 94 140 130Q130 166 100 166Q70 166 60 130Q50 94 100 30Z','#7fd0ff')+_l('M82 128Q86 146 102 148'),
+pegada:_p('M100 98Q136 104 142 138Q142 164 100 156Q58 164 58 138Q64 104 100 98Z')+_c(56,92,15)+_c(82,64,16)+_c(118,64,16)+_c(144,92,15),
+espiral:_l('M102 102Q112 92 114 106Q112 126 92 122Q72 112 82 88Q98 64 124 78Q148 98 134 128Q112 156 76 142Q46 118 58 78Q80 40 124 48Q160 62 164 104',22)+'<path d="M102 102Q112 92 114 106Q112 126 92 122Q72 112 82 88Q98 64 124 78Q148 98 134 128Q112 156 76 142Q46 118 58 78Q80 40 124 48Q160 62 164 104" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round"/>',
+bambu:_p('M66 30H88V180H66Z',VD)+_p('M108 20H130V180H108Z',VD)+_l('M66 76H88M66 126H88M108 64H130M108 118H130')+_p('M130 90Q164 66 172 88Q156 104 130 96Z','#8fd07a')+_p('M66 104Q32 88 28 108Q46 122 66 112Z','#8fd07a'),
+trigo:_l('M100 182V70')+[[70,0],[96,1],[122,2]].map(([y])=>_p(`M100 ${y+22}Q64 ${y+16} 62 ${y-12}Q94 ${y-12} 100 ${y+22}Z`,AM)+_p(`M100 ${y+22}Q136 ${y+16} 138 ${y-12}Q106 ${y-12} 100 ${y+22}Z`,AM)).join('')+_p('M100 74Q82 48 100 22Q118 48 100 74Z',AM),
+arvore:_p('M88 118H112V176H88Z',CA)+_p('M100 24L142 80H124L154 132H46L76 80H58Z',VD),
+templo:_p('M30 74L100 28L170 74Z','#fffaf0')+[46,86,126].map(x=>_p(`M${x} 82H${x+28}V148H${x}Z`,'#fffaf0')).join('')+_p('M30 148H170V168H30Z','#fffaf0'),
+planeta:_c(100,100,44,AM)+_l('M62 82Q100 94 140 80M58 112Q100 126 142 110',5)+'<ellipse cx="100" cy="100" rx="82" ry="20" transform="rotate(-20 100 100)" fill="none" stroke="#1d1830" stroke-width="15" stroke-dasharray="190 90" stroke-dashoffset="-6"/><ellipse cx="100" cy="100" rx="82" ry="20" transform="rotate(-20 100 100)" fill="none" stroke="#fff" stroke-width="6" stroke-dasharray="190 90" stroke-dashoffset="-6"/>',
+oculos:_p('M30 82H90V104Q88 130 60 130Q32 130 30 104Z','#1d1830')+_p('M110 82H170V104Q168 130 140 130Q112 130 110 104Z','#1d1830')+_l('M90 88H110',12)+'<path d="M42 92L62 92M122 92L142 92" stroke="#fff" stroke-width="6" stroke-linecap="round"/>',
+montanha:_p('M0 176L70 54L110 120L136 82L200 176V200H0Z','#8aa0c8')+_p('M70 54L92 90L78 98L66 86L50 90Z')+_p('M136 82L152 108L138 114L122 104Z'),
+sino:_p('M100 34Q144 40 144 92L156 146H44L56 92Q56 40 100 34Z',AM)+_c(100,156,13,VM)+_l('M100 34V22M56 124H144'),
+flor:_l('M100 120V184')+_p('M100 164Q132 138 146 158Q130 180 100 172Z',VD)+_r(6,_p('M100 96Q80 66 100 46Q120 66 100 96Z','#ff9fc0')).replace(/100 100\)/g,'100 100) translate(0 -8)')+_c(100,92,15,AM),
+dado:`<g transform="rotate(-12 100 100)">${_p('M52 64Q52 52 64 52H136Q148 52 148 64V136Q148 148 136 148H64Q52 148 52 136Z')}${[[76,76],[124,76],[100,100],[76,124],[124,124]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="9" fill="${VM}"/>`).join('')}</g>`,
+jornal:_p('M48 42H140V160H48Z','#fffaf0')+_p('M140 66H158V148Q158 160 148 160H140Z',CZ)+_p('M62 82H98V114H62Z',AZ)+_l('M62 62H126',10)+_l('M110 84H126M110 98H126M110 112H126M62 130H126M62 144H112',5),
+chama:_p('M104 24Q152 70 146 122Q138 170 98 170Q56 168 54 122Q56 98 74 82Q78 102 90 104Q84 62 104 24Z',VM)+_p('M102 94Q126 122 118 144Q112 160 98 160Q80 156 82 136Q86 118 102 94Z',AM),
+gema:_p('M58 50H142L172 88L100 166L28 88Z','#9fe3ff')+_l('M28 88H172M58 50L76 88L100 166L124 88L142 50M76 88L100 50L124 88',5),
+orbita:_r(3,'<ellipse cx="100" cy="100" rx="76" ry="26" fill="none" stroke="#1d1830" stroke-width="13"/>').replace(/120 100/g,'60 100').replace(/240 100/g,'120 100')+_r(3,'<ellipse cx="100" cy="100" rx="76" ry="26" fill="none" stroke="#fff" stroke-width="5"/>').replace(/120 100/g,'60 100').replace(/240 100/g,'120 100')+_c(100,100,17,VM),
+coroa:_p('M40 142L30 70L68 98L100 46L132 98L170 70L160 142Z',AM)+_p('M42 142H158V160H42Z',VM)+_c(30,66,8)+_c(100,42,8)+_c(170,66,8),
+estrela:_p('M100 26L122 76L176 82L136 118L148 172L100 144L52 172L64 118L24 82L78 76Z',AM)+'<path d="M100 26L122 76L176 82L136 118L148 172L100 144Z" fill="#0002"/>',
+palmeira:_p('M94 82Q112 130 100 180H122Q130 126 108 80Z',CA)+[[-1,60],[1,60],[-1,96],[1,96]].map(([s,y])=>_p(`M100 80Q${100+s*44} ${y-24} ${100+s*70} ${y+14}Q${100+s*36} ${y+2} 100 80Z`,VD)).join('')+_p('M0 178Q100 152 200 178V200H0Z',AM),
+torre:_p('M54 40H76V56H90V40H110V56H124V40H146V78L134 90V168H66V90L54 78Z',CZ)+_p('M86 168V132Q86 116 100 116Q114 116 114 132V168Z',CA)+_l('M100 84V100',9),
+ferradura:_p('M58 40Q30 90 48 138L70 168L90 154Q62 116 82 62Q100 48 118 62Q138 116 110 154L130 168L152 138Q170 90 142 40Q100 10 58 40Z',CZ)+[[60,70],[56,104],[140,70],[144,104]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5" fill="#1d1830"/>`).join(''),
+lira:_l('M60 40Q30 110 78 146H122Q170 110 140 40',18)+`<path d="M60 40Q30 110 78 146H122Q170 110 140 40" fill="none" stroke="${AM}" stroke-width="8" stroke-linecap="round"/>`+_l('M52 66H148',9)+_l('M82 66V144M100 66V144M118 66V144',4)+_p('M76 144H124L116 168H84Z',AM),
+nuvem:_p('M58 134Q28 132 32 104Q38 82 62 86Q70 52 104 54Q136 56 140 86Q172 84 172 112Q168 134 142 134Z')+_l('M70 152L64 168M100 152L94 168M130 152L124 168',7),
+tridente:_l('M100 60V180',15)+'<path d="M100 60V180" stroke="#d9d6e3" stroke-width="5"/>'+_p('M100 20L114 48H106V90H132V58H122L138 32L152 58H144V104H56V58H48L62 32L78 58H68V90H94V48H86Z',AM),
+pena:_p('M150 26Q170 90 116 134Q88 154 66 148Q56 92 98 54Q124 32 150 26Z')+_l('M150 26Q96 84 48 178')+_l('M96 104L74 100M114 84L94 78M88 124L112 126M108 102L134 104',4),
+tambor:_p('M44 74V134Q44 160 100 160Q156 160 156 134V74Z',VM)+_l('M44 82L72 154L100 96L128 154L156 82',5)+`<ellipse cx="100" cy="74" rx="56" ry="22" fill="#fffaf0" ${K}/>`+_l('M70 26L96 66M136 22L110 66',9),
+machado:_l('M100 40V178',18)+`<path d="M100 40V178" stroke="${CA}" stroke-width="9" stroke-linecap="round"/>`+_p('M92 48Q60 60 40 38Q30 84 50 112Q66 92 92 96Z',CZ)+_p('M108 48Q140 60 160 38Q170 84 150 112Q134 92 108 96Z',CZ),
+barco:_p('M104 30L158 116H104Z')+_p('M92 48V116H46Z',AM)+_p('M34 126H168L146 156H58Z',CA)+_p('M0 160Q26 146 50 160T100 160T150 160T200 160V200H0Z',AZ),
+lampada:_p('M100 28Q148 32 148 80Q146 104 124 122V138H76V122Q54 104 52 80Q52 32 100 28Z',AM)+_p('M78 138H122V164L110 174H90L78 164Z',CZ)+_l('M86 130L82 92L100 104L118 92L114 130',5),
+foguetao:_p('M72 112L46 146L72 142ZM128 112L154 146L128 142Z',VM)+_p('M84 146L100 184L116 146Z',AM)+_p('M100 18Q142 64 130 146H70Q58 64 100 18Z')+_c(100,84,16,AZ),
+ancora:_l('M100 60V166M66 82H134M36 118Q44 166 100 168Q156 166 164 118',19)+'<path d="M100 60V166M66 82H134M36 118Q44 166 100 168Q156 166 164 118" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/>'+_c(100,44,17),
+folha:_p('M48 156Q24 70 92 44Q132 30 166 34Q170 108 130 142Q94 168 48 156Z','#8fd07a')+_l('M34 176Q82 104 142 58M84 116L78 80M108 92L104 60M78 124L118 130M102 98L142 100',5),
+olho:_p('M20 100Q100 28 180 100Q100 172 20 100Z')+_c(100,100,31,AZ)+'<circle cx="100" cy="100" r="14" fill="#1d1830"/><circle cx="107" cy="92" r="5" fill="#fff"/>',
+cartola:_p('M62 44H138L132 132H68Z','#3d405b')+_p('M66 110H134L132 132H68Z',VM)+_p('M34 132H166Q166 152 100 152Q34 152 34 132Z','#3d405b')+_p('M150 40L156 54L170 60L156 66L150 80L144 66L130 60L144 54Z',AM),
+bandeira:_l('M58 24V182',12)+_p('M64 34Q96 18 122 40T170 42V108Q142 124 118 106T64 104Z',VM)+_p('M64 58Q96 42 122 64T170 66V84Q142 100 118 82T64 80Z'),
+corrente:_l('M44 70A30 30 0 0 1 90 58L112 82A30 30 0 0 1 90 128A30 30 0 0 1 66 118L44 92A24 24 0 0 1 44 70ZM92 112A30 30 0 0 1 134 84L156 108A30 30 0 0 1 134 156A30 30 0 0 1 112 146L92 122',21)+`<path d="M44 70A30 30 0 0 1 90 58L112 82A30 30 0 0 1 90 128A30 30 0 0 1 66 118L44 92A24 24 0 0 1 44 70ZM92 112A30 30 0 0 1 134 84L156 108A30 30 0 0 1 134 156A30 30 0 0 1 112 146L92 122" fill="none" stroke="${AM}" stroke-width="9"/>`,
+floco:_r(6,_l('M100 100V30M100 58L82 42M100 58L118 42',16))+_r(6,'<path d="M100 100V30M100 58L82 42M100 58L118 42" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none"/>'),
+catavento:_l('M100 100V186',11)+['#fff',VM,'#fff',VM].map((f,i)=>`<g transform="rotate(${i*90} 100 94)">${_p('M100 94V28Q146 34 142 66Z',f)}</g>`).join('')+_c(100,94,10,AM),
+relogio:_c(100,104,58,'#fffaf0')+_p('M88 22H112V44H88Z',AM)+_l('M100 104V66M100 104L126 118',9)+_l('M100 54V58M150 104H146M100 154V150M50 104H54'),
+engrenagem:_r(8,_p('M88 48L92 24H108L112 48Z',CZ))+_c(100,100,54,CZ)+_c(100,100,22,VM),
+ampulheta:_p('M58 48H142Q140 84 108 100Q140 116 142 152H58Q60 116 92 100Q60 84 58 48Z','#dff3ff')+_p('M76 72H124Q116 88 100 94Q84 88 76 72ZM70 152Q76 126 100 122Q124 126 130 152Z',AM)+_p('M46 32H154V50H46ZM46 150H154V168H46Z',CA),
+globo:_c(100,98,62,'#7fd0ff')+_p('M60 62Q86 44 100 60Q96 82 76 84Q70 104 52 100Q48 78 60 62ZM112 96Q146 84 154 104Q146 140 122 146Q106 124 112 96Z',VD),
+vulcao:_p('M18 176L74 82H126L182 176Z','#6a5a78')+_p('M74 82H126L134 110L116 102L104 126L90 102L68 110Z',VM)+_p('M84 74Q66 46 88 34Q92 16 112 26Q138 28 126 50Q134 70 112 74Z',CZ),
+casa:_p('M52 94H148V166H52Z','#fffaf0')+_p('M32 98L100 36L168 98Z',VM)+_p('M86 166V122H114V166Z',CA)+_p('M60 108H78V126H60ZM122 108H140V126H122Z','#7fd0ff'),
+nota:_p('M80 44L150 28V128Q150 150 126 150Q106 148 108 130Q114 114 134 118V64L96 72V146Q96 168 72 168Q52 166 54 148Q60 132 80 136Z',AM),
+bussola:_c(100,100,64,'#fffaf0')+_p('M100 48L116 100H84Z',VM)+_p('M100 152L116 100H84Z',CZ)+_l('M44 100H50M156 100H150'),
+ponte:_l('M20 128Q50 122 62 62Q100 132 138 62Q150 122 180 128',5)+_l('M80 90V128M100 102V128M120 90V128',4)+_p('M54 48H70V166H54ZM130 48H146V166H130Z',VM)+_p('M10 128H190V142H10Z',CZ)+_p('M0 166Q50 150 100 166T200 166V200H0Z',AZ),
+balanca:_l('M100 40V158M44 60H156',9)+_l('M44 60L26 108M44 60L62 108M156 60L138 108M156 60L174 108',4)+_p('M20 108H68Q64 130 44 130Q24 130 20 108ZM132 108H180Q176 130 156 130Q136 130 132 108Z',AM)+_p('M70 158H130V174H70Z',AM)+_c(100,38,10,AM)};
+const SIMBOLO={sol:'Raimon,Solaria-Zeus,Big Bang,Little Gigantes',livro:'Royal Academy,Royal Academy Redux',onda:'Big Waves',elmo:'Black Templars',lua:'Lunar Howl,Lunar Sea,Lunar Prime Academy',comando:'Otaku',papagaio:'Inazuma Kids FC,Eastwind',vela:'Occult,Nosfanatica',gota:'Umbrella,Naiadi Eleven',pegada:'Wild,Team Zoolan,Ragnah',espiral:'Brainwashing,Chaos',bambu:'Shuriken',trigo:'Farm',arvore:'Kirkwood,White Deer,Green Hill',templo:'Zeus,Almighty Faith,Mount Olympus',planeta:'Gemini Storm,Universal,Falam Medius,Epsilon',oculos:'Secret Service',montanha:'Alpine,Brocken Brigade,Stormridge',sino:'Cloister Divinity',flor:'Super Triple C,Red Matador,Rose Griffons,The Despairadoes,Orchid Academy',dado:'Fauxshore,Ace Invaders',jornal:'Mary Times',chama:'Prominence,Fire Dragon',gema:'Diamond Dust,Team D,Silica Eleven',orbita:'Genesis,Team Zero,Alia Academy,Orion Eclipse',coroa:'Dark Emperors,The Empire,The Kingdom,Los Invencibles',estrela:'Inazuma National,Neo National,Inazuma Legend National,Supernova,Star-Spangled Unicorns,Gahl',palmeira:'Desert Lions,Shamshir,Arabian Firebirds',torre:"Queen's Knights,Children of the Night,Rampart Junior High,Guardians of the Queen",ferradura:'Unicorn,Raging Bulls',lira:'Orpheus',nuvem:'Apostles from the Sky,South Cirrus',tridente:"Devil Army Z,Demon's Horn",pena:'Dark Angels,Fallen Angels',tambor:'Muay Tigers,The Sambassadors',machado:"Team Ogre,Zanark's Domain",barco:'The Cape Crusaders,Seagull FC',lampada:'Prodigy Grammar,Eternal Light',foguetao:'Milky Way Charter,Ixar Fleet,Space Rankers',ancora:'Pirates Cove',folha:'Ivy Selective,Southern Claw,Fertilia Eleven',olho:'Ancient Darkness,Gihl,Noble Insight',cartola:'Mirage,Avenging Acrobats',bandeira:'Revolutionaries,Japanese Resistance',corrente:'Dragon Link',floco:'Northern Fang,Storm Wolves',catavento:'The Sherwinds,Crosswind-Fauxshore',relogio:'Raimon Veterans,Protocol Omega,Protocol Omega 2.0,Protocol Omega 3.0',engrenagem:'Perfect Cascade,Zan,AI Academy',ampulheta:'Chrono Storm',globo:'Earth Eleven,Barcelona Orb',vulcao:'Magmavia Eleven',casa:'Everytown,West Manor',nota:'Eternal Dancers',bussola:'Polestar Academy,Pitch Perfectionists,Northbright',ponte:'Twinford',balanca:'Lawcrest'};
+const SIMBDE={};for(const[k,l]of Object.entries(SIMBOLO))for(const n of l.split(','))SIMBDE[n]=k;
+
+/* retratos: cada nome dá sempre a mesma cara */
+const PELE=['#f6d0ae','#eabf98','#dba276','#c98a5c','#9a6040','#6b412c'],CABELO=['#1f1a24','#33231f','#4a2d20','#6e3f26','#8a4b26','#c4632c','#d9a441','#6d6a78'];
+const LISO='M95 142C94 88 124 72 150 72C176 72 206 88 205 142C196 112 172 104 150 104C128 104 104 112 95 142Z';
+const _b=(l,c)=>l.map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`).join(''),_f=(d,c)=>`<path d="${d}" fill="${c}"/>`;
+const CORTE=[
+c=>['',_f('M94 150C88 92 120 68 152 68C190 68 212 96 206 150L198 148C198 126 188 114 170 112C140 118 116 114 104 128L102 150Z',c)],
+c=>['',_f('M94 152C82 84 130 58 166 68C206 72 214 110 206 152L199 146C198 128 192 116 184 108C160 124 128 122 114 104C104 120 102 136 101 152Z',c)],
+c=>['',`<path d="M97 140C98 92 122 78 150 78C178 78 202 92 203 140C196 116 182 106 150 106C118 106 104 116 97 140Z" fill="${c}" opacity=".8"/>`],
+c=>['',_b([[102,128,17],[108,104,20],[128,86,22],[152,80,23],[176,88,21],[194,106,19],[200,130,16],[132,106,14],[154,104,14],[174,108,13]],c)],
+c=>[`<circle cx="150" cy="122" r="84" fill="${c}"/>`,_f('M96 146C94 88 206 88 204 146C196 112 180 108 150 108C120 108 104 112 96 146Z',c)],
+c=>['',_f('M92 160C80 84 122 64 150 64C178 64 220 84 208 160L200 152V132L176 138L150 130L124 138L100 132V152Z',c)],
+c=>[_f('M86 150C78 62 222 62 214 150L222 246H78Z',c),_f('M94 154C90 92 128 70 150 72C172 70 210 92 206 154C198 130 170 124 146 96C130 122 104 130 94 154Z',c)],
+c=>[_f('M190 92C250 84 254 150 226 206C224 170 214 142 190 128Z',c),_f(LISO,c)+'<path d="M196 96L208 124" stroke="#ffc61a" stroke-width="9" stroke-linecap="round"/>'],
+c=>['',_f('M96 146C86 104 92 58 146 50C196 44 220 78 205 146C202 124 192 112 176 106C150 100 122 110 110 118C102 126 99 136 96 146Z',c)+'<path d="M112 98C128 74 158 68 186 82" fill="none" stroke="#fff3" stroke-width="7" stroke-linecap="round"/>'],
+c=>[[92,108,192,208].map(x=>`<path d="M${x} 118V226" stroke="${c}" stroke-width="13" stroke-linecap="round" stroke-dasharray="1 15"/>`).join(''),_f(LISO,c)+'<path d="M120 106V80M140 103V74M160 103V74M180 106V80" stroke="#fff3" stroke-width="4"/>'],
+c=>[`<circle cx="150" cy="58" r="27" fill="${c}"/>`,_f(LISO,c)],
+c=>[_f('M84 148C78 62 222 62 216 148V206Q208 218 194 208H106Q92 218 84 206Z',c),_f('M93 156C86 88 124 66 150 66C176 66 214 88 207 156L198 140Q150 116 102 140Z',c)],
+c=>[_b([[92,90,24],[208,90,24]],c),_f(LISO,c)],
+c=>['',_f('M95 148C92 104 108 78 150 76C192 78 208 104 205 148C200 126 190 116 176 114L168 124L156 112L146 124L134 112L124 124L114 116C104 124 98 134 95 148Z',c)],
+c=>[_b([[88,150,18],[84,178,19],[88,206,18],[212,150,18],[216,178,19],[212,206,18]],c),_b([[104,122,19],[118,96,22],[144,82,23],[172,86,22],[192,106,20],[200,128,15]],c)+_f(LISO,c)],
+c=>['',_f('M96 144C94 96 120 74 150 74C180 74 206 96 204 144L198 124C176 104 124 104 102 124Z',c)+`<path d="M112 92Q150 66 188 92" fill="none" stroke="#fff2" stroke-width="6"/>`],
+c=>[_f('M196 150Q232 170 214 232Q196 224 198 196Z',c)+'<path d="M203 216L219 218" stroke="#e2321f" stroke-width="8" stroke-linecap="round"/>',_f('M94 150C90 88 126 68 152 70C188 70 210 96 206 154C196 126 176 116 124 100C108 114 100 130 94 150Z',c)],
+c=>['','']];
+const _i='#1d1830',OLHO=[x=>`<ellipse cx="${x}" cy="156" rx="10" ry="11" fill="#fff"/><circle cx="${x+1}" cy="157" r="6.5" fill="${_i}"/><circle cx="${x+3}" cy="154" r="2" fill="#fff"/>`,x=>`<path d="M${x-10} 159Q${x} 146 ${x+10} 159" fill="none" stroke="${_i}" stroke-width="5" stroke-linecap="round"/>`,x=>`<path d="M${x-11} 152H${x+11}Q${x+9} 165 ${x} 165Q${x-9} 165 ${x-11} 152Z" fill="#fff"/><circle cx="${x}" cy="157" r="5.5" fill="${_i}"/><path d="M${x-12} 152H${x+12}" stroke="${_i}" stroke-width="4.5" stroke-linecap="round"/>`,x=>`<circle cx="${x}" cy="157" r="6.5" fill="${_i}"/><circle cx="${x+2}" cy="154" r="2" fill="#fff"/>`];
+const _s='fill="none" stroke="#1d1830" stroke-width="5" stroke-linecap="round"',BOCA=[`<path d="M132 196Q150 210 168 196" ${_s}/>`,'<path d="M128 192H172Q168 215 150 215Q132 215 128 192Z" fill="#7a1f2b"/><path d="M132 192H168V199H132Z" fill="#fff"/>',`<path d="M136 200H164" ${_s}/>`,`<path d="M134 202Q154 204 170 193" ${_s}/>`,'<ellipse cx="150" cy="201" rx="9" ry="8" fill="#7a1f2b"/>',`<path d="M138 197Q150 204 162 197" ${_s}/>`];
+const EXTRA=['','<g fill="#0003"><circle cx="116" cy="178" r="2.6"/><circle cx="125" cy="182" r="2.6"/><circle cx="121" cy="173" r="2.6"/><circle cx="184" cy="178" r="2.6"/><circle cx="175" cy="182" r="2.6"/><circle cx="179" cy="173" r="2.6"/></g>','<g fill="#fff3" stroke="#1d1830" stroke-width="4.5"><rect x="107" y="142" width="38" height="30" rx="8"/><rect x="155" y="142" width="38" height="30" rx="8"/></g><path d="M145 154H155" stroke="#1d1830" stroke-width="4.5"/>','<g fill="#fff3" stroke="#e2321f" stroke-width="4.5"><circle cx="126" cy="157" r="18"/><circle cx="174" cy="157" r="18"/></g><path d="M144 155H156" stroke="#e2321f" stroke-width="4.5"/>','<g fill="#ff6b5a" opacity=".3"><circle cx="116" cy="182" r="11"/><circle cx="184" cy="182" r="11"/></g>','<circle cx="97" cy="178" r="4.5" fill="#ffc61a" stroke="#1d1830" stroke-width="2"/><circle cx="203" cy="178" r="4.5" fill="#ffc61a" stroke="#1d1830" stroke-width="2"/>','<circle cx="172" cy="190" r="3" fill="#1d1830"/>'];
+const ROSTO=['M98 140C98 88 202 88 202 140V168C202 206 176 230 150 230C124 230 98 206 98 168Z','M98 140C98 88 202 88 202 140V178C202 208 180 226 150 226C120 226 98 208 98 178Z','M98 140C98 88 202 88 202 140V160C200 198 172 236 150 236C128 236 100 198 98 160Z'];
+const NARIZ=['M150 164L144 181H153','M144 180Q150 186 156 180','M151 162Q160 178 149 182'];
+/* [pele, corte, cor, olhos, boca, extra, rosto, nariz] para os nomes já decididos na amostra e outros fixos */
+const FIXO={Evans:[4,4,0,0,1,0],Wallside:[1,2,5,2,2,1],Swift:[3,9,0,0,0,0],Jim:[0,3,6,1,0,1],Bobby:[2,8,0,0,3,0],Tod:[5,2,0,0,1,0],Jude:[3,3,4,0,3,0],Steve:[0,1,5,2,2,0],Timmy:[4,3,2,0,0,2],Sam:[2,10,2,1,0,0],Erik:[5,9,0,2,0,0],Axel:[3,5,0,2,3,0],Max:[0,0,7,0,1,0],Kevin:[5,4,2,2,2,0],Glass:[2,6,4,1,1,0],King:[0,6,6,2,3,0],Samford:[4,1,0,0,0,0],Froste:[4,3,0,0,0,1],Xavier:[1,2,2,0,3,0],Stonewall:[5,15,0,2,2,0],Aphrodite:[3,0,0,0,0,0],Arion:[4,13,0,0,1,0],Riccardo:[1,2,4,2,5,2],Victor:[3,9,1,0,3,0],Bailong:[4,2,0,0,2,0],Torch:[3,0,0,2,3,0],Gazelle:[5,3,0,0,5,0],Tezcat:[1,1,3,0,0,2],Fei:[2,2,1,0,1,0],Zanark:[0,5,3,0,2,1]};
+const genes=n=>{if(FIXO[n])return[...FIXO[n],0,0];let h=hash('cara:'+n);const g=k=>{h=Math.imul(h^h>>>13,1540483477)>>>0;h=(h^h>>>15)>>>0;return h%k};
+  const p=g(6),e=g(14);return[p,g(CORTE.length*4)%(CORTE.length-(g(6)?1:0)),p>3?g(4):g(8),g(4),g(6),e<7?e:0,g(3),g(3)]};
+function retrato(x){const[p,k,h,o,b,ex,ro,na]=genes(x.nome),pe=PELE[p],[tras,frente]=CORTE[k](CABELO[h]),id='c'+uid++,[a,c]=x.pos==='GK'?[x.e.cor[1],x.e.cor[0]]:x.e.cor,OMB='M50 310Q52 262 112 250Q150 276 188 250Q248 262 250 310Z',R=ROSTO[ro],sob=o===2?['140','143','137']:['131','139','137'];
+ return `<g transform="translate(0 6)"><g transform="translate(6 6)" opacity=".18"><path d="${R}"/><path d="${OMB}"/></g>${tras}<path d="M128 206H172V256Q150 280 128 256Z" fill="${pe}"/><path d="M128 226Q150 246 172 226V240Q150 258 128 240Z" fill="#0002"/><clipPath id="${id}"><path d="${OMB}"/></clipPath><g clip-path="url(#${id})"><path d="M40 240h220v80H40z" fill="${a}"/><g transform="translate(50 200)">${padrao(x.e.pad,c)}</g><path d="M190 240h70v80h-70z" fill="#0002"/></g><path d="M110 250Q150 284 190 250" fill="none" stroke="${c}" stroke-width="10"/><circle cx="97" cy="162" r="12" fill="${pe}"/><circle cx="203" cy="162" r="12" fill="${pe}"/><path d="${R}" fill="${pe}"/><path d="M168 98C190 106 202 120 202 140V166C202 206 176 226 152 228C176 214 186 180 168 98Z" fill="#0001"/>${OLHO[o](126)}${OLHO[o](174)}<path d="M113 139Q126 ${sob[0]} 138 ${o===2?sob[1]:137}M187 139Q174 ${sob[0]} 162 ${o===2?sob[1]:137}" fill="none" stroke="${h>5?'#5c4a3a':CABELO[h]}" stroke-width="6" stroke-linecap="round"/><path d="${NARIZ[na]}" fill="none" stroke="#0004" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>${BOCA[b]}${EXTRA[ex]}${frente}</g>`}
+function emblema(e){const id='c'+uid++,f=FORMAS[e.forma];return `<clipPath id="${id}"><path d="${f}"/></clipPath><path d="${f}" fill="#0003" transform="translate(6 7)"/><g clip-path="url(#${id})"><path d="M0 0h200v200H0z" fill="${e.cor[0]}"/><path d="M100 0h100v200H100z" fill="${e.cor[1]}" opacity=".35"/><g transform="translate(${e.forma===2?'14 14':'5 5'}) scale(${e.forma===2?.86:.95})">${SIMB[SIMBDE[e.nome]||'estrela']}</g></g><path d="${f}" fill="none" stroke="#1d1830" stroke-width="13" stroke-linejoin="round"/><path d="${f}" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>`}
+const raios=(c)=>Array.from({length:12},(_,i)=>`<path d="M150 170L${150+400*Math.cos(i*Math.PI/6)} ${170+400*Math.sin(i*Math.PI/6)}L${150+400*Math.cos(i*Math.PI/6+.26)} ${170+400*Math.sin(i*Math.PI/6+.26)}Z" fill="${c}"/>`).join('');
+const FUNDO=['#edc9a2','#dfe4ea','#ffd24a','#5a2468'];
+function cromo(x){const fs=x.nome.length>13?31:x.nome.length>10?37:x.nome.length>8?43:48,arte=IMG.has(x.id)?(x.t==='j'?`<image href="${IMG.get(x.id)}" width="300" height="316" preserveAspectRatio="xMidYMin slice"/>`:`<image href="${IMG.get(x.id)}" x="30" y="30" width="240" height="260"/>`):x.t==='j'?`<g transform="translate(0 6)">${retrato(x)}</g>`:`<g transform="translate(25 32) scale(1.25)">${x.t==='e'?emblema(x.e):camisa(x.e)}</g>`;
+  return `<span class="cromo r${x.r}"><svg viewBox="0 0 300 400" role="img" aria-label="${esc(x.nome+', '+x.e.nome)}"><path d="M0 0h300v320H0z" fill="${FUNDO[x.r]}"/>${x.r>1?raios(x.r===3?'#8d4fa0':'#ffe58a'):''}${arte}<path d="M0 316h300v84H0z" fill="#fffdf2"/><text x="${x.t==='j'?16:150}" y="374" ${x.t==='j'?'':'text-anchor="middle"'} font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="${fs}" fill="#3b1526">${esc(x.nome)}</text>${x.t==='j'?`<text x="284" y="374" text-anchor="end" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="46" fill="#3b1526">${x.val}</text>`:''}</svg></span>`}
+const legenda=x=>`<span class="leg">${esc(x.e.nome)}</span>`;
+const verso=`<span class="cromo"><svg viewBox="0 0 300 400" aria-hidden="true"><path d="M0 0h300v400H0z" fill="#1f4fa3"/><g transform="translate(150 200) scale(1.38) translate(-105 -146)"><path d="M108 -8H182L124 116H178L36 300L82 150H28Z" transform="translate(9 7)" fill="#163a7a"/><path d="M108 -8H182L124 116H178L36 300L82 150H28Z" fill="#ffc93c"/><path d="M108 -8H126L52 150H28Z" fill="#ffe48a"/></g><path d="M7 7h286v386H7z" fill="none" stroke="#fff8e6" stroke-width="14"/></svg></span>`;
+const pack=()=>`<svg viewBox="0 0 200 290" aria-hidden="true"><clipPath id="pk1"><path d="M4 44H196V282l-8-7-8 7-8-7-8 7-8-7-8 7-8-7-8 7-8-7-8 7-8-7-8 7-8-7-8 7-8-7-8 7-8-7-8 7-8-7-8 7-8-7-8 7-8-7-8 7Z"/></clipPath><clipPath id="pk2"><path d="M4 8l8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6V46H4Z"/></clipPath><g class="corpo"><path d="M4 44H196V282l-8-7-8 7-8-7-8 7-8-7-8 7-8-7-8 7-8-7-8 7-8-7-8 7-8-7-8 7-8-7-8 7-8-7-8 7-8-7-8 7-8-7-8 7-8-7-8 7Z" fill="#1f4fa3"/><g clip-path="url(#pk1)"><path d="M108 -8H182L124 116H178L36 300L82 150H28Z" transform="translate(9 7)" fill="#163a7a"/><path d="M108 -8H182L124 116H178L36 300L82 150H28Z" fill="#ffc93c"/><path d="M108 -8H126L52 150H28Z" fill="#ffe48a"/><path d="M168 44h28v240h-28z" fill="#0002"/><path d="M4 44h7v240H4z" fill="#fff3"/></g></g><g class="topo"><path d="M4 8l8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6V46H4Z" fill="#1a4590"/><g clip-path="url(#pk2)"><path d="M108 -8H182L124 116H178L36 300L82 150H28Z" transform="translate(9 7)" fill="#163a7a"/><path d="M108 -8H182L124 116H178L36 300L82 150H28Z" fill="#ffc93c"/><path d="M108 -8H126L52 150H28Z" fill="#ffe48a"/><path d="M168 0h28v46h-28z" fill="#0002"/><path d="M4 0h7v46H4z" fill="#fff3"/></g><path d="M4 41H196" stroke="#fff" stroke-width="2" stroke-dasharray="6 5"/></g></svg>`;
+
+
+monta(ESCOLHAS);
+
+/* ---------- estado ----------
+   q = cópias de cada cromo (base 36), c = colado (0/1), por id; env = enviados; rec = códigos já recebidos */
+const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const dias=(a,b)=>Math.round((Date.parse(b+'T00:00Z')-Date.parse(a+'T00:00Z'))/864e5);
+const novo=()=>({v:2,saq:POR_DIA,dia:hoje(),abertas:0,q:'0'.repeat(TODOS.length),c:'0'.repeat(TODOS.length),env:[],rec:[]});
+const valido=s=>!!s&&s.v===2&&Number.isInteger(s.saq)&&s.saq>=0&&s.saq<=MAX_GUARDADAS&&/^\d{4}-\d\d-\d\d$/.test(s.dia)&&/^[0-9a-z]*$/.test(s.q)&&/^[01]*$/.test(s.c)&&s.q.length===TODOS.length&&s.c.length===TODOS.length&&Array.isArray(s.env)&&Array.isArray(s.rec);
+const copia=x=>JSON.parse(JSON.stringify(x));
+let S=null,doc=null,pronto=false,fila=Promise.resolve(),porGravar=0;
+const ler=k=>{try{return localStorage.getItem(k)}catch{return null}},por=(k,v)=>{try{localStorage.setItem(k,v);return true}catch{return false}};
+const lerJ=k=>{try{return JSON.parse(ler(k))}catch{return null}};
+let eq=0,abertos=null,viradas=0,mudo=ler('onze-mudo')==='1',desk=null;
+const Q=i=>parseInt(S.q[i],36),colado=i=>S.c[i]==='1',extra=i=>S?Math.max(0,Q(i)-1):0;
+const mete=(s,i,v)=>s.slice(0,i)+v+s.slice(i+1);
+const poeQ=(i,n)=>S.q=mete(S.q,i,Math.min(35,n).toString(36));
+const aviso=t=>{$('avisoT').textContent=t||'';$('aviso').hidden=!t};
+const LOCAL='Your progress stays in this browser only. Keep the backup code from Progress.';
+function gravaLocal(){if(!por('onze2-estado',JSON.stringify(S)))aviso('This browser won’t let the game save. Copy the backup code in Progress before you leave.')}
+function grava(){if(!doc)return gravaLocal();const x=copia(S);porGravar++;
+  fila=fila.then(()=>doc&&doc.set(x)).then(()=>{porGravar--;if(!porGravar&&doc)aviso('')},er=>{porGravar--;
+    if(/permission|denied|forbidden|unauth/i.test((er?.code||'')+' '+(er?.message||''))){doc=null;gravaLocal();aviso(LOCAL);return}
+    aviso('Your last change didn’t save. Check your connection; the game will try again.');setTimeout(()=>{if(!porGravar)grava()},8000)})}
+function contaDias(){if(!S)return;const d=dias(S.dia,hoje());if(d>0){S.saq=Math.max(S.saq,Math.min(MAX_GUARDADAS,S.saq+d*POR_DIA));S.dia=hoje();grava();tudo()}}
+function arranca(s){S=valido(s)?copia(s):novo();pronto=true;aviso(doc||!window.claude?.use?'':LOCAL);contaDias();mostra()}
+const escuta=(d,f,falha)=>d.onSnapshot(sn=>{if(sn.metadata?.fromCache&&!sn.exists)return;f(sn.exists?sn.data():null)},falha);
+async function liga(){
+  const use=async n=>{try{return window.claude?.use?await window.claude.use(n):null}catch{return null}};
+  use('desktop').then(async d=>{desk=d;if(d?.app)try{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#1f4fa3';x.beginPath();x.roundRect(12,12,232,232,50);x.fill();x.translate(128,128);x.scale(.66,.66);x.translate(-105,-146);x.fillStyle='#ffc93c';x.fill(new Path2D('M108 -8H182L124 116H178L36 300L82 150H28Z'));d.app.dock.setIcon(c.toDataURL('image/png')).catch(()=>{})}catch{}try{const s=await d?.install?.state();$('inst').hidden=!(s==='available'||s==='installed'&&d.install.open);if(s==='installed')$('inst').textContent='Open the app'}catch{}});
+  const t=setTimeout(()=>{if(!pronto)aviso('Connecting is taking a while. Your collection will appear once you’re online.')},10000);
+  const [db,user]=await Promise.all([use('db'),use('user')]);let id=null;try{id=await user?.id()}catch{}
+  if(!db||!id){clearTimeout(t);return arranca(lerJ('onze2-estado'))}
+  doc=db.doc('data/users/'+id+'/estado');
+  const erro=()=>{clearTimeout(t);aviso('Your collection didn’t open. Reload the page to try again.')};
+  escuta(doc,s=>{if(porGravar)return;if(s&&!valido(s)){clearTimeout(t);aviso('The saved collection couldn’t be read. Nothing was changed.');return}
+    if(!pronto){clearTimeout(t);arranca(s||lerJ('onze2-estado'))}else if(s&&JSON.stringify(s)!==JSON.stringify(S)){S=copia(s);tudo()}},erro)}
+
+/* ---------- som ---------- */
+let ac;function ruido(d,f,v){if(mudo)return;try{ac??=new AudioContext();const n=ac.sampleRate*d,b=ac.createBuffer(1,n,ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*(1-i/n)**2;const s=ac.createBufferSource(),l=ac.createBiquadFilter(),g=ac.createGain();l.type='bandpass';l.frequency.value=f;g.gain.value=v;s.buffer=b;s.connect(l).connect(g).connect(ac.destination);s.start()}catch{}}
+
+
+/* ---------- cores escolhidas para cada equipa: S.eqp[equipa]=[cor 1, cor 2, padrão] ---------- */
+for(const e of EQ){e.cor0=e.cor;e.pad0=e.pad}
+const okCor=v=>Array.isArray(v)&&/^#[0-9a-f]{6}$/i.test(v[0])&&/^#[0-9a-f]{6}$/i.test(v[1])&&[0,1,2,3,4,5,6].includes(v[2]);
+function veste(){for(const e of EQ){const v=S?.eqp?.[e.k];if(okCor(v)){e.cor=[v[0],v[1]];e.pad=v[2]}else{e.cor=e.cor0;e.pad=e.pad0}}}
+let tCor=0;
+function mudaCor(v){if(!pronto)return;const k=EQ[eq].k,n={...(S.eqp||{})};if(v)n[k]=v;else delete n[k];S.eqp=n;veste();pagina();clearTimeout(tCor);tCor=setTimeout(grava,500)}
+
+/* ---------- packs ---------- */
+function sorteia(){const livres=[...CROMOS],out=[];while(out.length<LOTE){let r=Math.random()*livres.reduce((s,x)=>s+PESO[x.r],0),k=0;while(k<livres.length-1&&(r-=PESO[livres[k].r])>0)k++;out.push(...livres.splice(k,1))}return out}
+function abre(){if(!pronto||S.saq<1||abertos)return;abertos=sorteia().map(x=>({x,novo:Q(x.id)===0,v:false}));
+  for(const{x}of abertos)poeQ(x.id,Q(x.id)+1);S.saq--;S.abertas++;grava();viradas=0;ruido(.45,2600,.5);$('pack').classList.add('r');$('pack').disabled=true;$('toque').hidden=true;
+  setTimeout(packs,matchMedia('(prefers-reduced-motion:reduce)').matches?0:850)}
+function vira(k){const a=abertos[k];if(a.v)return detalhe(a.x.id);a.v=true;viradas++;ruido(.08,1800,.35);const b=$('leque').children[k];b.innerHTML=carta(a);b.querySelector('.cromo').classList.add('vira');rodape()}
+const carta=a=>a.v?`<span class="fita ${a.novo?'':'rep'}">${a.novo?'New '+NIV[a.x.r].toLowerCase():'Duplicate'}</span>${cromo(a.x)}${legenda(a.x)}`:verso;
+function rodape(){const fim=viradas===LOTE,n=abertos.filter(a=>a.novo).length;$('virar').hidden=fim;$('seguir').hidden=$('outra').hidden=!fim;$('outra').disabled=!S.saq;
+  $('pT').textContent=fim?(n===0?'All duplicates':n===1?'1 new sticker':n+' new stickers'):'Turn them over';$('pS').textContent=fim?`Packs left: ${S.saq}`:''}
+function packs(){const p=$('pack'),ok=pronto;p.classList.remove('r');p.hidden=!!abertos;$('toque').hidden=true;$('leque').hidden=$('pA').hidden=!abertos;
+  if(abertos){$('leque').innerHTML=abertos.map((a,k)=>`<button class="carta" data-k="${k}" style="animation-delay:${k*70}ms" aria-label="Sticker ${k+1}">${carta(a)}</button>`).join('');rodape();return}
+  $('toque').hidden=!!abertos||!ok||!S.saq;p.innerHTML=pack();p.disabled=!ok||!S.saq;
+  $('pT').textContent=!pronto?'Getting your packs ready':S.saq?(S.saq===1?'You have 1 pack':`You have ${S.saq} packs`):'Five more tomorrow';
+  $('pS').textContent=!pronto?'':S.saq?'':'New packs arrive at midnight. You can save up to three days’ worth.'}
+
+/* ---------- album ---------- */
+const nEq=e=>S?e.cromos.filter(x=>colado(x.id)).length:0,pend=e=>S?e.cromos.filter(x=>Q(x.id)&&!colado(x.id)).length:0;
+function lugar(x){if(S&&colado(x.id))return `<button class="lugar" data-i="${x.id}" aria-label="${x.n}, ${esc(x.nome)}, glued">${cromo(x)}</button>`;
+  const tem=S&&Q(x.id);return `<button class="lugar vz ${tem?'tem':''}" data-i="${x.id}" aria-label="${tem?'Glue ':''}${x.n}, ${esc(x.nome)}${tem?'':', missing'}">${tem?'<span class="mais" aria-hidden="true">+</span>':`<span class="num">${x.n}</span>`}<span>${esc(x.nome)}</span></button>`}
+/* onze inicial: o melhor guarda-redes e a tática com maior soma de avaliações (3-5 defesas, 2-5 médios, 1-3 avançados quando o plantel deixa) */
+function onze(e){const jg=e.cromos.filter(x=>x.t==='j'),P=p=>jg.filter(x=>x.pos===p).sort((a,b)=>b.val-a.val||a.id-b.id),[G,D,M,F]=['GK','DF','MF','FW'].map(P),falta=(n,a,b)=>Math.max(0,a-n,n-b),soma=l=>l.reduce((t,x)=>t+x.val,0);
+  let m=null;const alvo=Math.min(10,D.length+M.length+F.length);
+  for(let d=0;d<=D.length;d++)for(let k=0;k<=M.length;k++){const f=alvo-d-k;if(f<0||f>F.length)continue;const l=[...D.slice(0,d),...M.slice(0,k),...F.slice(0,f)],v=soma(l)-200*(falta(d,3,5)+falta(k,2,5)+falta(f,1,3))-(Math.abs(d-4)+Math.abs(k-4))/9;if(!m||v>m.v)m={v,l}}
+  const s=new Set([G[0],...m.l]);return jg.filter(x=>s.has(x))}
+function pagina(){const e=EQ[eq],jg=e.cromos.filter(x=>x.t==='j');
+  $('eqN').textContent=e.nome;$('eqP').textContent=`${ger(GERACOES[e.g])}. ${nEq(e)} of ${e.cromos.length} glued`;$('eqB').style.width=nEq(e)/e.cromos.length*100+'%';$('extras').innerHTML=e.cromos.filter(x=>x.t!=='j').map(lugar).join('');
+  const on=onze(e);$('banco').innerHTML=jg.filter(x=>!on.includes(x)).map(lugar).join('');$('bancoC').hidden=jg.length===on.length;
+  /* cada posição divide-se em linhas de 4 no máximo, equilibradas */
+  $('linhas').innerHTML=Object.keys(POS).map(p=>{const l=on.filter(x=>x.pos===p),k=Math.ceil(l.length/4),o=[];for(let i=0,a=0;i<k;i++){const n=Math.ceil((l.length-a)/(k-i));o.push(`<div class="linha">${l.slice(a,a+n).map(lugar).join('')}</div>`);a+=n}return o.join('')}).join('');$('gersel').value=e.g;for(const[i,v]of[['cor1',e.cor[0]],['cor2',e.cor[1]],['pad',e.pad]])if(document.activeElement!==$(i))$(i).value=v;$('corR').disabled=!S?.eqp?.[e.k];
+  $('lista').innerHTML=EQ.map((t,k)=>t.g!==e.g?'':`<button data-e="${k}" ${k===eq?'aria-current="true"':''}>${esc(t.nome)} <b>${nEq(t)}/${t.cromos.length}</b>${pend(t)?`<span class="p">+${pend(t)}</span>`:''}</button>`).join('')}
+function cola(i){if(!pronto||!Q(i)||colado(i))return;S.c=mete(S.c,i,'1');grava();ruido(.12,500,.8);tudo();$('folha').querySelector(`[data-i="${i}"]`)?.firstElementChild.classList.add('vira');
+  const e=TODOS[i].e;if(nEq(e)===e.cromos.length)abreD(`<svg viewBox="0 0 200 200" style="display:block;width:180px;margin:0 auto 14px">${emblema(e)}</svg><h3>Page complete</h3><p>Every ${esc(e.nome)} sticker is in.</p>`)}
+const abreD=h=>{$('dlgC').innerHTML=h+'<div class="acoes"><button class="b c" data-f>Close</button></div>';if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0};
+/* opções de troca: mesmo cromo repetido, mesma equipa, exatamente N raridades acima, ainda em falta */
+const opcoes=i=>TROCAS.map(([n,s])=>({n,r:TODOS[i].r+s,ok:extra(i)>=n,l:TODOS[i].e.cromos.filter(x=>x.r===TODOS[i].r+s&&!Q(x.id))})).filter(o=>o.r<=3);
+const selo=r=>`<span class="niv niv${r}">${NIV[r]}</span>`;
+function detalhe(i,trocar){const x=TODOS[i],q=pronto?Q(i):0,d=extra(i);
+  let h=(q||IMG.has(i)?cromo(x):`<div class="lugar vz"><span class="num">${x.n}</span><span>${esc(x.nome)}</span></div>`)+`<h3>${esc(x.nome)}</h3><p>${selo(x.r)}</p><p>Number ${x.n}, ${esc(x.e.nome)}, ${esc(ger(GERACOES[x.e.g]))}. ${x.t==='j'?`${POS[x.pos]}, rated ${x.val}. `:''}${q?(d?`You have ${d} spare.`:'No spares.'):'Missing.'}</p>`;
+  if(d){const o=opcoes(i);h+=o.length?o.map(o=>`<h4>${o.n} spares for ${selo(o.r)}</h4>`+(!o.ok?`<p>You need ${o.n-d} more.</p>`:o.l.length?`<div class="ops">${o.l.map(y=>`<button data-t="${i},${y.id},${o.n}">${esc(y.nome)}</button>`).join('')}</div>`:'<p>You’re not missing any of this rarity in this team.</p>')).join(''):'<p>This is the top rarity, so spares can only go to friends.</p>';
+    h+=`<h4>Friends</h4><p>Create a code and send it. The spare leaves your collection straight away.</p><div class="ops"><button data-v="${i}">Send a spare</button></div>`}
+  h+=`<h4>Picture</h4><div class="ops"><button data-im="${i}">${IMG.has(i)?'Change picture':'Use my own picture'}</button>${IMG.has(i)?`<button data-ix="${i}">Back to the drawing</button>`:''}</div>`;
+  abreD(h)}
+function troca(i,j,n){const o=opcoes(i).find(o=>o.n===n);if(!pronto||!o?.ok||!o.l.some(x=>x.id===j))return;poeQ(i,Q(i)-n);poeQ(j,1);grava();$('dlg').close();vaiPara(j)}
+
+/* ---------- amigos: um código por cópia enviada ---------- */
+const soma=s=>(hash('onze|'+s)%46656).toString(36).padStart(3,'0');
+function envia(i){if(!pronto||extra(i)<1)return;const c=i.toString(36).padStart(3,'0')+[...crypto.getRandomValues(new Uint8Array(7))].map(b=>(b%36).toString(36)).join(''),cod='OP-'+(c+soma(c)).toUpperCase();
+  poeQ(i,Q(i)-1);S.env=[[cod,i],...S.env].slice(0,40);grava();tudo();abreD(`${cromo(TODOS[i])}<h3>Code created</h3><p>Send it to one friend only. Whoever uses it gets ${esc(TODOS[i].nome)}.</p><p style="margin:12px 0;font-weight:700;font-size:20px;overflow-wrap:anywhere">${cod}</p><button class="b v" data-cp="${cod}">Copy code</button>`)}
+function recebe(){const m=$('codM'),c=$('cod').value.trim().toLowerCase().replace(/^op-/,'');if(!pronto)return;const i=parseInt(c.slice(0,3),36),x=TODOS[i];
+  if(!/^[0-9a-z]{13}$/.test(c)||soma(c.slice(0,10))!==c.slice(10)||!x||!CROMOS.includes(x)){m.textContent='That code isn’t valid.';return}
+  if(S.rec.includes(c)){m.textContent='You’ve already used this code.';return}
+  const nv=!Q(i);S.rec=[...S.rec,c];S.env=S.env.filter(e=>e[0].toLowerCase()!=='op-'+c);poeQ(i,Q(i)+1);grava();$('cod').value='';tudo();m.textContent=`You got ${x.nome}, ${x.e.nome}.`+(nv?' It’s ready to glue.':' It’s a duplicate.')}
+const copiar=async(t,ok)=>{try{await navigator.clipboard.writeText(t);ok('Copied')}catch{ok('Select the text and copy it')}};
+/* estado de um repetido: d cópias a mais, raridade r -> próxima troca */
+const estado=(r,d,ha=()=>true)=>{const p=TROCAS.filter(([,u])=>r+u<=3);if(!p.length)return'<span class="est">Top rarity: send it to a friend</span>';const q=p.filter(([,u])=>ha(r+u));if(!q.length)return'<span class="est">Nothing left to swap for in this team</span>';
+  const ja=q.filter(([n])=>d>=n).at(-1),px=q.find(([n])=>d<n);return(ja?`<span class="est sim">Swap for ${NIV[r+ja[1]]}</span>`:'')+(px?`<span class="mb"><i style="width:${d/px[0]*100}%"></i></span><span class="est">${d} of ${px[0]} for ${NIV[r+px[1]]}</span>`:'')};
+const falta=x=>r=>x.e.cromos.some(y=>y.r===r&&!Q(y.id));
+const ficha2=(x,d,ha)=>`<span class="fita">${d} spare${d===1?'':'s'}</span>${cromo(x)}${legenda(x)}${estado(x.r,d,ha)}`;
+let EX=null;
+function exemplo(){if(EX)return;EX=EQ.map(e=>[0,1,2,3].map(r=>e.cromos.find(x=>x.t==='j'&&x.r===r))).find(l=>l.every(Boolean))||[0,1,2,3].map(r=>CROMOS.find(x=>x.t==='j'&&x.r===r));
+  $('exL').innerHTML=[[EX[0],1],[EX[0],3],[EX[1],4],[EX[2],3],[EX[3],1]].map(([x,d])=>`<div>${ficha2(x,d)}</div>`).join('');
+  $('regra').innerHTML=TROCAS.map(([n,u])=>`<div class="reg"><p>${n} spares: ${u} ${u===1?'rarity':'rarities'} up</p><div class="cx"><span class="fita">${n} spares</span><div class="pilha2">${cromo(EX[0])}</div>${selo(0)}</div><span class="seta-g" aria-hidden="true">→</span><div class="cx">${cromo(EX[u])}<span style="display:block;height:10px"></span>${selo(u)}</div></div>`).join('')}
+function swaps(){exemplo();const l=pronto?CROMOS.filter(x=>extra(x.id)).sort((a,b)=>extra(b.id)-extra(a.id)||a.n-b.n):[],n=l.reduce((s,x)=>s+extra(x.id),0),t=l.filter(x=>opcoes(x.id).some(o=>o.ok&&o.l.length)).length;$('repT').textContent=n===1?'1 spare':`${n} spares`;
+  $('repS').textContent=n?`${t} ready to swap. Tap a sticker to swap it or send it to a friend.`:'You don’t have any spares yet. They appear here when a pack gives you a sticker you already own.';$('exC').hidden=n>0;
+  $('repL').innerHTML=l.slice(0,300).map(x=>`<button data-i="${x.id}" aria-label="${esc(x.nome)}, ${extra(x.id)} spare">${ficha2(x,extra(x.id),falta(x))}</button>`).join('');
+  $('envs').innerHTML=S?.env.length?`<h3>Recently sent</h3><p>Sent one by mistake? If nobody has used the code, redeem it yourself.</p><ul>${S.env.slice(0,10).map(([c,i])=>`<li><code>${esc(c)}</code> ${esc(TODOS[i]?.nome||'')}</li>`).join('')}</ul>`:''}
+const pct=(a,b)=>{const p=b?a/b*100:0;return(p>0&&p<10?Math.max(.1,Math.floor(p*10)/10):Math.floor(p))+'%'};
+function progress(){const tem=x=>S&&colado(x.id),n=CROMOS.filter(tem).length;$('totT').textContent=pct(n,CROMOS.length)+' complete';$('totS').textContent=`${n} of ${CROMOS.length} stickers glued.`+(S?` Packs opened: ${S.abertas}.`:'');
+  $('niveis').innerHTML=NIV.map((nm,r)=>{const l=CROMOS.filter(x=>x.r===r),c=l.filter(tem).length;return `<div class="niv niv${r}"><span>${nm}</span><b>${pct(c,l.length)}</b><i class="tr"><i style="width:${c/l.length*100}%"></i></i><small>${c} of ${l.length}</small></div>`}).join('');
+  $('cads').innerHTML=GERACOES.map((g,k)=>{const l=CROMOS.filter(x=>x.e.g===k),c=l.filter(tem).length;return `<button data-c="${k}"><span>${esc(ger(g))}</span><span class="barra"><i style="width:${c/l.length*100}%"></i></span><span class="pc"><b>${pct(c,l.length)}</b> <small>${c}/${l.length}</small></span></button>`}).join('');
+  $('som').textContent=mudo?'Turn sound on':'Turn sound off'}
+
+/* ---------- imagens do utilizador: guardadas no IndexedDB deste dispositivo, nunca enviadas ---------- */
+let bd=null,alvoImg=null;
+const pede=q=>new Promise((ok,no)=>{q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+const loja=m=>bd.transaction('img',m).objectStore('img');
+async function abreImgs(){try{const q=indexedDB.open('onze-imagens',1);q.onupgradeneeded=()=>q.result.createObjectStore('img');bd=await pede(q);
+  const l=loja('readonly'),[ks,vs]=await Promise.all([pede(l.getAllKeys()),pede(l.getAll())]);ks.forEach((k,i)=>IMG.set(k,URL.createObjectURL(vs[i])));if(ks.length)tudo();contaImgs()}catch{$('imgM').textContent='This browser won’t let the game store pictures.'}}
+const contaImgs=()=>$('imgN').textContent=IMG.size?`Stickers with your own picture on this device: ${IMG.size}`:'You haven’t added any pictures yet.';
+async function guardaImg(i,f){if(!bd)throw Error('sem armazenamento');const b=await createImageBitmap(f),k=Math.min(1,480/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(b.width*k));c.height=Math.max(1,Math.round(b.height*k));c.getContext('2d').drawImage(b,0,0,c.width,c.height);b.close();
+  const o=await new Promise((ok,no)=>c.toBlob(x=>x?ok(x):no(Error('imagem')),'image/webp',.86));await pede(loja('readwrite').put(o,i));if(IMG.has(i))URL.revokeObjectURL(IMG.get(i));IMG.set(i,URL.createObjectURL(o));contaImgs()}
+async function tiraImg(i){try{await pede(loja('readwrite').delete(i))}catch{return}URL.revokeObjectURL(IMG.get(i));IMG.delete(i);contaImgs();tudo();detalhe(i)}
+/* nome do ficheiro: "123", "Equipa - Cromo" ou "Geração - Equipa - Cromo" (sem distinguir acentos nem maiúsculas) */
+const limpa=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'');
+let INDICE=null;
+function acha(nome){if(!INDICE){INDICE=new Map();const p=(k,x)=>INDICE.set(k,[...(INDICE.get(k)||[]),x]);for(const x of CROMOS){const a=limpa(x.e.nome)+'|'+limpa(x.nome);p(a,x);for(const n of new Set([GERACOES[x.e.g].nome,ger(GERACOES[x.e.g])]))p(limpa(n)+'|'+a,x);if(x.t!=='j'){const v=limpa(x.e.nome)+'|'+(x.t==='e'?'emblema':'equipamento');p(v,x);for(const n of new Set([GERACOES[x.e.g].nome,ger(GERACOES[x.e.g])]))p(limpa(n)+'|'+v,x)}}}
+  const n=nome.replace(/\.[a-z0-9]+$/i,'').trim();if(/^\d+$/.test(n))return CROMOS[+n-1]?[CROMOS[+n-1]]:[];return INDICE.get(n.split(/\s+[-–]\s+|_+/).map(limpa).join('|'))||[]}
+async function importa(fs){const m=$('imgM');let ok=0,feitos=0;const mal=[];$('escolheImg').disabled=true;try{navigator.storage?.persist?.()}catch{}
+  for(const f of fs){const l=acha(f.name);if(!l.length)mal.push(f.name);else try{for(const x of l){await guardaImg(x.id,f);ok++}}catch{mal.push(f.name)}m.textContent=`${++feitos} of ${fs.length} files read`}
+  $('escolheImg').disabled=false;tudo();m.textContent=`Pictures added: ${ok}.`+(mal.length?` Not recognised (${mal.length}): ${mal.slice(0,5).join(', ')}${mal.length>5?'…':''}`:'')}
+
+/* ---------- navegação ---------- */
+const VIS=['packs','album','swaps','progress'];
+const vista=()=>{const v=location.hash.slice(1);return VIS.includes(v)?v:'packs'};
+function tudo(){veste();const v=vista(),n=S?CROMOS.filter(x=>colado(x.id)).length:0,p=S?EQ.reduce((s,e)=>s+pend(e),0):0;
+  {$('progT').textContent=`${n} of ${CROMOS.length} glued`;$('progB').style.width=n/CROMOS.length*100+'%'}$('falta').hidden=!p;$('falta').textContent=`${p} to glue`;
+  if(v==='packs'){if(!$('pack').classList.contains('r'))packs()}else if(v==='album')pagina();else if(v==='swaps')swaps();else progress()}
+let antes='';
+function mostra(){const v=vista();if(antes&&antes!==v)scrollTo(0,0);antes=v;for(const i of VIS)$(i).hidden=i!==v;for(const a of document.querySelectorAll('nav a'))a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');if(v!=='packs'&&abertos&&viradas===LOTE)abertos=null;tudo()}
+function vaiPara(i){eq=EQ.indexOf(TODOS[i].e);location.hash='album';mostra();$('folha').querySelector(`[data-i="${i}"]`)?.scrollIntoView({block:'center'})}
+const passa=d=>{eq=(eq+d+EQ.length)%EQ.length;pagina()};
+
+$('gersel').innerHTML=GERACOES.map((g,k)=>`<option value="${k}">${esc(ger(g))}</option>`).join('');
+$('gersel').onchange=e=>{eq=EQ.findIndex(t=>t.g===+e.target.value);pagina()};
+$('pack').onclick=$('toque').onclick=abre;$('leque').onclick=e=>{const b=e.target.closest('[data-k]');if(b)vira(+b.dataset.k)};
+$('virar').onclick=()=>abertos.forEach((a,k)=>a.v||vira(k));$('outra').onclick=()=>{abertos=null;packs();setTimeout(abre,60)};
+const proximo=()=>{for(let d=0;d<EQ.length;d++){const e=EQ[(eq+d)%EQ.length],x=e.cromos.find(x=>Q(x.id)&&!colado(x.id));if(x)return x.id}return null};
+$('seguir').onclick=()=>{const a=abertos.find(a=>!colado(a.x.id));abertos=null;const i=a?a.x.id:proximo();if(i!=null)vaiPara(i);else{location.hash='album';mostra()}};
+$('falta').onclick=()=>{const i=proximo();if(i!=null)vaiPara(i)};
+$('ant').onclick=()=>passa(-1);$('prox').onclick=()=>passa(1);
+addEventListener('keydown',e=>{if(vista()!=='album'||$('dlg').open||e.target.closest('select,textarea,input'))return;if(e.key==='ArrowLeft')passa(-1);if(e.key==='ArrowRight')passa(1)});
+$('lista').onclick=e=>{const b=e.target.closest('[data-e]');if(b){eq=+b.dataset.e;pagina();$('folha').scrollIntoView()}};
+$('folha').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;if(pronto&&Q(i)&&!colado(i))cola(i);else detalhe(i)};
+for(const i of['cor1','cor2','pad'])$(i).oninput=()=>mudaCor([$('cor1').value,$('cor2').value,+$('pad').value]);$('corR').onclick=()=>{document.activeElement?.blur();mudaCor(null)};
+$('repL').onclick=e=>{const b=e.target.closest('[data-i]');if(b)detalhe(+b.dataset.i)};
+$('dlg').onclick=e=>{const b=e.target.closest('button');if(e.target===$('dlg')||b?.hasAttribute('data-f'))return $('dlg').close();if(!b)return;if(b.dataset.t)troca(...b.dataset.t.split(',').map(Number));else if(b.dataset.v)envia(+b.dataset.v);else if(b.dataset.im){alvoImg=+b.dataset.im;$('umaImg').click()}else if(b.dataset.ix)tiraImg(+b.dataset.ix);else if(b.dataset.cp)copiar(b.dataset.cp,t=>b.textContent=t)};
+$('recebe').onclick=recebe;$('cod').onkeydown=e=>{if(e.key==='Enter')recebe()};
+$('cads').onclick=e=>{const b=e.target.closest('[data-c]');if(b){eq=EQ.findIndex(t=>t.g===+b.dataset.c);location.hash='album'}};
+$('inst').onclick=async()=>{try{const i=desk.install,s=await i.state();await(s==='installed'&&i.open?i.open():i.request())}catch{aviso('It didn’t install. Try the install option in the page’s menu in the Claude desktop app.')}};
+$('gera').onclick=()=>{if(!pronto)return;$('copia').value=btoa(JSON.stringify(S));copiar($('copia').value,t=>$('copiaM').textContent=t+'.')};
+let confirma=false;$('repoe').onclick=()=>{let s;try{s=JSON.parse(atob($('copia').value.trim()))}catch{}if(!pronto||!valido(s)){$('copiaM').textContent='That code isn’t valid.';return}
+  if(!confirma){confirma=true;$('repoe').textContent='Confirm: replace collection';$('copiaM').textContent='Your current collection will be replaced by the one in the code.';return}
+  confirma=false;$('repoe').textContent='Restore collection';S=s;grava();contaDias();tudo();$('copiaM').textContent='Collection restored.'};
+$('copia').oninput=()=>{confirma=false;$('repoe').textContent='Restore collection'};
+$('som').onclick=()=>{mudo=!mudo;por('onze-mudo',mudo?'1':'0');progress()};
+addEventListener('hashchange',mostra);document.addEventListener('visibilitychange',()=>{if(!document.hidden)contaDias()});setInterval(contaDias,60000);
+$('escolheImg').onclick=()=>$('variasImg').click();$('variasImg').onchange=e=>{const f=[...e.target.files];e.target.value='';importa(f)};
+$('umaImg').onchange=async e=>{const f=e.target.files[0],i=alvoImg;e.target.value='';if(!f||i==null)return;try{await guardaImg(i,f);tudo();detalhe(i)}catch{abreD('<h3>That picture didn’t work</h3><p>Try a PNG, JPEG or WebP file.</p>')}};
+$('listaImg').onclick=()=>{$('nomesImg').hidden=false;$('nomesImg').value=CROMOS.map(x=>`${x.n} ; ${ger(GERACOES[x.e.g])} - ${x.e.nome} - ${x.nome}`).join('\n');copiar($('nomesImg').value,t=>$('imgM').textContent=t+'.')};
+try{history.scrollRestoration='manual'}catch{}
+/* o navegador salta para a secção do endereço: volta ao topo depois de carregar */
+addEventListener('load',()=>requestAnimationFrame(()=>scrollTo(0,0)));
+mostra();liga();abreImgs();
+}
