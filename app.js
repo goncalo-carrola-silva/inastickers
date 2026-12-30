@@ -673,7 +673,7 @@ function tudo(){veste();chapa();const v=vista(),n=S?CROMOS.filter(x=>colado(x.id
   {$('progT').textContent=`${n} of ${CROMOS.length} glued`;$('progB').style.width=n/CROMOS.length*100+'%'}$('falta').hidden=!p;$('falta').textContent=`${p} to glue`;
   if(v==='home')casa();else if(v==='packs'){if(!$('pack').classList.contains('r'))packs()}else if(v==='album')pagina();else if(v==='swaps')swaps();else if(v==='team')times();else if(v==='match')jogo();else if(v==='profile'){if(!edita||!$('pForm'))perfil()}else progress()}
 let antes='';
-function mostra(){const v=vista();if(v!=='profile')edita=null;if(antes&&antes!==v)scrollTo(0,0);antes=v;document.body.classList.toggle('casa',v==='home');for(const i of VIS)$(i).hidden=i!==v;for(const a of document.querySelectorAll('nav a'))a.hash==='#'+v?(a.setAttribute('aria-current','page'),a.parentNode.scrollLeft=a.offsetLeft-a.parentNode.offsetLeft-90):a.removeAttribute('aria-current');if(v!=='packs'&&abertos&&viradas===LOTE)abertos=null;tema();tudo()}
+function mostra(){const v=vista();if(v!=='profile')edita=null;if(antes&&antes!==v)scrollTo(0,0);antes=v;document.body.classList.toggle('casa',v==='home');for(const i of VIS)$(i).hidden=i!==v;for(const a of document.querySelectorAll('nav a'))a.hash==='#'+v?(a.setAttribute('aria-current','page'),a.parentNode.scrollLeft=a.offsetLeft-a.parentNode.offsetLeft-90):a.removeAttribute('aria-current');if(v!=='packs'&&abertos&&viradas===LOTE)abertos=null;(v==='album'?document.querySelector('#album .setas'):$('barra')).append($('falta'));tema();tudo()}
 function vaiPara(i){eq=EQ.indexOf(TODOS[i].e);location.hash='album';mostra();$('folha').querySelector(`[data-i="${i}"]`)?.scrollIntoView({block:'center'})}
 const passa=d=>{eq=(eq+d+EQ.length)%EQ.length;pagina()};
 
