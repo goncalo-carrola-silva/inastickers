@@ -412,7 +412,7 @@ const vaga=(i,z,k,p)=>i===null?`<button class="lugar vz" data-z="${z}" data-p="$
   :`<button class="lugar" data-z="${z}" data-p="${k}" aria-label="${esc(TODOS[i].nome)}, ${z==='t'?POS[p].toLowerCase():'substitute'}. Change">${cromo(TODOS[i])}</button>`;
 function times(){const l=osTimes(),tem=S?CROMOS.some(x=>x.t==='j'&&colado(x.id)):false;if(pronto)ti=Math.max(0,Math.min(ti,l.length-1));const m=l[ti];
   $('tLista').innerHTML=l.map((x,k)=>`<button data-m="${k}" ${k===ti?'aria-current="true"':''}>${esc(x.n||`Team ${k+1}`)} <b>${[...x.t,...x.b].filter(i=>i!==null).length}/${11+NBANCO}</b></button>`).join('');
-  $('tNova').hidden=!pronto||l.length>=MAX_TIMES;$('tNova').textContent=l.length?'New team':'Create your first team';$('tConta').textContent=pronto?`${l.length} of ${MAX_TIMES} teams. Changes save by themselves.`:'';
+  $('tNova').hidden=!pronto||l.length>=MAX_TIMES;$('tNova').textContent=l.length?'New team':'Create your first team';$('tConta').textContent=pronto?`${l.length} of ${MAX_TIMES} teams. Changes save by themselves. Hold and drag a player to swap places.`:'';
   $('tVazio').hidden=!pronto||tem;$('tFolha').hidden=$('tApaga').hidden=!m;desafios(m);if(!m)return;
   if(document.activeElement!==$('tNome'))$('tNome').value=m.n;$('tNome').placeholder=`Team ${ti+1}`;$('tTat').value=m.f;
   const t=TATS.get(m.f),n=m.t.filter(i=>i!==null).length;let k=0;$('tEstado').textContent=`${t.des}. ${n} of 11 starters`;
@@ -620,13 +620,36 @@ function jogo(){if(vista()!=='match')return;const o=$('jogoC');if(!pronto){o.inn
   o.innerHTML=`<div class="painel placar"><div class="pl"><span>${esc(J.nome)}</span><b>${J.g[0]} : ${J.g[1]}</b><span>${esc(J.e.nome)}</span></div><p class="est2" role="status">${est}</p><div class="barra"><i style="width:${J.min/90*100}%"></i></div>
     <div class="acoes">${J.fim?'<button class="b v" id="jOutra">Back to the team of the day</button>':`<button class="b v" id="jPausa">${J.meio?'Start second half':J.para?(J.min?'Resume':'Start'):'Pause'}</button><button class="b" id="jRap" aria-pressed="${rapido}">${rapido?'Normal speed':'Faster'}</button>`}</div>
     ${J.fim&&J.des?.l.length?`<div class="dj"><p>${J.des.packs?'All weekly challenges done! You won 2 extra packs.':J.des.l.length>1?'Weekly challenges complete':'Weekly challenge complete'}</p>${J.des.l.map(x=>`<b>${esc(x)}</b>`).join('')}</div>`:''}${J.fim&&J.pr?`<div class="ganho"><p><b>${J.prNovo?'You won a new sticker!':'You won a sticker!'}</b></p>${cromo(J.pr)}${legenda(J.pr)}${J.prNovo?`<button class="b v" id="jCola">Go and glue</button>`:''}</div>`:''}</div>
-   <div class="w"><div class="jg"><div class="lado"><div class="ficha">${J.fim?'':`<label>Tactic <select id="jTat">${$('tTat').innerHTML}</select></label><p>${MAXSUB-J.sub} substitutions left. Tap a player or a substitute to make a change.</p>`}<h3>Commentary</h3><ol class="rel">${relato()}</ol></div></div>
+   <div class="w"><div class="jg"><div class="lado"><div class="ficha">${J.fim?'':`<label>Tactic <select id="jTat">${$('tTat').innerHTML}</select></label><p>${MAXSUB-J.sub} substitutions left. Tap a player or a substitute to make a change, or hold and drag to swap places.</p>`}<h3>Commentary</h3><ol class="rel">${relato()}</ol></div></div>
    <div class="jc"><div id="jCampo">${campoS}<div id="jLinhas">${T.lin.map(({n,larga})=>`<div class="linha${larga?' larga':''}${n>4?' cheia':''}">${Array.from({length:n},()=>{const j=J.a[k];return `<button class="lugar${j.x.pos===j.role?'':' fora'}" data-j="${k++}" ${J.fim?'disabled':''} aria-label="${esc(j.x.nome)}, ${Math.round(j.en)}% energy">${cromo(j.x)}<span class="en"><i style="width:${j.en}%;background:${corEn(j.en)}"></i></span></button>`}).join('')}</div>`).join('')}</div></div>
     <div class="ficha banco5"><h3>Bench</h3><div id="jBanco" class="sup">${J.bA.map((i,q)=>i===null?'<span class="lugar vz usado" aria-label="Empty"></span>':`<button class="lugar" data-b="${q}" ${J.fim||J.sub>=MAXSUB?'disabled':''} aria-label="${esc(TODOS[i].nome)}, substitute">${cromo(TODOS[i])}</button>`).join('')}</div></div></div></div></div>`;
   if(J.fim){$('jOutra').onclick=()=>{J=null;jogo();scrollTo(0,0)};if($('jCola'))$('jCola').onclick=()=>{const i=J.pr.id;J=null;vaiPara(i)}}
   else{$('jTat').value=J.m.f;$('jTat').onfocus=$('jTat').onpointerdown=()=>{if(!J.para){J.para=true;clearTimeout(tJ);$('jPausa').textContent='Resume'}};$('jTat').onchange=e=>tatJ(e.target.value);$('jPausa').onclick=()=>pausa(!J.para);$('jRap').onclick=()=>{rapido=!rapido;corre();jogo()}}}
 let kJ=-1;const campoS=[...$('campo').querySelectorAll('svg')].map(x=>x.outerHTML).join('');
 $('jogoC').addEventListener('click',e=>{const b=e.target.closest('[data-j],[data-b]');if(b)b.dataset.j?trocaJ(+b.dataset.j):trocaB(+b.dataset.b)});
+/* ---------- arrastar cartas: no My Team e no jogo. Rato: arrasta logo; toque: segurar um instante, para o deslizar da página continuar a funcionar ---------- */
+{let a=null,calar=0;const SEL='#tLinhas .lugar,#tBanco .lugar,#jLinhas .lugar,#jBanco .lugar';
+ const onde=b=>b.closest('#team')?{z:b.dataset.z,p:+b.dataset.p}:b.dataset.j!=null?{z:'j',p:+b.dataset.j}:b.dataset.b!=null?{z:'b',p:+b.dataset.b}:null;
+ /* carta por baixo do dedo, ou a mais próxima a menos de meia carta */
+ const alvo=(x,y)=>{let m=null,d=1e9;for(const b of a.zona.querySelectorAll(SEL)){if(b===a.b||!onde(b))continue;const q=b.getBoundingClientRect(),e=Math.hypot(Math.max(q.left-x,0,x-q.right),Math.max(q.top-y,0,y-q.bottom));if(e<d&&e<q.width/2){d=e;m=b}}return m};
+ const poe=()=>{a.f.style.transform=`translate(${a.x-a.dx}px,${a.y-a.dy}px) scale(1.12)`;const m=alvo(a.x,a.y);if(m!==a.m){a.m?.classList.remove('alvo');m?.classList.add('alvo');a.m=m}};
+ const pega=()=>{clearTimeout(a.t);const q=a.b.getBoundingClientRect();a.on=true;a.dx=a.x0-q.left;a.dy=a.y0-q.top;a.f=document.createElement('div');a.f.className='voa';a.f.style.width=q.width+'px';a.f.innerHTML=a.b.querySelector('.cromo').outerHTML;document.body.append(a.f);a.b.classList.add('saiu');document.body.classList.add('arrasta');
+  if(a.jogo){a.corria=!J.para;J.para=true;clearTimeout(tJ)}try{if(a.toque)navigator.vibrate?.(12)}catch{}
+  const roda=()=>{if(!a?.on)return;const v=a.y>innerHeight-46?7:a.y<46?-7:0;if(v){scrollBy(0,v);poe()}requestAnimationFrame(roda)};roda();poe()};
+ const larga=ok=>{if(!a)return;clearTimeout(a.t);const g=a;a=null;if(!g.on)return;if(g.mexeu)calar=performance.now()+400;g.f.remove();g.b.classList.remove('saiu');g.m?.classList.remove('alvo');document.body.classList.remove('arrasta');
+  const de=onde(g.b),p=ok&&g.m?onde(g.m):null;
+  if(!g.jogo){if(p)gravaTime(l=>{const m=l[ti];[m[de.z][de.p],m[p.z][p.p]]=[m[p.z][p.p],m[de.z][de.p]]});return}
+  if(!J)return;if(p&&!J.fim){if(de.z==='j'&&p.z==='j'){const x=J.a[de.p],y=J.a[p.p];[x.x,y.x]=[y.x,x.x];[x.en,y.en]=[y.en,x.en]}
+   else if(de.z!==p.z){const q=de.z==='b'?de.p:p.p,j=J.a[de.z==='j'?de.p:p.p];if(J.sub>=MAXSUB)recado('No substitutions left');else if(J.bA[q]!=null)entraJ(q,j)}}
+  if(g.corria)J.para=false;corre();if(g.mexeu)jogo()};
+ addEventListener('pointerdown',e=>{if(a){larga(false);return}const b=e.target.closest?.(SEL);if(!b||e.button||!e.isPrimary||!b.querySelector('.cromo')||!onde(b)||b.disabled)return;const jogo=!!b.closest('#match');if(jogo&&(!J||J.fim))return;
+  a={b,zona:b.closest('section'),jogo,id:e.pointerId,toque:e.pointerType!=='mouse',x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,on:false,m:null};if(a.toque)a.t=setTimeout(()=>{if(a&&a.b.isConnected)pega();else a=null},220)});
+ addEventListener('pointermove',e=>{if(!a||e.pointerId!==a.id)return;a.x=e.clientX;a.y=e.clientY;const longe=Math.hypot(a.x-a.x0,a.y-a.y0)>8;if(longe)a.mexeu=true;if(a.on)return poe();if(longe){if(a.toque||!a.b.isConnected){clearTimeout(a.t);a=null}else pega()}});
+ addEventListener('pointerup',e=>{if(a&&e.pointerId===a.id)larga(true)});addEventListener('pointercancel',e=>{if(a&&e.pointerId===a.id)larga(false)});addEventListener('hashchange',()=>larga(false));addEventListener('blur',()=>larga(false));
+ addEventListener('keydown',e=>{if(e.key==='Escape')larga(false)});
+ addEventListener('touchmove',e=>{if(a?.on)e.preventDefault()},{passive:false});
+ addEventListener('contextmenu',e=>{if(e.target.closest?.(SEL)&&(a?.toque||performance.now()<calar))e.preventDefault()});addEventListener('dragstart',e=>{if(e.target.closest?.(SEL))e.preventDefault()});
+ addEventListener('click',e=>{if(performance.now()<calar){calar=0;e.stopPropagation();e.preventDefault()}},true)}
 $('bonus').onclick=e=>{const b=e.target.closest('[data-pr]');if(b)abrePremio(+b.dataset.pr)};
 
 /* ---------- entrada: os seis separadores como cromos, com o estado de cada um ---------- */
