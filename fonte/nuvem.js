@@ -24,13 +24,14 @@ window.NUVEM={
   liga:(par,codigo)=>setDoc(doc(db,'amizades',par),{u:par.split('_'),codigo,quando:serverTimestamp()}),
   desliga:par=>deleteDoc(doc(db,'amizades',par)),
 
-  /* trocas/{par}: n = número da troca em aberto; p[uid] = {da, quer}. Quando as duas propostas batem certo, fica escrita em feitas/{n} e abre-se a seguinte */
+  /* trocas/{par}: n = número da troca em aberto; p = a proposta em cima da mesa, {uid de quem a fez: {da, quer}}, uma só; x = quem fechou a última sem troca.
+     Uma contraproposta substitui a do outro; ao aceitar, a troca fica escrita em feitas/{n}. vista = a proposta do outro que estava no ecrã */
   trocas:uid=>meus('trocas',uid),
   feita:async(par,n)=>lido(await getDoc(feita(par,n))),
-  propoe:(par,uid,n,da,quer)=>runTransaction(db,async t=>{const u=par.split('_'),ot=u[0]===uid?u[1]:u[0],r=lido(await t.get(troca(par)));if((r?.n||0)!==n)return{mudou:true};
-    const p=r?.p||{},o=p[ot];
-    if(o&&igual(o.da,quer)&&igual(o.quer,da)){t.set(feita(par,n),{n,da:{[uid]:da,[ot]:quer},quando:serverTimestamp()});t.set(troca(par),{u,n:n+1,p:{}});return{feita:n}}
-    t.set(troca(par),{u,n,p:{...p,[uid]:{da,quer}}});return{ok:true}}),
-  /* tudo=false retira a minha proposta; tudo=true recusa as duas */
-  retira:(par,uid,n,tudo)=>runTransaction(db,async t=>{const r=lido(await t.get(troca(par)));if(!r||r.n!==n)return{mudou:!!r};const p={...r.p};delete p[uid];t.set(troca(par),{u:r.u,n,p:tudo?{}:p});return{ok:true}})
+  propoe:(par,uid,n,da,quer,vista)=>runTransaction(db,async t=>{const u=par.split('_'),ot=u[0]===uid?u[1]:u[0],r=lido(await t.get(troca(par))),o=r?.p?.[ot];
+    if((r?.n||0)!==n||!!o!==!!vista||o&&!(igual(o.da,vista.da)&&igual(o.quer,vista.quer)))return{mudou:true};t.set(troca(par),{u,n,p:{[uid]:{da,quer}}});return{ok:true}}),
+  aceita:(par,uid,n,da,quer)=>runTransaction(db,async t=>{const u=par.split('_'),ot=u[0]===uid?u[1]:u[0],r=lido(await t.get(troca(par))),o=r?.p?.[ot];
+    if(!o||r.n!==n||!igual(o.da,quer)||!igual(o.quer,da))return{mudou:true};t.set(feita(par,n),{n,da:{[uid]:da,[ot]:quer},quando:serverTimestamp()});t.set(troca(par),{u,n:n+1,p:{}});return{ok:true}}),
+  /* retira a minha ou rejeita a do outro */
+  fecha:(par,uid,n)=>runTransaction(db,async t=>{const r=lido(await t.get(troca(par)));if(!r||r.n!==n)return{mudou:!!r};t.set(troca(par),{u:r.u,n,p:{},x:uid});return{ok:true}})
 };
