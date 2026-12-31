@@ -183,7 +183,7 @@ function gravaS(){if(!doc){gravaLocal();return marca()}const x=copia(S);porGrava
     if(/permission|denied|forbidden|unauth/i.test((er?.code||'')+' '+(er?.message||''))){doc=null;gravaLocal();aviso(LOCAL);return}
     aviso('Your last change didn’t save. Check your connection; the game will try again.');setTimeout(()=>{if(!porGravar)gravaS()},8000)})}
 function contaDias(){if(!S)return;const d=dias(S.dia,hoje());if(d>0){S.saq=Math.max(S.saq,Math.min(MAX_GUARDADAS,S.saq+d*POR_DIA));S.dia=hoje();sozinho(grava);tudo()}}
-function arranca(s){S=valido(s)?copia(s):novo();preparaG();pronto=true;aviso(doc||!window.claude?.use?'':LOCAL);contaDias();mostra()}
+function arranca(s){S=valido(s)?copia(s):novo();preparaG();pronto=true;aviso(doc||!window.claude?.use?'':LOCAL);contaDias();mostra();devolve()}
 const escuta=(d,f,falha)=>d.onSnapshot(sn=>{if(sn.metadata?.fromCache&&!sn.exists)return;f(sn.exists?sn.data():null)},falha);
 async function liga(){
   const use=async n=>{try{return window.claude?.use?await window.claude.use(n):null}catch{return null}};
@@ -209,7 +209,7 @@ function entrou(u){quem=u;if(!u){if(con?.uid)contaE='saiu';AMG=[];verConta();ret
   if(con?.uid!==u.uid){const d=con?.uid||con?.dono;con={uid:u.uid,rev:-1,sujo:0,outro:!!d&&d!==u.uid};escolha=null;gravaCon()}contaE='a sincronizar';AMG=[];amE='';verConta();redesenhaAm();sinc()}
 const vazia=s=>!s.abertas&&!/1/.test(s.c)&&!/[^0]/.test(s.q);
 const ocupado=()=>J&&!J.fim||$('dlg').open||!!abertos;
-function daConta(s,rev){S=copia(s);J=null;kJ=-1;edita=null;abertos=null;con.rev=rev;con.sujo=0;con.leve=con.outro=false;preparaG();gravaLocal();gravaCon();contaDias();mostra()}
+function daConta(s,rev){S=copia(s);J=null;kJ=-1;edita=null;abertos=null;con.rev=rev;con.sujo=0;con.leve=con.outro=false;preparaG();gravaLocal();gravaCon();contaDias();mostra();devolve()}
 async function sinc(){if(!quem||!con?.uid||con.uid!==quem.uid||aSinc||escolha)return;if(!pronto)return agenda(500);if(!navigator.onLine)return estadoC('offline');
   aSinc=true;const c=con;let volta=0;
   try{const r=await NUVEM.le(c.uid);if(con!==c||escolha)return;let s=null;if(r){try{s=JSON.parse(r.estado)}catch{}if(!valido(s)||!Number.isInteger(r.rev)){contaE='ilegivel';return}}
@@ -665,6 +665,10 @@ function limpaG(g){const c={};for(const k of['tr','t7','env','rec','jg','vit','l
     vg:Array.isArray(g?.vg)?[...new Set(g.vg)].filter(k=>GERACOES[k]):[],s:okDia(g?.s?.id)&&Array.isArray(g.s.l)&&g.s.l.length===3&&g.s.l.every(d=>DESAFIOS[d?.t]&&DESAFIOS[d.t].ok(d.a))?{id:g.s.id,l:g.s.l.map(d=>({t:d.t,a:d.a,f:!!d.f})),p:!!g.s.p}:null}}
 /* o que já estava feito antes desta versão (ou da cópia reposta) não dá packs */
 function semPremio(g){g.nv=Math.max(g.nv,nivelEu().n);for(const e of EQ)if(nEq(e)===e.cromos.length&&!g.pg.includes(e.k))g.pg.push(e.k)}
+/* códigos antigos (S.env) já não se podem usar: os cromos que estavam neles voltam uma única vez à coleção.
+   Conta como mudança automática: se outro dispositivo já o fez, fica a versão da conta, sem perguntar nada */
+function devolve(){if(!S?.env.length)return;const l=S.env.map(e=>TODOS[e?.[1]]).filter(x=>x&&CROMOS.includes(x));S.env=[];for(const x of l)poeQ(x.id,Q(x.id)+1);sozinho(grava);tudo();
+  if(l.length)recado(`Old sticker codes no longer work, so ${l.length===1?`${l[0].nome} is`:`${l.length} stickers are`} back in your collection.`)}
 function preparaG(){S.nt=limpaNt(S.nt);S.mk=limpaMk(S.mk);reserva();const havia=!!S.g;S.g=limpaG(S.g);if(havia)return;semPremio(S.g);S.g.c.env=S.env.length;S.g.c.rec=S.rec.length;const n=medalhas();if(n.length)recado(n.length===1?`You already earned a medal: ${n[0].nome}`:`You already earned ${n.length} medals. See them in your profile.`)}
 const gerAcaso=()=>Math.random()*GERACOES.length|0;
 function avalia(){const g=S.g;if(!g)return;const n=nivelEu().n;
@@ -915,7 +919,7 @@ $('inst').onclick=async()=>{try{const i=desk.install,s=await i.state();await(s==
 $('gera').onclick=()=>{if(!pronto)return;$('copia').value=codigoS();copiar($('copia').value,t=>$('copiaM').textContent=t+'.')};
 let confirma=false;$('repoe').onclick=()=>{let s;try{s=JSON.parse(atob($('copia').value.trim()))}catch{}if(!pronto||!valido(s)){$('copiaM').textContent='That code isn’t valid.';return}
   if(!confirma){confirma=true;$('repoe').textContent='Confirm: replace collection';$('copiaM').textContent='Your current collection will be replaced by the one in the code.';return}
-  confirma=false;$('repoe').textContent='Restore collection';if(!limpaPerfil(s.perfil)&&S.perfil)s.perfil=S.perfil;if(!Array.isArray(s.times)&&S.times)s.times=S.times;const velho=S.g,falta=!s.g;if(falta)s.g=velho;S=s;S.nt=limpaNt(S.nt);S.mk=limpaMk(S.mk);reserva();S.g=limpaG(S.g);if(falta)semPremio(S.g);J=null;grava();contaDias();tudo();$('copiaM').textContent='Collection restored.'};
+  confirma=false;$('repoe').textContent='Restore collection';if(!limpaPerfil(s.perfil)&&S.perfil)s.perfil=S.perfil;if(!Array.isArray(s.times)&&S.times)s.times=S.times;const velho=S.g,falta=!s.g;if(falta)s.g=velho;S=s;S.nt=limpaNt(S.nt);S.mk=limpaMk(S.mk);reserva();S.g=limpaG(S.g);if(falta)semPremio(S.g);J=null;grava();contaDias();tudo();devolve();$('copiaM').textContent='Collection restored.'};
 $('copia').oninput=()=>{confirma=false;$('repoe').textContent='Restore collection'};
 $('som').onclick=()=>{mudo=!mudo;por('onze-mudo',mudo?'1':'0');progress()};
 addEventListener('hashchange',mostra);document.addEventListener('visibilitychange',()=>{if(!document.hidden)contaDias()});setInterval(contaDias,60000);
