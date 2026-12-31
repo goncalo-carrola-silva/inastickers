@@ -1,0 +1,81 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function entrou() { return request.auth != null; }
+    function eu() { return request.auth.uid; }
+    function doPar(par) { return entrou() && eu() in par.split('_'); }
+    function outro(par) { return par.split('_')[0] == eu() ? par.split('_')[1] : par.split('_')[0]; }
+    function amigos(a, b) {
+      return exists(/databases/$(database)/documents/amizades/$(a + '_' + b))
+          || exists(/databases/$(database)/documents/amizades/$(b + '_' + a));
+    }
+
+    // O progresso completo: só o dono.
+    match /progresso/{uid} {
+      allow read, write: if entrou() && eu() == uid;
+    }
+
+    // O resumo que os amigos podem ver.
+    match /perfis/{uid} {
+      allow get: if entrou() && (eu() == uid || amigos(eu(), uid));
+      allow write: if entrou() && eu() == uid;
+    }
+
+    // Convites: quem tem o código pode abri-lo; ninguém os pode listar.
+    match /convites/{codigo} {
+      allow get: if entrou();
+      allow create: if entrou() && codigo.size() >= 12
+                    && request.resource.data.de == eu()
+                    && request.resource.data.quando == request.time;
+      allow delete: if entrou() && resource.data.de == eu();
+    }
+
+    // Amizades: só com um convite do outro, com menos de 7 dias.
+    match /amizades/{par} {
+      function convite() { return get(/databases/$(database)/documents/convites/$(request.resource.data.codigo)).data; }
+      allow get, delete: if doPar(par);
+      allow list: if entrou() && eu() in resource.data.u;
+      allow create: if doPar(par)
+                    && request.resource.data.u == par.split('_')
+                    && par.split('_').size() == 2
+                    && par.split('_')[0] < par.split('_')[1]
+                    && convite().de == outro(par)
+                    && request.time < convite().quando + duration.value(7, 'd');
+    }
+
+    // Trocas: cada um só mexe na sua proposta; uma troca feita tem de bater certo com a proposta do outro.
+    match /trocas/{par} {
+      allow get: if doPar(par);
+      allow list: if entrou() && eu() in resource.data.u;
+      allow create: if doPar(par)
+                    && request.resource.data.u == par.split('_')
+                    && request.resource.data.n == 0
+                    && request.resource.data.p.keys().hasOnly([eu()])
+                    && amigos(eu(), outro(par));
+      allow update: if doPar(par)
+                    && request.resource.data.u == resource.data.u
+                    && (
+                      (request.resource.data.n == resource.data.n && request.resource.data.p.size() == 0)
+                      || (request.resource.data.n == resource.data.n
+                          && request.resource.data.p.diff(resource.data.p).affectedKeys().hasOnly([eu()])
+                          && (!(eu() in request.resource.data.p) || amigos(eu(), outro(par))))
+                      || (request.resource.data.n == resource.data.n + 1
+                          && request.resource.data.p.size() == 0
+                          && existsAfter(/databases/$(database)/documents/trocas/$(par)/feitas/$(string(resource.data.n))))
+                    );
+
+      match /feitas/{k} {
+        function aberta() { return get(/databases/$(database)/documents/trocas/$(par)).data; }
+        allow get: if doPar(par);
+        allow create: if doPar(par)
+                      && k == string(aberta().n)
+                      && request.resource.data.n == aberta().n
+                      && request.resource.data.da.keys().hasOnly(par.split('_'))
+                      && request.resource.data.da[outro(par)] == aberta().p[outro(par)].da
+                      && request.resource.data.da[eu()] == aberta().p[outro(par)].quer
+                      && getAfter(/databases/$(database)/documents/trocas/$(par)).data.n == aberta().n + 1;
+      }
+    }
+  }
+}

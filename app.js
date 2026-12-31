@@ -161,11 +161,15 @@ const dias=(a,b)=>Math.round((Date.parse(b+'T00:00Z')-Date.parse(a+'T00:00Z'))/8
 const novo=()=>({v:2,saq:POR_DIA,dia:hoje(),abertas:0,q:'0'.repeat(TODOS.length),c:'0'.repeat(TODOS.length),env:[],rec:[]});
 const valido=s=>!!s&&s.v===2&&Number.isInteger(s.saq)&&s.saq>=0&&s.saq<=MAX_GUARDADAS&&/^\d{4}-\d\d-\d\d$/.test(s.dia)&&/^[0-9a-z]*$/.test(s.q)&&/^[01]*$/.test(s.c)&&s.q.length===TODOS.length&&s.c.length===TODOS.length&&Array.isArray(s.env)&&Array.isArray(s.rec);
 const copia=x=>JSON.parse(JSON.stringify(x));
+/* S.nt: trocas com amigos. n[par] = próxima troca ainda não aplicada a esta coleção; res[par] = repetidos guardados para a minha proposta */
+let RSV=new Map();
+const PAR=/^[A-Za-z0-9]+_[A-Za-z0-9]+$/,limpaNt=t=>{const o={n:{},res:{}};for(const k in t?.n||{})if(PAR.test(k)&&Number.isInteger(t.n[k])&&t.n[k]>0)o.n[k]=t.n[k];for(const k in t?.res||{})if(PAR.test(k)&&Array.isArray(t.res[k]))o.res[k]=t.res[k].filter(i=>TODOS[i]);return o};
+function reserva(){RSV=new Map();for(const l of Object.values(S.nt.res))for(const i of l)RSV.set(i,(RSV.get(i)||0)+1)}
 let S=null,doc=null,pronto=false,fila=Promise.resolve(),porGravar=0;
 const ler=k=>{try{return localStorage.getItem(k)}catch{return null}},por=(k,v)=>{try{localStorage.setItem(k,v);return true}catch{return false}};
 const lerJ=k=>{try{return JSON.parse(ler(k))}catch{return null}};
 let eq=0,abertos=null,viradas=0,mudo=ler('onze-mudo')==='1',desk=null;
-const Q=i=>parseInt(S.q[i],36),colado=i=>S.c[i]==='1',extra=i=>S?Math.max(0,Q(i)-1):0;
+const Q=i=>parseInt(S.q[i],36),colado=i=>S.c[i]==='1',extra=i=>S?Math.max(0,Q(i)-1-(RSV.get(i)||0)):0;
 const mete=(s,i,v)=>s.slice(0,i)+v+s.slice(i+1);
 const poeQ=(i,n)=>S.q=mete(S.q,i,Math.min(35,n).toString(36));
 const aviso=t=>{$('avisoT').textContent=t||'';$('aviso').hidden=!t};
@@ -199,8 +203,8 @@ function marca(){if(!con?.uid)return;if(auto)con.leve=true;else con.sujo=(con.su
 function agenda(t){if(!quem)return;clearTimeout(tSinc);tSinc=setTimeout(sinc,t)}
 const estadoC=t=>{contaE=t;verConta()};
 function carregaNuvem(){return nuvemP??=new Promise((ok,mal)=>{const x=document.createElement('script');x.src='nuvem.js'+(document.querySelector('script[src^="app.js"]')?.src.match(/\?.*/)?.[0]||'');x.onload=()=>{NUVEM.ouve(entrou);ok()};x.onerror=()=>{x.remove();nuvemP=null;mal()};document.head.append(x)}).then(()=>verConta(),()=>estadoC('offline'))}
-function entrou(u){quem=u;if(!u){if(con?.uid)contaE='saiu';return verConta()}
-  if(con?.uid!==u.uid){const d=con?.uid||con?.dono;con={uid:u.uid,rev:-1,sujo:0,outro:!!d&&d!==u.uid};escolha=null;gravaCon()}contaE='a sincronizar';verConta();sinc()}
+function entrou(u){quem=u;if(!u){if(con?.uid)contaE='saiu';AMG=[];verConta();return redesenhaAm()}
+  if(con?.uid!==u.uid){const d=con?.uid||con?.dono;con={uid:u.uid,rev:-1,sujo:0,outro:!!d&&d!==u.uid};escolha=null;gravaCon()}contaE='a sincronizar';AMG=[];amE='';verConta();redesenhaAm();sinc()}
 const vazia=s=>!s.abertas&&!/1/.test(s.c)&&!/[^0]/.test(s.q);
 const ocupado=()=>J&&!J.fim||$('dlg').open||!!abertos;
 function daConta(s,rev){S=copia(s);J=null;kJ=-1;edita=null;abertos=null;con.rev=rev;con.sujo=0;con.leve=con.outro=false;preparaG();gravaLocal();gravaCon();contaDias();mostra()}
@@ -217,7 +221,7 @@ async function sinc(){if(!quem||!con?.uid||con.uid!==quem.uid||aSinc||escolha)re
       try{const g=await NUVEM.grava(c.uid,c.rev,JSON.stringify(S),c.ult);if(con!==c)return;if(g.conflito){c.leve=c.leve||l;volta=300}else{c.rev=g.rev;c.outro=false;if(c.sujo===n)c.sujo=0;else volta=1500}}catch(e){c.leve=c.leve||l;throw e}}
     gravaCon();contaE=volta?'a sincronizar':'ok'}
   catch(e){contaE=/permission|unauth/i.test(e?.code||'')?'recusado':'offline'}
-  finally{aSinc=false;if(con===c)gravaCon();if(volta)agenda(volta);verConta()}}
+  finally{aSinc=false;if(con===c)gravaCon();if(volta)agenda(volta);verConta();if(contaE==='ok')amSinc()}}
 /* as duas cópias mudaram (ou a conta é nova e já havia aqui uma coleção de outra conta): escolhe o jogador */
 function pergunta(s,rev){escolha={s,rev};contaE='escolher';if(!($('dlg').open||J&&!J.fim||abertos))mostraEscolha()}
 function mostraEscolha(){if(!escolha||!con)return;const{s,rev}=escolha,li=x=>`<p>${(x.c.match(/1/g)||[]).length} stickers glued<br>${[...x.q].reduce((t,k)=>t+Math.max(0,parseInt(k,36)-1),0)} spares<br>${x.abertas} packs opened</p>`;
@@ -229,7 +233,7 @@ function mostraEscolha(){if(!escolha||!con)return;const{s,rev}=escolha,li=x=>`<p
     contaE='a sincronizar';verConta();sinc()}}
 async function entraConta(){if(aEntrar||!window.NUVEM)return;aEntrar=true;contaE='';verConta();
   try{await NUVEM.entra()}catch(e){const c=e?.code||'';contaE=/closed-by-user|cancelled/.test(c)?'':/blocked/.test(c)?'janela':/network/.test(c)?'offline':/unauthorized-domain|operation-not-allowed|configuration/.test(c)?'config':'falhou'}finally{aEntrar=false;verConta()}}
-async function saiConta(){clearTimeout(tSinc);if(con?.sujo&&!escolha)await sinc();if(con?.sujo&&!certoSair){certoSair=true;estadoC('por enviar');return}certoSair=false;const d=con?.uid;con={dono:d};escolha=null;gravaCon();contaE='';try{await NUVEM.sai()}catch{}quem=null;verConta()}
+async function saiConta(){clearTimeout(tSinc);if(con?.sujo&&!escolha)await sinc();if(con?.sujo&&!certoSair){certoSair=true;estadoC('por enviar');return}certoSair=false;const d=con?.uid;con={dono:d};escolha=null;gravaCon();contaE='';try{await NUVEM.sai()}catch{}quem=null;AMG=[];amE='';verConta();redesenhaAm()}
 let certoSair=false;
 const CONTAT={ok:'Up to date on your account.','a sincronizar':'Syncing…',offline:'No connection. Your progress is saved on this device and will sync later.',saiu:'You were signed out. Sign in again to keep syncing.',escolher:'This device and your account have different collections.',ilegivel:'The collection on your account couldn’t be read. Nothing was changed. Close and reopen the app to get the latest version.',recusado:'Your account refused the save. Your progress is safe on this device.',janela:'The browser blocked the Google window. Allow pop-ups for this site and try again.',config:'Google sign-in isn’t set up correctly for this site.',falhou:'Sign-in didn’t work. Try again.','por enviar':'Some progress isn’t on your account yet. Sign out anyway?'};
 function verConta(){const d=$('contaC');if(!d)return;if(!window.NUVEM&&!nuvemP&&contaE!=='offline')carregaNuvem();const t=CONTAT[contaE]||'',dentro=quem&&con?.uid;
@@ -240,6 +244,126 @@ document.addEventListener('visibilitychange',()=>{if(!quem)return;if(document.hi
 setInterval(()=>{if(quem&&!document.hidden)sinc()},120000);
 /* outro separador deste navegador mudou a coleção */
 addEventListener('storage',e=>{if(e.key==='onze-conta'){const n=lerJ('onze-conta');if(n)con=n}else if(e.key==='onze2-estado'&&pronto&&!doc){const n=lerJ('onze2-estado');if(valido(n)&&!ocupado()){S=copia(n);preparaG();tudo()}}});
+
+/* ---------- amigos e trocas (precisam da conta Google) ----------
+   AMG = [{id: par, uid, p: perfil público, n, minha, dela}]. Uma troca só acontece quando as duas propostas batem certo; a nuvem regista-a uma vez
+   e cada coleção aplica o seu lado quando sincroniza (S.nt.n diz qual é a próxima por aplicar, por isso nunca conta duas vezes). */
+let AMG=[],amE='',amOc=false,tAm=0,amAtual=null,esc1=null,convP=ler('onze-convite')||'',convD=null,convN='',amMsg='';
+const MAXT=10,parDe=(a,b)=>a<b?a+'_'+b:b+'_'+a,igualL=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]),ordL=l=>[...l].sort((a,b)=>a-b);
+const listaT=l=>Array.isArray(l)?ordL(l.filter(i=>TODOS[i])).slice(0,MAXT):[],prop=o=>o&&listaT(o.da).length&&listaT(o.quer).length?{da:listaT(o.da),quer:listaT(o.quer)}:null;
+const okPerf=p=>p&&typeof p.c==='string'&&/^[01]*$/.test(p.c)&&typeof p.q==='string'&&/^[0-9a-z]*$/.test(p.q)&&p.c.length===TODOS.length&&p.q.length===TODOS.length?{nome:limpaPerfil(p)?.nome||'Player',av:limpaPerfil(p)?.av??0,c:p.c,q:p.q}:null;
+const nomeA=a=>a.p?.nome||'Friend',avA=a=>avatar(typeof a.p?.av==='string'&&!jogador(a.p.av)?0:a.p?.av??0),ofertaDe=a=>!!a.dela&&!(a.minha&&igualL(a.minha.da,a.dela.quer)&&igualL(a.minha.quer,a.dela.da));
+const colA=a=>a.p?CROMOS.reduce((t,x)=>t+(a.p.c[x.id]==='1'),0):0,qA=(a,i)=>a.p?parseInt(a.p.q[i],36):0;
+/* repetidos do amigo: os que mostra, mais os que guardou para a proposta que me fez */
+const extA=(a,i)=>Math.max(0,qA(a,i)-1)+(a.dela?.da.filter(k=>k===i).length||0),extMeu=(a,i)=>extra(i)+(S.nt.res[a.id]?.filter(k=>k===i).length||0);
+function resumo(){const p=euPerfil(),q=[...S.q];for(const[i,n]of RSV)q[i]=Math.max(0,parseInt(q[i],36)-n).toString(36);return{nome:p?.nome||'Player',av:typeof p?.av==='string'&&!jogador(p.av)?0:p?.av??0,c:S.c,q:q.join('')}}
+async function publicaP(){const r=resumo(),k=con.uid+hash(JSON.stringify(r));if(con.pub===k)return;await NUVEM.publica(con.uid,r);con.pub=k;gravaCon()}
+const redesenhaAm=()=>{if(pronto&&['amigos','amigo','negocio','swaps','progress','home'].includes(vista())&&!(vista()==='amigos'&&document.activeElement?.id==='amCod'))tudo()};
+function agendaAm(t,cheio){if(!quem||!con?.uid||con.rev<0)return;clearTimeout(tAm);tAm=setTimeout(()=>amSinc(cheio),t)}
+async function amSinc(cheio){if(amOc||!quem||!con?.uid||con.uid!==quem.uid||con.rev<0||escolha||!pronto||!navigator.onLine)return;
+  amOc=true;const c=con,uid=c.uid;cheio=cheio||['amigos','amigo','negocio','swaps','progress'].includes(vista());
+  try{const[am,tr]=await Promise.all([NUVEM.amizades(uid),NUVEM.trocas(uid)]);if(con!==c)return;
+    /* trocas fechadas que esta coleção ainda não tem */
+    for(const t of tr){if(!PAR.test(t.id)||!Number.isInteger(t.n))continue;const ot=t.id.split('_').find(u=>u!==uid);
+      while((S.nt.n[t.id]||0)<t.n){const k=S.nt.n[t.id]||0,f=await NUVEM.feita(t.id,k);if(con!==c)return;if(!f||(S.nt.n[t.id]||0)!==k)break;aplicaT(t.id,k,listaT(f.da?.[uid]),listaT(f.da?.[ot]),AMG.find(a=>a.id===t.id))}}
+    const novos=await Promise.all(am.filter(a=>PAR.test(a.id)&&a.id.split('_').includes(uid)).map(async a=>{const ot=a.id.split('_').find(u=>u!==uid),v=AMG.find(x=>x.id===a.id),t=tr.find(x=>x.id===a.id);let p=v?.p||null;
+      if(cheio||!v||t?.p?.[ot])try{p=okPerf(await NUVEM.perfil(ot))||p}catch{}
+      return{id:a.id,uid:ot,p,n:t?.n||0,minha:prop(t?.p?.[uid]),dela:prop(t?.p?.[ot])}}));if(con!==c)return;
+    AMG=novos.sort((a,b)=>colA(b)-colA(a)||nomeA(a).localeCompare(nomeA(b)));
+    /* os repetidos da minha proposta ficam guardados até à troca ou até a retirar */
+    const res={};for(const t of tr){const m=prop(t.p?.[uid]);if(m&&t.n===(S.nt.n[t.id]||0))res[t.id]=m.da}
+    if(JSON.stringify(res)!==JSON.stringify(S.nt.res)){S.nt.res=res;reserva();sozinho(gravaS)}
+    const vis=lerJ('onze-vistas')||{};for(const a of AMG)if(ofertaDe(a)){const k=a.n+':'+a.dela.da+'>'+a.dela.quer;if(vis[a.id]!==k){vis[a.id]=k;if(!(vista()==='negocio'&&amAtual===a.id))recado(`${nomeA(a)} sent you a trade offer. See it in Swaps.`)}}por('onze-vistas',JSON.stringify(vis));
+    if(AMG.length||c.am)await publicaP();amE='ok'}
+  catch(e){amE=/permission|unauth/i.test(e?.code||'')?'regras':'offline'}
+  finally{amOc=false;redesenhaAm();if(vista()==='negocio'&&!document.hidden)agendaAm(15000,true)}}
+function aplicaT(id,k,dei,recebi,a){for(const i of dei)poeQ(i,Math.max(colado(i)?1:0,Q(i)-1));const l=recebi.filter(i=>CROMOS.includes(TODOS[i]));for(const i of l)poeQ(i,Q(i)+1);
+  S.nt.n[id]=k+1;delete S.nt.res[id];reserva();S.g.c.am++;sozinho(grava);if(esc1?.id===id)esc1=null;const quem2=a?nomeA(a):'your friend',t=`Trade complete with ${quem2}!`;
+  if(!$('dlg').open&&!(J&&!J.fim)&&!abertos)abreD(`<h3 tabindex="-1" autofocus style="outline:0">${esc(t)}</h3><p>You got ${l.length===1?'this sticker':`these ${l.length} stickers`}. Glue ${l.length===1?'it':'them'} in your album.</p>${pq(l)}`);else recado(t);tudo()}
+const pq=l=>`<div class="pq">${l.map(i=>`<span class="c">${cromo(TODOS[i])}</span>`).join('')}</div>`;
+
+/* página Friends */
+const semConta=t=>`<p>${t}</p><div class="acoes" style="justify-content:flex-start;margin-top:12px">${window.NUVEM?`<button type="button" class="b v" data-a="entra">Sign in with Google</button>`:'<p>Loading…</p>'}</div>`;
+const AMT={offline:'No connection. This list may be out of date.',regras:'Friends isn’t switched on in Firebase yet. Publish the new rules, then reopen the app.'};
+function abreNuvem(){if(!window.NUVEM&&!nuvemP&&contaE!=='offline')carregaNuvem().then(redesenhaAm)}
+const linhaA=(nome,av,c,extra2,tag,at)=>`<li><${tag} ${at}>${av}<b>${esc(nome)}</b><span class="pc">${extra2}<b>${pct(c,CROMOS.length)}</b> <small>${c}/${CROMOS.length}</small></span><span class="barra"><i style="width:${c/CROMOS.length*100}%"></i></span></${tag}></li>`;
+function amigos(){const o=$('amigos');if(!pronto){o.innerHTML='';return}abreNuvem();const cab='<div class="setas2"><button type="button" class="b c" data-a="prog">Back to Progress</button></div><h2>Friends</h2>';
+  if(!quem){o.innerHTML=cab+(convP?'<p><b>You have an invite.</b> Sign in to accept it.</p>':'')+semConta('Sign in with your Google account to add friends, see their progress and trade stickers.');return}
+  const eu=euPerfil(),meu=contaC(()=>1),l=[...AMG.map(a=>({c:colA(a),h:linhaA(nomeA(a),avA(a),colA(a),ofertaDe(a)?'<span class="selA">Offer</span> ':'','button',`type="button" data-am="${a.id}"`)})),{c:meu,h:linhaA(`${eu?.nome||'You'} (you)`,avatar(eu?eu.av:0),meu,'','div','class="eu3"')}].sort((a,b)=>b.c-a.c);
+  o.innerHTML=cab+(AMT[amE]?`<p><b>${AMT[amE]}</b></p>`:'')+(convP?`<div class="convC">${convD?`<p><b>${esc(convD.nome)}</b> invited you. You’ll see each other’s progress and spares, and can trade.</p><div class="acoes" style="justify-content:flex-start;margin-top:10px"><button type="button" class="b v" data-a="aceita">Connect</button><button type="button" class="b c" data-a="naoC">Not now</button></div>`:'<p>Opening your invite…</p>'}</div>`:'')
+    +(AMG.length?`<p>Tap a friend to see their progress.</p><ul class="amL">${l.map(x=>x.h).join('')}</ul>`:amE?'<p>No friends yet. Send an invite to connect with someone.</p>':'<p>Loading your friends…</p>')
+    +`<h3>Invite a friend</h3><p>Your friend opens the link or types the code, and you’re connected. It works for 7 days. Friends can see your name, your progress and your spares.</p>${convN?`<div class="convC"><p>Invite code</p><p><code>${convN}</code></p><div class="acoes" style="justify-content:flex-start;margin-top:10px"><button type="button" class="b v" data-a="envia">${navigator.share?'Share link':'Copy link'}</button><button type="button" class="b c" data-a="copiaC">Copy code</button></div></div>`:`<div class="acoes" style="justify-content:flex-start;margin-top:10px"><button type="button" class="b v" data-a="convida">Create invite</button></div>`}
+    <h3>Got an invite code?</h3><div class="lin"><input id="amCod" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Invite code"><button type="button" class="b v" data-a="codigo">Connect</button></div><p id="amM" role="status">${esc(amMsg)}</p>`;
+  if(convP&&!convD)abreConvite()}
+const ALF='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',linkC=()=>`${location.origin}${location.pathname}?invite=${convN}`,limpaCod=t=>(/invite=([A-Za-z0-9]+)/.exec(t)?.[1]||t).toUpperCase().replace(/[^A-Z0-9]/g,'');
+function largaC(m){convP='';convD=null;por('onze-convite','');amMsg=m||'';redesenhaAm()}
+let abrindoC=false;
+async function abreConvite(){if(abrindoC||!quem)return;abrindoC=true;const c=convP;try{const d=await NUVEM.convite(c);if(c!==convP)return;
+    if(!d||d.dias>=7)largaC(d?'That invite has expired. Ask for a new one.':'That invite code doesn’t exist.');else if(d.de===quem.uid)largaC('That’s your own invite. Send it to a friend.');else if(AMG.some(a=>a.uid===d.de))largaC('You’re already connected.');else{convD={de:d.de,nome:limpaPerfil(d)?.nome||'A friend'};redesenhaAm()}}
+  catch(e){const m=/permission/i.test(e?.code||'')?AMT.regras:'The invite didn’t open. Check your connection and try again.';convP='';convD=null;amMsg=m;redesenhaAm()}finally{abrindoC=false}}
+async function amAcao(q,b){
+  if(q==='prog')return void(location.hash='progress');if(q==='entra')return entraConta();if(q==='lista')return void(location.hash='friends');if(q==='swaps')return void(location.hash='swaps');
+  if(q==='naoC')return largaC();
+  if(q==='codigo'){const c=limpaCod($('amCod').value);if(c.length!==12){$('amM').textContent='Type the 12 letters and numbers of the code.';return}convP=c;convD=null;amMsg='';$('amCod').blur();return amigos()}
+  if(q==='copiaC')return copiar(convN,t=>b.textContent=t==='Copied'?t:convN);
+  if(q==='envia'){if(navigator.share)try{return await navigator.share({title:'Inastickers',text:`Let’s trade stickers on Inastickers! Invite code: ${convN}`,url:linkC()})}catch(e){if(e?.name==='AbortError')return}return copiar(linkC(),t=>b.textContent=t==='Copied'?t:'Copy the code instead')}
+  if(q==='convida'||q==='aceita'){b.disabled=true;amMsg='';try{con.am=true;gravaCon();
+      if(q==='convida'){const c=[...crypto.getRandomValues(new Uint8Array(12))].map(v=>ALF[v%32]).join('');await NUVEM.convida(c,quem.uid,euPerfil()?.nome||'A friend');convN=c}
+      else{const de=convD.de;await NUVEM.liga(parDe(quem.uid,de),convP);convP='';convD=null;por('onze-convite','');amMsg='You’re connected!'}
+      await publicaP().catch(()=>{});redesenhaAm();agendaAm(50,true)}
+    catch(e){amMsg=/permission/i.test(e?.code||'')?(q==='aceita'?'That invite isn’t valid any more, or Friends isn’t switched on in Firebase yet.':AMT.regras):'That didn’t work. Check your connection and try again.';redesenhaAm()}}}
+/* progresso de um amigo */
+const oAmigo=()=>AMG.find(a=>a.id===amAtual);
+function amigo(){const o=$('amigo'),a=oAmigo();if(!pronto||!a){o.innerHTML='<div class="setas2"><button type="button" class="b c" data-a="lista">All friends</button></div><p>Loading…</p>';if(amE==='ok'&&pronto)location.hash='friends';return}
+  const tem=x=>a.p?.c[x.id]==='1',n=colA(a),cheiasA=a.p?EQ.filter(e=>e.cromos.every(tem)).length:0,d=a.p?CROMOS.filter(x=>extA(a,x.id)&&!Q(x.id)).length:0,m=a.p?CROMOS.filter(x=>extra(x.id)&&!qA(a,x.id)).length:0;
+  o.innerHTML=`<div class="setas2"><button type="button" class="b c" data-a="lista">All friends</button></div><div class="amT">${avA(a)}<h2>${esc(nomeA(a))}</h2></div>${a.p?`<h2 class="sep">${pct(n,CROMOS.length)} complete</h2><p>${n} of ${CROMOS.length} stickers glued. ${cheiasA} of ${EQ.length} pages full.</p>
+    <div class="acoes" style="justify-content:flex-start;margin-top:14px"><button type="button" class="b v" data-neg="${a.id}">${ofertaDe(a)?'See trade offer':'Trade'}</button></div><p style="margin-top:8px">${d} of their spares ${d===1?'is':'are'} missing from your album. ${m} of yours ${m===1?'is':'are'} missing from theirs.</p>
+    <div class="niveis">${porNivel(tem)}</div><div class="cads">${porGer(tem,'div')}</div>`:'<p>Their progress will appear once they open the app.</p>'}<div class="acoes" style="justify-content:flex-start"><button type="button" class="b c" data-tira="${a.id}">${tiraP===a.id?tiraT:'Remove friend'}</button></div>`}
+let tiraP='',tiraT='';
+async function tiraA(b){const a=oAmigo();if(!a)return;if(tiraP!==a.id){tiraP=a.id;tiraT='Tap again to remove';b.textContent=tiraT;return}b.disabled=true;
+  try{if(a.minha||a.dela)await NUVEM.retira(a.id,quem.uid,a.n,true);await NUVEM.desliga(a.id);tiraP='';AMG=AMG.filter(x=>x.id!==a.id);location.hash='friends';agendaAm(50,true)}catch{b.disabled=false;tiraT='That didn’t work. Try again';b.textContent=tiraT}}
+/* cartão no topo de Progress e lista em Swaps */
+function amigosP(){const o=$('amP'),n=AMG.length,of=AMG.filter(ofertaDe).length;o.innerHTML=`<span><b>Friends</b><small>${!quem?'Add friends, compare progress and trade':n?`${n===1?'1 friend':`${n} friends`}. See everyone’s progress`:'Invite someone to compare and trade'}</small></span><span class="ir avz">${of?`<span class="selA">${of===1?'1 offer':`${of} offers`}</span>`:AMG.slice(0,3).map(avA).join('')}</span>`}
+function negociosS(){const o=$('negS');if(!pronto){o.innerHTML='';return}if(con?.uid)abreNuvem();
+  o.innerHTML=!quem?'<p>Choose what you give and what you get. When you both choose the same trade, the stickers change hands.</p><div class="acoes" style="justify-content:flex-start;margin-top:12px"><button type="button" class="b v" data-a="lista">Add friends</button></div>'
+   :!AMG.length?`<p>${amE==='regras'?AMT.regras:amE?'Connect with a friend to start trading.':'Loading your friends…'}</p><div class="acoes" style="justify-content:flex-start;margin-top:12px"><button type="button" class="b v" data-a="lista">Add friends</button></div>`
+   :`<p>Choose a friend. When you both choose the same trade, the stickers change hands.</p><ul class="negL">${[...AMG].sort((a,b)=>ofertaDe(b)-ofertaDe(a)||!!b.minha-!!a.minha).map(a=>`<li><button type="button" data-neg="${a.id}">${avA(a)}<b>${esc(nomeA(a))}</b><span class="st">${ofertaDe(a)?'<span class="selA">Sent you an offer</span>':a.minha?'Waiting for an answer':'Start a trade'}</span></button></li>`).join('')}</ul>`}
+/* página de uma troca. esc1 = rascunho {id, da, quer, tda, tq, md, mq} */
+const FILT=24;
+function rasc(a){if(esc1?.id!==a.id)esc1={id:a.id,da:[...(a.minha?.da||[])],quer:[...(a.minha?.quer||[])],tda:false,tq:false,md:FILT,mq:FILT,ed:!a.minha,m:''};return esc1}
+function negocio(){const o=$('negocio'),a=oAmigo();if(!pronto||!a){o.innerHTML='<div class="setas2"><button type="button" class="b c" data-a="swaps">Back to Swaps</button></div><p>Loading…</p>';if(amE==='ok'&&pronto)location.hash='swaps';return}
+  const e=rasc(a),nm=esc(nomeA(a)),lado=(t,l)=>`<div><h4>${t}</h4>${pq(l)}</div>`,cab=`<div class="setas2"><button type="button" class="b c" data-a="swaps">Back to Swaps</button></div><div class="amT">${avA(a)}<h2>Trade with ${nm}</h2></div>${AMT[amE]?`<p><b>${AMT[amE]}</b></p>`:''}<p id="neM" role="status" style="font-weight:700">${esc(e.m)}</p>`;
+  if(!a.p){o.innerHTML=cab+'<p>You can trade once your friend opens the app.</p>';return}
+  let h=cab;const pode=a.dela&&a.dela.quer.every(i=>extMeu(a,i)>=a.dela.quer.filter(k=>k===i).length);
+  if(a.dela)h+=`<div class="of dela"><h3>${nm}’s offer</h3><div class="duas">${lado('You get',a.dela.da)}${lado('You give',a.dela.quer)}</div>${pode?'':'<p>You no longer have all the spares they want.</p>'}<div class="acoes" style="justify-content:flex-start">${pode?'<button type="button" class="b v" data-n="aceita">Accept trade</button>':''}<button type="button" class="b c" data-n="recusa">Decline</button></div></div>`;
+  if(a.minha&&!e.ed){h+=`<div class="of"><h3>Your offer</h3><div class="duas">${lado('You get',a.minha.quer)}${lado('You give',a.minha.da)}</div><p>${a.dela?'Your offers are different, so there’s no trade yet. Accept theirs, or change yours to match.':`Waiting for ${nm} to choose the same trade. Your spares are set aside until then.`}</p><div class="acoes" style="justify-content:flex-start;margin-top:10px"><button type="button" class="b" data-n="muda">Change offer</button><button type="button" class="b c" data-n="retira">Cancel offer</button></div></div>`;o.innerHTML=h;return}
+  const ordem=(f)=>(x,y)=>f(y)-f(x)||y.r-x.r||x.n-y.n,falD=x=>!qA(a,x.id),falQ=x=>!Q(x.id);
+  const D=CROMOS.filter(x=>(extMeu(a,x.id)||e.da.includes(x.id))&&(e.tda||falD(x)||e.da.includes(x.id))).sort(ordem(falD)),G=CROMOS.filter(x=>(extA(a,x.id)||e.quer.includes(x.id))&&(e.tq||falQ(x)||e.quer.includes(x.id))).sort(ordem(falQ));
+  const li=(l,sel,k,max,nota)=>l.length?`<div class="esL">${l.slice(0,max).map(x=>`<button type="button" class="k" data-${k}="${x.id}" aria-pressed="${sel.includes(x.id)}" aria-label="${esc(x.nome)}, ${esc(x.e.nome)}, ${NIV[x.r]}">${nota(x)?`<span class="fita">${nota(x)}</span>`:''}${cromo(x)}<small>${esc(x.e.nome)}</small></button>`).join('')}</div>${l.length>max?`<button type="button" class="b c" data-n="mais${k}">Show more</button>`:''}`:'';
+  const alt=(k,v,t1)=>`<div class="alt"><button type="button" data-n="${k}0" aria-pressed="${!v}">${t1}</button><button type="button" data-n="${k}1" aria-pressed="${v}">All spares</button></div>`;
+  h+=`<h3>You give</h3><p>Your spares${e.tda?'':` that ${nm} is missing`}.</p>${alt('d',e.tda,'They’re missing')}${li(D,e.da,'d',e.md,x=>e.tda&&falD(x)?'Missing':'')||`<p>${e.tda?'You don’t have any spares yet.':`None of your spares are missing from ${nm}’s album.`}</p>`}
+    <h3>You get</h3><p>${nm}’s spares${e.tq?'':' that you’re missing'}.</p>${alt('q',e.tq,'You’re missing')}${li(G,e.quer,'q',e.mq,x=>e.tq&&falQ(x)?'Missing':'')||`<p>${e.tq?`${nm} doesn’t have any spares yet.`:`None of ${nm}’s spares are missing from your album.`}</p>`}
+    ${!e.da.length&&!e.quer.length&&!a.minha?'':`<div class="neB"><span>Give ${e.da.length}, get ${e.quer.length}</span><span class="acoes">${a.minha?'<button type="button" class="b c" data-n="volta">Back</button>':''}<button type="button" class="b v" data-n="envia" ${e.da.length&&e.quer.length?'':'disabled'}>${a.minha?'Update offer':'Send offer'}</button></span></div>`}`;
+  o.innerHTML=h}
+let negOc=false;
+async function propoe(a,da,quer){const e=rasc(a);if(negOc)return;negOc=true;e.m='Sending…';negocio();da=ordL(da);quer=ordL(quer);let aviso2='';
+  try{for(const i of new Set(da))if(extMeu(a,i)<1){aviso2=`You no longer have a spare ${TODOS[i].nome}.`;throw 0}
+    const p=okPerf(await NUVEM.perfil(a.uid));if(p)a.p=p;for(const i of quer)if(extA(a,i)<1){aviso2=`${nomeA(a)} no longer has a spare ${TODOS[i].nome}.`;throw 0}
+    const n=S.nt.n[a.id]||0;if(a.n!==n){aviso2='This trade just changed. Check it and try again.';throw 0}
+    const r=await NUVEM.propoe(a.id,quem.uid,n,da,quer);if(r.mudou){aviso2='This trade just changed. Check it and try again.';throw 0}
+    if(r.ok){a.minha={da,quer};S.nt.res[a.id]=da;reserva();sozinho(gravaS);e.ed=false;e.m='Offer sent.'}else{e.m='';e.ed=true}}
+  catch(x){e.m=aviso2||(/permission/i.test(x?.code||'')?AMT.regras:'That didn’t go through. Check your connection and try again.')}
+  finally{negOc=false;negocio();agendaAm(50,true)}}
+async function negAcao(q){const a=oAmigo();if(!a)return;const e=rasc(a);
+  if(q==='envia')return propoe(a,e.da,e.quer);if(q==='aceita'&&a.dela)return propoe(a,a.dela.quer,a.dela.da);
+  if(q==='muda'){e.ed=true;e.da=[...a.minha.da];e.quer=[...a.minha.quer];e.m=''}else if(q==='volta')e.ed=false;else if(q==='d0'||q==='d1')e.tda=q==='d1';else if(q==='q0'||q==='q1')e.tq=q==='q1';else if(q==='maisd')e.md+=48;else if(q==='maisq')e.mq+=48;
+  else if((q==='retira'||q==='recusa')&&!negOc){negOc=true;try{await NUVEM.retira(a.id,quem.uid,a.n,q==='recusa');if(q==='recusa')a.dela=null;if(q==='retira'||a.minha){a.minha=null;delete S.nt.res[a.id];reserva();sozinho(gravaS)}esc1=null;rasc(a).m=q==='recusa'?'Offer declined.':'Offer cancelled.'}catch{e.m='That didn’t work. Check your connection and try again.'}finally{negOc=false;agendaAm(50,true)}}
+  negocio()}
+for(const i of['amigos','amigo','negocio','swaps'])$(i).addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.a)amAcao(d.a,b);else if(d.am&&i==='amigos'){amAtual=d.am;tiraP='';location.hash='friend'}else if(d.neg){amAtual=d.neg;esc1=null;location.hash='trade'}else if(d.tira)tiraA(b);else if(d.n)negAcao(d.n);
+  else if(i==='negocio'&&(d.d||d.q)){const e=esc1,l=d.d?e.da:e.quer,k=+(d.d||d.q),j=l.indexOf(k);if(j>=0)l.splice(j,1);else if(l.length<MAXT)l.push(k);else{e.m=`You can choose up to ${MAXT} on each side.`;return negocio()}e.m='';const f=d.d?`[data-d="${k}"]`:`[data-q="${k}"]`;negocio();$('negocio').querySelector(f)?.focus({preventScroll:true})}});
+/* convite recebido por link */
+{const c=new URLSearchParams(location.search).get('invite');if(c){const k=limpaCod(c);if(k.length===12){convP=k;por('onze-convite',k)}try{history.replaceState(null,'',location.pathname+(k.length===12?'#friends':location.hash))}catch{}}}
 
 /* ---------- som ---------- */
 let ac;function ruido(d,f,v){if(mudo)return;try{ac??=new AudioContext();const n=ac.sampleRate*d,b=ac.createBuffer(1,n,ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*(1-i/n)**2;const s=ac.createBufferSource(),l=ac.createBiquadFilter(),g=ac.createGain();l.type='bandpass';l.frequency.value=f;g.gain.value=v;s.buffer=b;s.connect(l).connect(g).connect(ac.destination);s.start()}catch{}}
@@ -318,24 +442,23 @@ const abreD=h=>{$('dlgC').innerHTML=h+'<div class="acoes"><button class="b c" da
 const opcoes=i=>TROCAS.map(([n,s])=>({n,r:TODOS[i].r+s,ok:extra(i)>=n,l:TODOS[i].e.cromos.filter(x=>x.r===TODOS[i].r+s&&!Q(x.id))})).filter(o=>o.r<=3);
 const selo=r=>`<span class="niv niv${r}">${NIV[r]}</span>`;
 function detalhe(i,trocar){const x=TODOS[i],q=pronto?Q(i):0,d=extra(i);
-  let h=(q||MINHA.has(i)?cromo(x):`<div class="lugar vz"><span class="num">${x.n}</span><span>${esc(x.nome)}</span></div>`)+`<h3>${esc(x.nome)}</h3><p>${selo(x.r)}</p><p>Number ${x.n}, ${esc(x.e.nome)}, ${esc(ger(GERACOES[x.e.g]))}. ${x.t==='j'?`${POS[x.pos]}. `:''}${q?(d?`You have ${d} spare.`:'No spares.'):'Missing.'}</p>`;
-  if(d){const o=opcoes(i);h+=o.length?o.map(o=>`<h4>${o.n} spares for ${selo(o.r)}</h4>`+(!o.ok?`<p>You need ${o.n-d} more.</p>`:o.l.length?`<div class="ops">${o.l.map(y=>`<button data-t="${i},${y.id},${o.n}">${esc(y.nome)}</button>`).join('')}</div>`:'<p>You’re not missing any of this rarity in this team.</p>')).join(''):'<p>This is the top rarity, so spares can only go to friends.</p>';
-    h+=`<h4>Friends</h4><p>Create a code and send it. The spare leaves your collection straight away.</p><div class="ops"><button data-v="${i}">Send a spare</button></div>`}
+  let h=(q||MINHA.has(i)?cromo(x):`<div class="lugar vz"><span class="num">${x.n}</span><span>${esc(x.nome)}</span></div>`)+`<h3>${esc(x.nome)}</h3><p>${selo(x.r)}</p><p>Number ${x.n}, ${esc(x.e.nome)}, ${esc(ger(GERACOES[x.e.g]))}. ${x.t==='j'?`${POS[x.pos]}. `:''}${q?(d?`You have ${d} spare.`:'No spares.')+(RSV.get(i)?` ${RSV.get(i)} set aside for a trade.`:''):'Missing.'}</p>`;
+  if(d){const o=opcoes(i);h+=o.length?o.map(o=>`<h4>${o.n} spares for ${selo(o.r)}</h4>`+(!o.ok?`<p>You need ${o.n-d} more.</p>`:o.l.length?`<div class="ops">${o.l.map(y=>`<button data-t="${i},${y.id},${o.n}">${esc(y.nome)}</button>`).join('')}</div>`:'<p>You’re not missing any of this rarity in this team.</p>')).join(''):'<p>This is the top rarity, so spares can only be traded with friends.</p>';
+    h+=`<h4>Friends</h4><p>Trade it for a sticker one of your friends has to spare.</p><div class="ops"><button data-am>Trade with a friend</button></div>`}
   h+=`<h4>Picture</h4><div class="ops"><button data-im="${i}">${MINHA.has(i)?'Change picture':'Use my own picture'}</button>${MINHA.has(i)?`<button data-ix="${i}">${BASE.has(i)?'Back to the album picture':'Back to the drawing'}</button>`:''}</div>`;
   abreD(h)}
 function troca(i,j,n){const o=opcoes(i).find(o=>o.n===n);if(!pronto||!o?.ok||!o.l.some(x=>x.id===j))return;poeQ(i,Q(i)-n);poeQ(j,1);S.g.c.tr++;if(TODOS[i].r===0&&TODOS[j].r===3)S.g.c.t7++;grava();$('dlg').close();vaiPara(j)}
 
 /* ---------- amigos: um código por cópia enviada ---------- */
+/* códigos antigos: já não se criam, mas os que andam por aí ainda se podem usar */
 const soma=s=>(hash('onze|'+s)%46656).toString(36).padStart(3,'0');
-function envia(i){if(!pronto||extra(i)<1)return;const c=i.toString(36).padStart(3,'0')+[...crypto.getRandomValues(new Uint8Array(7))].map(b=>(b%36).toString(36)).join(''),cod='OP-'+(c+soma(c)).toUpperCase();
-  poeQ(i,Q(i)-1);S.env=[[cod,i],...S.env].slice(0,40);S.g.c.env++;grava();tudo();abreD(`${cromo(TODOS[i])}<h3>Code created</h3><p>Send it to one friend only. Whoever uses it gets ${esc(TODOS[i].nome)}.</p><p style="margin:12px 0;font-weight:700;font-size:20px;overflow-wrap:anywhere">${cod}</p><button class="b v" data-cp="${cod}">Copy code</button>`)}
 function recebe(){const m=$('codM'),c=$('cod').value.trim().toLowerCase().replace(/^op-/,'');if(!pronto)return;const i=parseInt(c.slice(0,3),36),x=TODOS[i];
   if(!/^[0-9a-z]{13}$/.test(c)||soma(c.slice(0,10))!==c.slice(10)||!x||!CROMOS.includes(x)){m.textContent='That code isn’t valid.';return}
   if(S.rec.includes(c)){m.textContent='You’ve already used this code.';return}
   const nv=!Q(i);if(!S.env.some(e=>e[0].toLowerCase()==='op-'+c))S.g.c.rec++;S.rec=[...S.rec,c];S.env=S.env.filter(e=>e[0].toLowerCase()!=='op-'+c);poeQ(i,Q(i)+1);grava();$('cod').value='';tudo();m.textContent=`You got ${x.nome}, ${x.e.nome}.`+(nv?' It’s ready to glue.':' It’s a duplicate.')}
 const copiar=async(t,ok)=>{try{await navigator.clipboard.writeText(t);ok('Copied')}catch{ok('Select the text and copy it')}};
 /* estado de um repetido: d cópias a mais, raridade r -> próxima troca */
-const estado=(r,d,ha=()=>true)=>{const p=TROCAS.filter(([,u])=>r+u<=3);if(!p.length)return'<span class="est">Top rarity: send it to a friend</span>';const q=p.filter(([,u])=>ha(r+u));if(!q.length)return'<span class="est">Nothing left to swap for in this team</span>';
+const estado=(r,d,ha=()=>true)=>{const p=TROCAS.filter(([,u])=>r+u<=3);if(!p.length)return'<span class="est">Top rarity: trade it with a friend</span>';const q=p.filter(([,u])=>ha(r+u));if(!q.length)return'<span class="est">Nothing left to swap for in this team</span>';
   const ja=q.filter(([n])=>d>=n).at(-1),px=q.find(([n])=>d<n);return(ja?`<span class="est sim">Swap for ${NIV[r+ja[1]]}</span>`:'')+(px?`<span class="mb"><i style="width:${d/px[0]*100}%"></i></span><span class="est">${d} of ${px[0]} for ${NIV[r+px[1]]}</span>`:'')};
 const falta=x=>r=>x.e.cromos.some(y=>y.r===r&&!Q(y.id));
 const ficha2=(x,d,ha)=>`<span class="fita">${d} spare${d===1?'':'s'}</span>${cromo(x)}${legenda(x)}${estado(x.r,d,ha)}`;
@@ -344,14 +467,15 @@ function exemplo(){const l=EQ.map(e=>[0,1,2,3].map(r=>{const c=e.cromos.filter(x
     um=r=>{const c=CROMOS.filter(x=>x.t==='j'&&x.r===r);return c.find(x=>IMG.has(x.id))||c[0]},EX=l.find(l=>l.every(x=>IMG.has(x.id)))||(IMG.size?[0,1,2,3].map(um):l[0]||[0,1,2,3].map(um));
   $('exL').innerHTML=[[EX[0],1],[EX[0],3],[EX[1],4],[EX[2],3],[EX[3],1]].map(([x,d])=>`<div>${ficha2(x,d)}</div>`).join('');
   $('regra').innerHTML=TROCAS.map(([n,u])=>`<div class="reg"><p>${n} spares: ${u} ${u===1?'rarity':'rarities'} up</p><div class="cx"><span class="fita">${n} spares</span><div class="pilha2">${cromo(EX[0])}</div>${selo(0)}</div><span class="seta-g" aria-hidden="true">→</span><div class="cx">${cromo(EX[u])}<span style="display:block;height:10px"></span>${selo(u)}</div></div>`).join('')}
-function swaps(){exemplo();const l=pronto?CROMOS.filter(x=>extra(x.id)).sort((a,b)=>extra(b.id)-extra(a.id)||a.n-b.n):[],n=l.reduce((s,x)=>s+extra(x.id),0),t=l.filter(x=>opcoes(x.id).some(o=>o.ok&&o.l.length)).length;$('repT').textContent=n===1?'1 spare':`${n} spares`;
-  $('repS').textContent=n?`${t} ready to swap. Tap a sticker to swap it or send it to a friend.`:'You don’t have any spares yet. They appear here when a pack gives you a sticker you already own.';$('exC').hidden=n>0;
+function swaps(){exemplo();negociosS();const l=pronto?CROMOS.filter(x=>extra(x.id)).sort((a,b)=>extra(b.id)-extra(a.id)||a.n-b.n):[],n=l.reduce((s,x)=>s+extra(x.id),0),t=l.filter(x=>opcoes(x.id).some(o=>o.ok&&o.l.length)).length;$('repT').textContent=n===1?'1 spare':`${n} spares`;
+  $('repS').textContent=n?`${t} ready to swap. Tap a sticker to see what you can swap it for.`:'You don’t have any spares yet. They appear here when a pack gives you a sticker you already own.';$('exC').hidden=n>0;
   $('repL').innerHTML=l.slice(0,300).map(x=>`<button data-i="${x.id}" aria-label="${esc(x.nome)}, ${extra(x.id)} spare">${ficha2(x,extra(x.id),falta(x))}</button>`).join('');
-  $('envs').innerHTML=S?.env.length?`<h3>Recently sent</h3><p>Sent one by mistake? If nobody has used the code, redeem it yourself.</p><ul>${S.env.slice(0,10).map(([c,i])=>`<li><code>${esc(c)}</code> ${esc(TODOS[i]?.nome||'')}</li>`).join('')}</ul>`:''}
+  $('envs').innerHTML=S?.env.length?`<h4>Codes you sent</h4><p>If nobody has used a code, redeem it yourself to get the sticker back.</p><ul>${S.env.slice(0,10).map(([c,i])=>`<li><code>${esc(c)}</code> ${esc(TODOS[i]?.nome||'')}</li>`).join('')}</ul>`:''}
 const pct=(a,b)=>{const p=b?a/b*100:0;return(p>0&&p<10?Math.max(.1,Math.floor(p*10)/10):Math.floor(p))+'%'};
+const porNivel=tem=>NIV.map((nm,r)=>{const l=CROMOS.filter(x=>x.r===r),c=l.filter(tem).length;return `<div class="niv niv${r}"><span>${nm}</span><b>${pct(c,l.length)}</b><i class="tr"><i style="width:${c/l.length*100}%"></i></i><small>${c} of ${l.length}</small></div>`}).join('');
+const porGer=(tem,tag)=>GERACOES.map((g,k)=>{const l=CROMOS.filter(x=>x.e.g===k),c=l.filter(tem).length;return `<${tag} class="cad" data-c="${k}"><span>${esc(ger(g))}</span><span class="barra"><i style="width:${c/l.length*100}%"></i></span><span class="pc"><b>${pct(c,l.length)}</b> <small>${c}/${l.length}</small></span></${tag}>`}).join('');
 function progress(){const tem=x=>S&&colado(x.id),n=CROMOS.filter(tem).length;$('totT').textContent=pct(n,CROMOS.length)+' complete';$('totS').textContent=`${n} of ${CROMOS.length} stickers glued.`+(S?` Packs opened: ${S.abertas}.`:'');
-  $('niveis').innerHTML=NIV.map((nm,r)=>{const l=CROMOS.filter(x=>x.r===r),c=l.filter(tem).length;return `<div class="niv niv${r}"><span>${nm}</span><b>${pct(c,l.length)}</b><i class="tr"><i style="width:${c/l.length*100}%"></i></i><small>${c} of ${l.length}</small></div>`}).join('');
-  $('cads').innerHTML=GERACOES.map((g,k)=>{const l=CROMOS.filter(x=>x.e.g===k),c=l.filter(tem).length;return `<button data-c="${k}"><span>${esc(ger(g))}</span><span class="barra"><i style="width:${c/l.length*100}%"></i></span><span class="pc"><b>${pct(c,l.length)}</b> <small>${c}/${l.length}</small></span></button>`}).join('');
+  $('niveis').innerHTML=porNivel(tem);$('cads').innerHTML=porGer(tem,'button');amigosP();
   $('som').textContent=mudo?'Turn sound on':'Turn sound off'}
 
 /* ---------- imagens do utilizador: guardadas no IndexedDB deste dispositivo, nunca enviadas ---------- */
@@ -433,7 +557,7 @@ function pedeReset(){let certo=false;
   abreD(`<h3 tabindex="-1" autofocus style="outline:0">Reset your collection?</h3><p>This clears your ${contaC(()=>1)} glued stickers, spares, teams, bonus packs, medals and level. Your profile and pictures stay. You start with today’s ${POR_DIA} packs.${quem?' This also resets your account and your other devices.':''}</p><p style="margin-top:10px"><b>This can’t be undone.</b> Copy the backup code first if you may want this collection back.</p><div class="ops"><button type="button" id="rCop">Copy backup code</button></div><textarea id="rCod" readonly hidden aria-label="Backup code"></textarea><div class="acoes"><button type="button" class="b" id="rSim" style="background:var(--verm)">Reset collection</button></div>`);
   $('rCop').onclick=()=>{$('rCod').hidden=false;$('rCod').value=codigoS();$('rCod').select();copiar($('rCod').value,t=>$('rCop').textContent=t)};
   $('rSim').onclick=e=>{e.stopPropagation();if(!certo){certo=true;$('rSim').textContent='Confirm: delete everything';return}
-    const p=S.perfil,q=S.eqp;clearTimeout(tJ);J=null;abertos=null;entra(0);S=novo();if(p)S.perfil=p;if(q)S.eqp=q;preparaG();grava();$('dlg').close();location.hash='packs';tudo();recado(`New collection! You have ${S.saq} packs to open.`)}}
+    const p=S.perfil,q=S.eqp,nt=S.nt;if(quem)for(const k in nt.res)NUVEM.retira(k,quem.uid,nt.n[k]||0,false).catch(()=>{});nt.res={};clearTimeout(tJ);J=null;abertos=null;entra(0);S=novo();S.nt=nt;if(p)S.perfil=p;if(q)S.eqp=q;preparaG();grava();$('dlg').close();location.hash='packs';tudo();recado(`New collection! You have ${S.saq} packs to open.`)}}
 function escolheJog(){const at=edita.jog?jogador(edita.jog).e:EQ[eq];
   abreD(`<h3 tabindex="-1" autofocus style="outline:0">Choose a player</h3><div class="ej"><label for="ejN">Name</label><input id="ejN" type="search" autocomplete="off" placeholder="Search all teams"><label for="ejE">Team</label><select id="ejE">${GERACOES.map((g,k)=>`<optgroup label="${esc(ger(g))}">${EQ.map((e,i)=>e.g===k?`<option value="${i}"${e===at?' selected':''}>${esc(e.nome)}</option>`:'').join('')}</optgroup>`).join('')}</select></div><p id="ejM" role="status"></p><div id="ejL"></div>`);
   const lim=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -513,12 +637,12 @@ $('tApaga').onclick=()=>{if(!apagar){apagar=true;$('tApaga').textContent='Confir
    c: contagens; m: medalhas {id:dia}; s: desafios da semana; o: dia do último prémio de jogo; v: vitórias em dias seguidos; vg: gerações vencidas */
 const nInt=(x,m=1e6)=>Number.isInteger(x)&&x>=0?Math.min(x,m):0,okDia=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)?x:'',serie=x=>({u:okDia(x?.u),n:nInt(x?.n)});
 const okPr=x=>x&&(x.t==='e'||x.t==='n'||x.t==='g'&&GERACOES[x.g]);
-function limpaG(g){const c={};for(const k of['tr','t7','env','rec','jg','vit','l2'])c[k]=nInt(g?.c?.[k]);const m={};for(const x of MEDALHAS)if(okDia(g?.m?.[x.id]))m[x.id]=g.m[x.id];
+function limpaG(g){const c={};for(const k of['tr','t7','env','rec','jg','vit','l2','am'])c[k]=nInt(g?.c?.[k]);const m={};for(const x of MEDALHAS)if(okDia(g?.m?.[x.id]))m[x.id]=g.m[x.id];
   return{nv:nInt(g?.nv),pg:Array.isArray(g?.pg)?[...new Set(g.pg)].filter(k=>EQ.some(e=>e.k===k)):[],pr:Array.isArray(g?.pr)?g.pr.filter(okPr).map(x=>x.t==='g'?{t:'g',g:x.g}:{t:x.t}).slice(0,300):[],d:serie(g?.d),v:serie(g?.v),o:okDia(g?.o),c,m,
     vg:Array.isArray(g?.vg)?[...new Set(g.vg)].filter(k=>GERACOES[k]):[],s:okDia(g?.s?.id)&&Array.isArray(g.s.l)&&g.s.l.length===3&&g.s.l.every(d=>DESAFIOS[d?.t]&&DESAFIOS[d.t].ok(d.a))?{id:g.s.id,l:g.s.l.map(d=>({t:d.t,a:d.a,f:!!d.f})),p:!!g.s.p}:null}}
 /* o que já estava feito antes desta versão (ou da cópia reposta) não dá packs */
 function semPremio(g){g.nv=Math.max(g.nv,nivelEu().n);for(const e of EQ)if(nEq(e)===e.cromos.length&&!g.pg.includes(e.k))g.pg.push(e.k)}
-function preparaG(){const havia=!!S.g;S.g=limpaG(S.g);if(havia)return;semPremio(S.g);S.g.c.env=S.env.length;S.g.c.rec=S.rec.length;const n=medalhas();if(n.length)recado(n.length===1?`You already earned a medal: ${n[0].nome}`:`You already earned ${n.length} medals. See them in your profile.`)}
+function preparaG(){S.nt=limpaNt(S.nt);reserva();const havia=!!S.g;S.g=limpaG(S.g);if(havia)return;semPremio(S.g);S.g.c.env=S.env.length;S.g.c.rec=S.rec.length;const n=medalhas();if(n.length)recado(n.length===1?`You already earned a medal: ${n[0].nome}`:`You already earned ${n.length} medals. See them in your profile.`)}
 const gerAcaso=()=>Math.random()*GERACOES.length|0;
 function avalia(){const g=S.g;if(!g)return;const n=nivelEu().n;
   while(g.nv<n){g.nv++;const k=gerAcaso();g.pr.push({t:'g',g:k});recado(`Level ${g.nv}! You won a ${ger(GERACOES[k])} pack.`)}
@@ -563,8 +687,8 @@ const MEDALHAS=[
 ['t1','Swaps','First swap','Swap your spares once',ate(()=>S.g.c.tr,1)],
 ['t25','Swaps','Trader','Make 25 swaps',ate(()=>S.g.c.tr,25)],
 ['t7','Swaps','From dust to glory','Swap 7 bronze spares for a legendary',ate(()=>S.g.c.t7,1)],
-['env','Swaps','Generous','Send a sticker to a friend',ate(()=>S.g.c.env,1)],
-['rec','Swaps','Good friends','Redeem a friend’s sticker',ate(()=>S.g.c.rec,1)],
+['env','Swaps','Fair trade','Trade with a friend',ate(()=>Math.max(S.g.c.am,S.g.c.env),1)],
+['rec','Swaps','Good friends','Make 10 trades with friends',ate(()=>S.g.c.am,10)],
 ['time1','My Team','Full squad','Build a team with 11 starters and 5 substitutes',()=>[Math.max(0,...osTimes().map(m=>[...m.t,...m.b].filter(i=>i!==null).length)),11+NBANCO]],
 ['time10','My Team','Head coach','Complete 10 full squads',()=>[osTimes().filter(m=>[...m.t,...m.b].every(i=>i!==null)).length,MAX_TIMES]],
 ['ouro','My Team','Golden eleven','Line up 11 golds',melhorOnze(l=>l.filter(x=>x.r===2).length,11)],
@@ -726,19 +850,19 @@ function casa(){const g=S?CROMOS.filter(x=>colado(x.id)):[],p=S?EQ.reduce((t,e)=
    +l('album','#17694a','Album',ok?`${cheias()} of ${EQ.length} pages full`:'',`<div class="tres">${[0,1,2].map(i=>top[i]?`<div>${cromo(top[i])}</div>`:'<div class="vago"></div>').join('')}</div>`)
    +l('team','#b8330f','My Team',ok?(nt===1?'1 team':nt?`${nt} teams`:'Build your eleven'):'',`<svg viewBox="0 0 150 150" aria-hidden="true"><g fill="none" stroke="#fff8e6" stroke-width="4" opacity=".55"><path d="M18 12H132V138H18ZM18 75H132M50 138V116H100V138M50 12V34H100V12"/><circle cx="75" cy="75" r="17"/></g><g fill="#ffc93c">${[[75,126],[32,100],[60,106],[90,106],[118,100],[75,86],[42,66],[108,66],[75,52],[52,28],[98,28]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="8"/>`).join('')}</g></svg>`)
    +l('match','#8c1c3a','Match',ok?(S.g.o===hoje()?'Won today':esc(equipaDia().nome)):'',ok?`<div class="brasH">${brasao(equipaDia())}</div>`:'')
-   +l('swaps','#6b2d7b','Swaps',ok?(rep===1?'1 spare':rep?`${rep} spares`:'No spares yet'):'',`<svg viewBox="0 0 220 150" aria-hidden="true">${carta('#d9975b',62,75,-8)}${carta('#ffc93c',158,75,8)}<g fill="none" stroke="#fff8e6" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M86 16Q110 4 134 16M124 5l11 11-14 8M134 134Q110 146 86 134M96 145L85 134l14-8"/></g></svg>`)
+   +l('swaps','#6b2d7b','Swaps',ok?(AMG.some(ofertaDe)?'Trade offer waiting':rep===1?'1 spare':rep?`${rep} spares`:'No spares yet'):'',`<svg viewBox="0 0 220 150" aria-hidden="true">${carta('#d9975b',62,75,-8)}${carta('#ffc93c',158,75,8)}<g fill="none" stroke="#fff8e6" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M86 16Q110 4 134 16M124 5l11 11-14 8M134 134Q110 146 86 134M96 145L85 134l14-8"/></g></svg>`)
    +l('progress','#1f4fa3','Progress',ok?`${g.length} of ${CROMOS.length} glued`:'',`<svg viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="58" fill="none" stroke="#ffffff38" stroke-width="16"/>${f?`<circle cx="75" cy="75" r="58" fill="none" stroke="#ffc93c" stroke-width="16" pathLength="100" stroke-dasharray="${f*100} 100" transform="rotate(-90 75 75)"/>`:''}<text x="75" y="86" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="34" fill="#fff8e6">${pct(g.length,CROMOS.length)}</text></svg>`);
   const[t,b,fn]=!ok?['','',null]:p?[p===1?'1 sticker to glue':`${p} stickers to glue`,'Glue',()=>$('falta').click()]:!g.length?['Your album is empty','Open a pack',()=>location.hash='packs']:['','',null];
   atalho=fn;$('dica').hidden=!fn;$('dica').innerHTML=`<span>${esc(t)}</span><b>${b}</b>`}
 
 /* ---------- navegação ---------- */
-const ROTA={album:'indice',page:'album'},VIS=['home','packs','indice','album','team','match','swaps','progress','profile'];
-const vista=()=>{const v=location.hash.slice(1);return ROTA[v]||(v!=='indice'&&VIS.includes(v)?v:'home')};
+const ROTA={album:'indice',page:'album',friends:'amigos',friend:'amigo',trade:'negocio'},MENU={indice:'album',amigos:'progress',amigo:'progress',negocio:'swaps'},VIS=['home','packs','indice','album','team','match','swaps','progress','profile','amigos','amigo','negocio'];
+const vista=()=>{const v=location.hash.slice(1);return ROTA[v]||(!Object.values(ROTA).includes(v)&&VIS.includes(v)?v:'home')};
 function tudo(){veste();chapa();const v=vista(),n=S?CROMOS.filter(x=>colado(x.id)).length:0,p=S?EQ.reduce((s,e)=>s+pend(e),0):0;
   {$('progT').textContent=`${n} of ${CROMOS.length} glued`;$('progB').style.width=n/CROMOS.length*100+'%'}$('falta').hidden=!p;$('falta').textContent=`${p} to glue`;
-  if(v==='home')casa();else if(v==='packs'){if(!$('pack').classList.contains('r'))packs()}else if(v==='indice')indice();else if(v==='album')pagina();else if(v==='swaps')swaps();else if(v==='team')times();else if(v==='match')jogo();else if(v==='profile'){if(!edita||!$('pForm'))perfil()}else progress()}
+  if(v==='home')casa();else if(v==='packs'){if(!$('pack').classList.contains('r'))packs()}else if(v==='indice')indice();else if(v==='amigos')amigos();else if(v==='amigo')amigo();else if(v==='negocio')negocio();else if(v==='album')pagina();else if(v==='swaps')swaps();else if(v==='team')times();else if(v==='match')jogo();else if(v==='profile'){if(!edita||!$('pForm'))perfil()}else progress()}
 let antes='';
-function mostra(){const v=vista();if(v!=='profile')edita=null;if(antes&&antes!==v)scrollTo(0,0);antes=v;document.body.classList.toggle('casa',v==='home');for(const i of VIS)$(i).hidden=i!==v;for(const a of document.querySelectorAll('nav a'))a.hash==='#'+(v==='indice'?'album':v)?(a.setAttribute('aria-current','page'),a.parentNode.scrollLeft=a.offsetLeft-a.parentNode.offsetLeft-90):a.removeAttribute('aria-current');if(v!=='packs'&&abertos&&viradas===LOTE)abertos=null;(v==='album'?document.querySelector('#album .setas'):$('barra')).append($('falta'));tema();tudo()}
+function mostra(){const v=vista();if(v!=='profile')edita=null;if(antes&&antes!==v)scrollTo(0,0);antes=v;document.body.classList.toggle('casa',v==='home');for(const i of VIS)$(i).hidden=i!==v;for(const a of document.querySelectorAll('nav a'))a.hash==='#'+(MENU[v]||v)?(a.setAttribute('aria-current','page'),a.parentNode.scrollLeft=a.offsetLeft-a.parentNode.offsetLeft-90):a.removeAttribute('aria-current');if(v!=='packs'&&abertos&&viradas===LOTE)abertos=null;(v==='album'?document.querySelector('#album .setas'):$('barra')).append($('falta'));tema();tudo();if(['amigos','amigo','negocio','swaps','progress'].includes(v))agendaAm(50,true)}
 function vaiPara(i){eq=EQ.indexOf(TODOS[i].e);location.hash='page';mostra();$('folha').querySelector(`[data-i="${i}"]`)?.scrollIntoView({block:'center'})}
 const passa=d=>{eq=(eq+d+EQ.length)%EQ.length;pagina()};
 
@@ -762,14 +886,14 @@ $('gers').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.
   else if(d.tudo!=null)colaEq(EQ[+d.tudo]);else if(d.e!=null){eq=+d.e;location.hash='page'}
   else if(d.i!=null&&!b.disabled){b.disabled=true;b.classList.add('colou');setTimeout(()=>cola(+d.i),matchMedia('(prefers-reduced-motion:reduce)').matches?0:260)}};
 $('repL').onclick=e=>{const b=e.target.closest('[data-i]');if(b)detalhe(+b.dataset.i)};
-$('dlg').onclick=e=>{const b=e.target.closest('button');if(e.target===$('dlg')||b?.hasAttribute('data-f'))return $('dlg').close();if(!b)return;if(b.dataset.t)troca(...b.dataset.t.split(',').map(Number));else if(b.dataset.v)envia(+b.dataset.v);else if(b.dataset.im){alvoImg=+b.dataset.im;$('umaImg').click()}else if(b.dataset.ix)tiraImg(+b.dataset.ix);else if(b.dataset.cp)copiar(b.dataset.cp,t=>b.textContent=t)};
+$('dlg').onclick=e=>{const b=e.target.closest('button');if(e.target===$('dlg')||b?.hasAttribute('data-f'))return $('dlg').close();if(!b)return;if(b.dataset.t)troca(...b.dataset.t.split(',').map(Number));else if(b.dataset.am!=null){$('dlg').close();location.hash='swaps';scrollTo(0,0)}else if(b.dataset.im){alvoImg=+b.dataset.im;$('umaImg').click()}else if(b.dataset.ix)tiraImg(+b.dataset.ix);else if(b.dataset.cp)copiar(b.dataset.cp,t=>b.textContent=t)};
 $('recebe').onclick=recebe;$('cod').onkeydown=e=>{if(e.key==='Enter')recebe()};
 $('cads').onclick=e=>{const b=e.target.closest('[data-c]');if(b){gerAb=new Set([+b.dataset.c]);location.hash='album'}};
 $('inst').onclick=async()=>{try{const i=desk.install,s=await i.state();await(s==='installed'&&i.open?i.open():i.request())}catch{aviso('It didn’t install. Try the install option in the page’s menu in the Claude desktop app.')}};
 $('gera').onclick=()=>{if(!pronto)return;$('copia').value=codigoS();copiar($('copia').value,t=>$('copiaM').textContent=t+'.')};
 let confirma=false;$('repoe').onclick=()=>{let s;try{s=JSON.parse(atob($('copia').value.trim()))}catch{}if(!pronto||!valido(s)){$('copiaM').textContent='That code isn’t valid.';return}
   if(!confirma){confirma=true;$('repoe').textContent='Confirm: replace collection';$('copiaM').textContent='Your current collection will be replaced by the one in the code.';return}
-  confirma=false;$('repoe').textContent='Restore collection';if(!limpaPerfil(s.perfil)&&S.perfil)s.perfil=S.perfil;if(!Array.isArray(s.times)&&S.times)s.times=S.times;const velho=S.g,falta=!s.g;if(falta)s.g=velho;S=s;S.g=limpaG(S.g);if(falta)semPremio(S.g);J=null;grava();contaDias();tudo();$('copiaM').textContent='Collection restored.'};
+  confirma=false;$('repoe').textContent='Restore collection';if(!limpaPerfil(s.perfil)&&S.perfil)s.perfil=S.perfil;if(!Array.isArray(s.times)&&S.times)s.times=S.times;const velho=S.g,falta=!s.g;if(falta)s.g=velho;S=s;S.nt=limpaNt(S.nt);reserva();S.g=limpaG(S.g);if(falta)semPremio(S.g);J=null;grava();contaDias();tudo();$('copiaM').textContent='Collection restored.'};
 $('copia').oninput=()=>{confirma=false;$('repoe').textContent='Restore collection'};
 $('som').onclick=()=>{mudo=!mudo;por('onze-mudo',mudo?'1':'0');progress()};
 addEventListener('hashchange',mostra);document.addEventListener('visibilitychange',()=>{if(!document.hidden)contaDias()});setInterval(contaDias,60000);
