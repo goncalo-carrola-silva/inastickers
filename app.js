@@ -336,7 +336,7 @@ function amigosP(){const o=$('amP'),n=AMG.length,of=AMG.filter(ofertaDe).length;
 let swT='rep',mkF='falta',mkA='',mkN=60,meuN=60;
 const ordC=(x,y)=>y.r-x.r||x.n-y.n,mais=(l,n,k)=>l.length>n?`<button type="button" class="b c" data-sw="${k}">Show more</button>`:'';
 function negociosS(){const o=$('negS');$('repC').hidden=swT!=='rep';if(!pronto){o.innerHTML='';return}if(con?.uid)abreNuvem();const nO=ofertas();
-  $('swT').innerHTML=[['rep','My spares'],['meu','My market'],['deles','Friends’ market'],['prop','Offers']].map(([k,t])=>`<button type="button" data-sw="${k}" aria-pressed="${swT===k}">${t}${k==='prop'&&nO?` <span class="selA">${nO}</span>`:''}</button>`).join('');
+  $('swT').innerHTML=[['rep','Spare swap'],['meu','My market'],['deles','Friends’ market'],['prop','Offers']].map(([k,t])=>`<button type="button" data-sw="${k}" aria-pressed="${swT===k}">${t}${k==='prop'&&nO?` <span class="selA">${nO}</span>`:''}</button>`).join('');
   if(swT==='rep'){o.innerHTML='';return}
   const precisa=!quem?'<p>You need friends to trade with. Sign in and invite someone.</p><div class="acoes esq"><button type="button" class="b v" data-a="lista">Add friends</button></div>':!AMG.length?`<p>${amE==='regras'?AMT.regras:amE?'Connect with a friend to start trading.':'Loading your friends…'}</p><div class="acoes esq"><button type="button" class="b v" data-a="lista">Add friends</button></div>`:'';
   if(swT==='meu'){const l=CROMOS.filter(x=>extra(x.id)).sort(ordC),mk=new Set(S.mk),n=l.filter(x=>mk.has(x.id)).length;
@@ -467,8 +467,8 @@ const abreD=h=>{$('dlgC').innerHTML=h+'<div class="acoes"><button class="b c" da
 const opcoes=i=>TROCAS.map(([n,s])=>({n,r:TODOS[i].r+s,ok:extra(i)>=n,l:TODOS[i].e.cromos.filter(x=>x.r===TODOS[i].r+s&&!Q(x.id))})).filter(o=>o.r<=3);
 const selo=r=>`<span class="niv niv${r}">${NIV[r]}</span>`;
 function detalhe(i,trocar){const x=TODOS[i],q=pronto?Q(i):0,d=extra(i);
-  let h=(q||MINHA.has(i)?cromo(x):`<div class="lugar vz"><span class="num">${x.n}</span><span>${esc(x.nome)}</span></div>`)+`<h3>${esc(x.nome)}</h3><p>${selo(x.r)}</p><p>Number ${x.n}, ${esc(x.e.nome)}, ${esc(ger(GERACOES[x.e.g]))}. ${x.t==='j'?`${POS[x.pos]}. `:''}${q?(d?`You have ${d} spare.`:'No spares.')+(RSV.get(i)?` ${RSV.get(i)} set aside for a trade.`:''):'Missing.'}</p>`;
-  if(d){const o=opcoes(i);h+=o.length?o.map(o=>`<h4>${o.n} spares for ${selo(o.r)}</h4>`+(!o.ok?`<p>You need ${o.n-d} more.</p>`:o.l.length?`<div class="ops">${o.l.map(y=>`<button data-t="${i},${y.id},${o.n}">${esc(y.nome)}</button>`).join('')}</div>`:'<p>You’re not missing any of this rarity in this team.</p>')).join(''):'<p>This is the top rarity, so spares can only be traded with friends.</p>';
+  let h=(q||MINHA.has(i)?cromo(x):`<div class="lugar vz"><span class="num">${x.n}</span><span>${esc(x.nome)}</span></div>`)+`<h3>${esc(x.nome)}</h3><p>${selo(x.r)}</p><p>Number ${x.n}, ${esc(x.e.nome)}, ${esc(ger(GERACOES[x.e.g]))}. ${x.t==='j'?`${POS[x.pos]}. `:''}${q?(d?`You have ${d} ${d===1?'spare':'spares'}.`:'No spares.')+(RSV.get(i)?` ${RSV.get(i)} set aside for a trade.`:''):'Missing.'}</p>`;
+  if(d){const o=opcoes(i);h+=o.length?o.map(o=>`<h4>Spare swap: ${o.n} for ${selo(o.r)}</h4>`+(!o.ok?`<p>You need ${o.n-d} more.</p>`:o.l.length?`<div class="ops">${o.l.map(y=>`<button data-t="${i},${y.id},${o.n}">${esc(y.nome)}</button>`).join('')}</div>`:'<p>You’re not missing any of this rarity in this team.</p>')).join(''):'<p>This is the top rarity, so spares can only be traded with friends.</p>';
     h+=`<h4>Friends</h4><p>${S.mk.includes(i)?'It’s on your market, so your friends can ask for it.':'Put it on your market so your friends can ask for it.'}</p><div class="ops"><button data-am>Open my market</button></div>`}
   h+=`<h4>Picture</h4><div class="ops"><button data-im="${i}">${MINHA.has(i)?'Change picture':'Use my own picture'}</button>${MINHA.has(i)?`<button data-ix="${i}">${BASE.has(i)?'Back to the album picture':'Back to the drawing'}</button>`:''}</div>`;
   abreD(h)}
@@ -476,8 +476,8 @@ function troca(i,j,n){const o=opcoes(i).find(o=>o.n===n);if(!pronto||!o?.ok||!o.
 
 const copiar=async(t,ok)=>{try{await navigator.clipboard.writeText(t);ok('Copied')}catch{ok('Select the text and copy it')}};
 /* estado de um repetido: d cópias a mais, raridade r -> próxima troca */
-const estado=(r,d,ha=()=>true)=>{const p=TROCAS.filter(([,u])=>r+u<=3);if(!p.length)return'<span class="est">Top rarity: trade it with a friend</span>';const q=p.filter(([,u])=>ha(r+u));if(!q.length)return'<span class="est">Nothing left to swap for in this team</span>';
-  const ja=q.filter(([n])=>d>=n).at(-1),px=q.find(([n])=>d<n);return(ja?`<span class="est sim">Swap for ${NIV[r+ja[1]]}</span>`:'')+(px?`<span class="mb"><i style="width:${d/px[0]*100}%"></i></span><span class="est">${d} of ${px[0]} for ${NIV[r+px[1]]}</span>`:'')};
+const estado=(r,d,ha=()=>true)=>{const p=TROCAS.filter(([,u])=>r+u<=3);if(!p.length)return'<span class="est">Top rarity: trade it with a friend</span>';const q=p.filter(([,u])=>ha(r+u));if(!q.length)return'<span class="est">No spare swap left in this team</span>';
+  const ja=q.filter(([n])=>d>=n).at(-1),px=q.find(([n])=>d<n);return(ja?`<span class="est sim">Spare swap for ${NIV[r+ja[1]]}</span>`:'')+(px?`<span class="mb"><i style="width:${d/px[0]*100}%"></i></span><span class="est">${d} of ${px[0]} for ${NIV[r+px[1]]}</span>`:'')};
 const falta=x=>r=>x.e.cromos.some(y=>y.r===r&&!Q(y.id));
 const ficha2=(x,d,ha)=>`<span class="fita">${d} spare${d===1?'':'s'}</span>${cromo(x)}${legenda(x)}${estado(x.r,d,ha)}`;
 /* exemplo refeito a cada visita: usa uma equipa com imagens nas quatro raridades assim que elas existam */
@@ -486,7 +486,7 @@ function exemplo(){const l=EQ.map(e=>[0,1,2,3].map(r=>{const c=e.cromos.filter(x
   $('exL').innerHTML=[[EX[0],1],[EX[0],3],[EX[1],4],[EX[2],3],[EX[3],1]].map(([x,d])=>`<div>${ficha2(x,d)}</div>`).join('');
   $('regra').innerHTML=TROCAS.map(([n,u])=>`<div class="reg"><p>${n} spares: ${u} ${u===1?'rarity':'rarities'} up</p><div class="cx"><span class="fita">${n} spares</span><div class="pilha2">${cromo(EX[0])}</div>${selo(0)}</div><span class="seta-g" aria-hidden="true">→</span><div class="cx">${cromo(EX[u])}<span style="display:block;height:10px"></span>${selo(u)}</div></div>`).join('')}
 function swaps(){exemplo();negociosS();const l=pronto?CROMOS.filter(x=>extra(x.id)).sort((a,b)=>extra(b.id)-extra(a.id)||a.n-b.n):[],n=l.reduce((s,x)=>s+extra(x.id),0),t=l.filter(x=>opcoes(x.id).some(o=>o.ok&&o.l.length)).length;$('repT').textContent=n===1?'1 spare':`${n} spares`;
-  $('repS').textContent=n?`${t} ready to swap. Tap a sticker to see what you can swap it for.`:'You don’t have any spares yet. They appear here when a pack gives you a sticker you already own.';$('exC').hidden=n>0;
+  $('repS').textContent=n?`${t} ready for a spare swap. Tap a sticker to choose what you get.`:'You don’t have any spares yet. They appear here when a pack gives you a sticker you already own.';$('exC').hidden=n>0;
   $('repL').innerHTML=l.slice(0,300).map(x=>`<button data-i="${x.id}" aria-label="${esc(x.nome)}, ${extra(x.id)} spare">${ficha2(x,extra(x.id),falta(x))}</button>`).join('');}
 const pct=(a,b)=>{const p=b?a/b*100:0;return(p>0&&p<10?Math.max(.1,Math.floor(p*10)/10):Math.floor(p))+'%'};
 const porNivel=tem=>NIV.map((nm,r)=>{const l=CROMOS.filter(x=>x.r===r),c=l.filter(tem).length;return `<div class="niv niv${r}"><span>${nm}</span><b>${pct(c,l.length)}</b><i class="tr"><i style="width:${c/l.length*100}%"></i></i><small>${c} of ${l.length}</small></div>`}).join('');
@@ -707,8 +707,8 @@ const MEDALHAS=[
 ['gk','Players and teams','The great wall','Glue every goalkeeper',de(x=>x.pos==='GK')],
 ['e50','Players and teams','Badge hunter','Glue 50 crests',ate(()=>contaC(x=>x.t==='e'),50)],
 ['e','Players and teams','Every badge','Glue every crest',de(x=>x.t==='e')],
-['t1','Swaps','First swap','Swap your spares once',ate(()=>S.g.c.tr,1)],
-['t25','Swaps','Trader','Make 25 swaps',ate(()=>S.g.c.tr,25)],
+['t1','Swaps','First swap','Make a spare swap',ate(()=>S.g.c.tr,1)],
+['t25','Swaps','Trader','Make 25 spare swaps',ate(()=>S.g.c.tr,25)],
 ['t7','Swaps','From dust to glory','Swap 7 bronze spares for a legendary',ate(()=>S.g.c.t7,1)],
 ['env','Swaps','Fair trade','Trade with a friend',ate(()=>Math.max(S.g.c.am,S.g.c.env),1)],
 ['rec','Swaps','Good friends','Make 10 trades with friends',ate(()=>S.g.c.am,10)],
