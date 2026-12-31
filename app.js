@@ -464,11 +464,11 @@ function colaEq(e){const l=e.cromos.filter(x=>Q(x.id)&&!colado(x.id));if(!pronto
 const cheia=e=>{if(nEq(e)===e.cromos.length)abreD(`<div class="bras">${brasao(e)}</div><h3>Page complete</h3><p>Every ${esc(e.nome)} sticker is in.</p>`)};
 const abreD=h=>{$('dlgC').innerHTML=h+'<div class="acoes"><button class="b c" data-f>Close</button></div>';if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0};
 /* opções de troca: mesmo cromo repetido, mesma equipa, exatamente N raridades acima, ainda em falta */
-const opcoes=i=>TROCAS.map(([n,s])=>({n,r:TODOS[i].r+s,ok:extra(i)>=n,l:TODOS[i].e.cromos.filter(x=>x.r===TODOS[i].r+s&&!Q(x.id))})).filter(o=>o.r<=3);
+const opcoes=i=>TROCAS.map(([n,s])=>({n,r:TODOS[i].r+s,ok:extra(i)>=n,l:TODOS[i].e.cromos.filter(x=>x.r===TODOS[i].r+s&&!Q(x.id))})).filter(o=>TODOS[i].e.cromos.some(x=>x.r===o.r));
 const selo=r=>`<span class="niv niv${r}">${NIV[r]}</span>`;
 function detalhe(i,trocar){const x=TODOS[i],q=pronto?Q(i):0,d=extra(i);
   let h=(q||MINHA.has(i)?cromo(x):`<div class="lugar vz"><span class="num">${x.n}</span><span>${esc(x.nome)}</span></div>`)+`<h3>${esc(x.nome)}</h3><p>${selo(x.r)}</p><p>Number ${x.n}, ${esc(x.e.nome)}, ${esc(ger(GERACOES[x.e.g]))}. ${x.t==='j'?`${POS[x.pos]}. `:''}${q?(d?`You have ${d} ${d===1?'spare':'spares'}.`:'No spares.')+(RSV.get(i)?` ${RSV.get(i)} set aside for a trade.`:''):'Missing.'}</p>`;
-  if(d){const o=opcoes(i);h+=o.length?o.map(o=>`<h4>Spare swap: ${o.n} for ${selo(o.r)}</h4>`+(!o.ok?`<p>You need ${o.n-d} more.</p>`:o.l.length?`<div class="ops">${o.l.map(y=>`<button data-t="${i},${y.id},${o.n}">${esc(y.nome)}</button>`).join('')}</div>`:'<p>You’re not missing any of this rarity in this team.</p>')).join(''):'<p>This is the top rarity, so spares can only be traded with friends.</p>';
+  if(d){const o=opcoes(i);h+=o.length?o.map(o=>`<h4>Spare swap: ${o.n} for ${selo(o.r)}</h4>`+(!o.ok?`<p>You need ${o.n-d} more.</p>`:o.l.length?`<div class="ops">${o.l.map(y=>`<button data-t="${i},${y.id},${o.n}">${esc(y.nome)}</button>`).join('')}</div>`:'<p>You’re not missing any of this rarity in this team.</p>')).join(''):'<p>This is the top rarity in this team, so spares can only be traded with friends.</p>';
     h+=`<h4>Friends</h4><p>${S.mk.includes(i)?'It’s on your market, so your friends can ask for it.':'Put it on your market so your friends can ask for it.'}</p><div class="ops"><button data-am>Open my market</button></div>`}
   h+=`<h4>Picture</h4><div class="ops"><button data-im="${i}">${MINHA.has(i)?'Change picture':'Use my own picture'}</button>${MINHA.has(i)?`<button data-ix="${i}">${BASE.has(i)?'Back to the album picture':'Back to the drawing'}</button>`:''}</div>`;
   abreD(h)}
