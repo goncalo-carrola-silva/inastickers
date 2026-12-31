@@ -172,11 +172,11 @@ const aviso=t=>{$('avisoT').textContent=t||'';$('aviso').hidden=!t};
 const LOCAL='Your progress stays in this browser only. Keep the backup code from Progress.';
 function gravaLocal(){if(!por('onze2-estado',JSON.stringify(S)))aviso('This browser won’t let the game save. Copy the backup code in Progress before you leave.')}
 function grava(){avalia();gravaS()}
-function gravaS(){if(!doc)return gravaLocal();const x=copia(S);porGravar++;
+function gravaS(){if(!doc){gravaLocal();return marca()}const x=copia(S);porGravar++;
   fila=fila.then(()=>doc&&doc.set(x)).then(()=>{porGravar--;if(!porGravar&&doc)aviso('')},er=>{porGravar--;
     if(/permission|denied|forbidden|unauth/i.test((er?.code||'')+' '+(er?.message||''))){doc=null;gravaLocal();aviso(LOCAL);return}
     aviso('Your last change didn’t save. Check your connection; the game will try again.');setTimeout(()=>{if(!porGravar)gravaS()},8000)})}
-function contaDias(){if(!S)return;const d=dias(S.dia,hoje());if(d>0){S.saq=Math.max(S.saq,Math.min(MAX_GUARDADAS,S.saq+d*POR_DIA));S.dia=hoje();grava();tudo()}}
+function contaDias(){if(!S)return;const d=dias(S.dia,hoje());if(d>0){S.saq=Math.max(S.saq,Math.min(MAX_GUARDADAS,S.saq+d*POR_DIA));S.dia=hoje();sozinho(grava);tudo()}}
 function arranca(s){S=valido(s)?copia(s):novo();preparaG();pronto=true;aviso(doc||!window.claude?.use?'':LOCAL);contaDias();mostra()}
 const escuta=(d,f,falha)=>d.onSnapshot(sn=>{if(sn.metadata?.fromCache&&!sn.exists)return;f(sn.exists?sn.data():null)},falha);
 async function liga(){
@@ -189,6 +189,57 @@ async function liga(){
   const erro=()=>{clearTimeout(t);aviso('Your collection didn’t open. Reload the page to try again.')};
   escuta(doc,s=>{if(porGravar)return;if(s&&!valido(s)){clearTimeout(t);aviso('The saved collection couldn’t be read. Nothing was changed.');return}
     if(!pronto){clearTimeout(t);arranca(s||lerJ('onze2-estado'))}else if(s&&JSON.stringify(s)!==JSON.stringify(S)){S=copia(s);preparaG();tudo()}},erro)}
+
+/* ---------- conta Google (opcional): cópia do progresso no Firestore ----------
+   O que se vê e joga é sempre a cópia deste dispositivo. con = {uid, rev: versão da conta que este dispositivo conhece (-1 = ainda nenhuma), sujo: mudanças por enviar,
+   leve: só mudanças automáticas por enviar, ult: marca do último envio, dono: última conta usada aqui}. Se as duas cópias mudaram, pergunta-se sempre. */
+let con=lerJ('onze-conta'),quem=null,nuvemP=null,contaE='',aSinc=false,tSinc=0,escolha=null,auto=false,aEntrar=false;
+const gravaCon=()=>por('onze-conta',JSON.stringify(con)),sozinho=f=>{const a=auto;auto=true;try{f()}finally{auto=a}};
+function marca(){if(!con?.uid)return;if(auto)con.leve=true;else con.sujo=(con.sujo||0)+1;gravaCon();agenda(1500)}
+function agenda(t){if(!quem)return;clearTimeout(tSinc);tSinc=setTimeout(sinc,t)}
+const estadoC=t=>{contaE=t;verConta()};
+function carregaNuvem(){return nuvemP??=new Promise((ok,mal)=>{const x=document.createElement('script');x.src='nuvem.js'+(document.querySelector('script[src^="app.js"]')?.src.match(/\?.*/)?.[0]||'');x.onload=()=>{NUVEM.ouve(entrou);ok()};x.onerror=()=>{x.remove();nuvemP=null;mal()};document.head.append(x)}).then(()=>verConta(),()=>estadoC('offline'))}
+function entrou(u){quem=u;if(!u){if(con?.uid)contaE='saiu';return verConta()}
+  if(con?.uid!==u.uid){const d=con?.uid||con?.dono;con={uid:u.uid,rev:-1,sujo:0,outro:!!d&&d!==u.uid};escolha=null;gravaCon()}contaE='a sincronizar';verConta();sinc()}
+const vazia=s=>!s.abertas&&!/1/.test(s.c)&&!/[^0]/.test(s.q);
+const ocupado=()=>J&&!J.fim||$('dlg').open||!!abertos;
+function daConta(s,rev){S=copia(s);J=null;kJ=-1;edita=null;abertos=null;con.rev=rev;con.sujo=0;con.leve=con.outro=false;preparaG();gravaLocal();gravaCon();contaDias();mostra()}
+async function sinc(){if(!quem||!con?.uid||con.uid!==quem.uid||aSinc||escolha)return;if(!pronto)return agenda(500);if(!navigator.onLine)return estadoC('offline');
+  aSinc=true;const c=con;let volta=0;
+  try{const r=await NUVEM.le(c.uid);if(con!==c||escolha)return;let s=null;if(r){try{s=JSON.parse(r.estado)}catch{}if(!valido(s)||!Number.isInteger(r.rev)){contaE='ilegivel';return}}
+    const igual=s&&JSON.stringify(s)===JSON.stringify(S);
+    if(r&&c.rev>=0&&r.rev!==c.rev&&r.id===c.ult)c.rev=r.rev;   // o envio anterior chegou, só a resposta é que se perdeu
+    if(c.rev<0){if(!r){if(c.outro&&!vazia(S))return pergunta(null,0);c.rev=0;c.sujo++}
+      else if(igual){c.rev=r.rev;c.outro=false}else if(vazia(S)){if($('dlg').open){volta=3000;return}daConta(s,r.rev)}else return pergunta(s,r.rev)}
+    else if(!r&&c.rev>0){c.rev=0;c.sujo++}
+    else if(r&&r.rev!==c.rev){if(igual){c.rev=r.rev;c.sujo=0;c.leve=false}else if(c.sujo)return pergunta(s,r.rev);else if(ocupado()){volta=4000;return}else daConta(s,r.rev)}
+    if(c.sujo||c.leve){const n=c.sujo,l=c.leve;c.ult=Math.random().toString(36).slice(2);c.leve=false;gravaCon();
+      try{const g=await NUVEM.grava(c.uid,c.rev,JSON.stringify(S),c.ult);if(con!==c)return;if(g.conflito){c.leve=c.leve||l;volta=300}else{c.rev=g.rev;c.outro=false;if(c.sujo===n)c.sujo=0;else volta=1500}}catch(e){c.leve=c.leve||l;throw e}}
+    gravaCon();contaE=volta?'a sincronizar':'ok'}
+  catch(e){contaE=/permission|unauth/i.test(e?.code||'')?'recusado':'offline'}
+  finally{aSinc=false;if(con===c)gravaCon();if(volta)agenda(volta);verConta()}}
+/* as duas cópias mudaram (ou a conta é nova e já havia aqui uma coleção de outra conta): escolhe o jogador */
+function pergunta(s,rev){escolha={s,rev};contaE='escolher';if(!($('dlg').open||J&&!J.fim||abertos))mostraEscolha()}
+function mostraEscolha(){if(!escolha||!con)return;const{s,rev}=escolha,li=x=>`<p>${(x.c.match(/1/g)||[]).length} stickers glued<br>${[...x.q].reduce((t,k)=>t+Math.max(0,parseInt(k,36)-1),0)} spares<br>${x.abertas} packs opened</p>`;
+  abreD(`<h3 tabindex="-1" autofocus style="outline:0">${s?'Which collection do you want to keep?':'Use this collection?'}</h3><p>${s?'This device and your account have different collections. The one you don’t choose is replaced.':'This is a new account, and this device has a collection from another account.'}</p><div class="duas"><div><h4>This device</h4>${li(S)}<button type="button" class="b" data-q="aqui">Keep this one</button></div><div><h4>${s?'Your account':'Start fresh'}</h4>${s?li(s):'<p>An empty album and today’s packs</p>'}<button type="button" class="b" data-q="conta">${s?'Keep this one':'Start fresh'}</button></div></div><p>Not sure? Close this and copy the backup code in Progress first.</p>`);
+  let certo='';for(const b of $('dlgC').querySelectorAll('[data-q]'))b.onclick=e=>{e.stopPropagation();const q=b.dataset.q;
+    if(certo!==q){certo=q;for(const o of $('dlgC').querySelectorAll('[data-q]'))o.textContent=o===b?'Tap again to confirm':o.dataset.q==='conta'&&!s?'Start fresh':'Keep this one';return}
+    if(!escolha||!con)return;escolha=null;$('dlg').close();por('onze-antes',JSON.stringify(q==='aqui'&&s?s:S));
+    if(q==='conta'&&s)daConta(s,rev);else{if(q==='conta'){S=novo();daConta(S,rev)}con.rev=rev;con.outro=false;con.sujo=(con.sujo||0)+1;gravaCon()}
+    contaE='a sincronizar';verConta();sinc()}}
+async function entraConta(){if(aEntrar||!window.NUVEM)return;aEntrar=true;contaE='';verConta();
+  try{await NUVEM.entra()}catch(e){const c=e?.code||'';contaE=/closed-by-user|cancelled/.test(c)?'':/blocked/.test(c)?'janela':/network/.test(c)?'offline':/unauthorized-domain|operation-not-allowed|configuration/.test(c)?'config':'falhou'}finally{aEntrar=false;verConta()}}
+async function saiConta(){clearTimeout(tSinc);if(con?.sujo&&!escolha)await sinc();if(con?.sujo&&!certoSair){certoSair=true;estadoC('por enviar');return}certoSair=false;const d=con?.uid;con={dono:d};escolha=null;gravaCon();contaE='';try{await NUVEM.sai()}catch{}quem=null;verConta()}
+let certoSair=false;
+const CONTAT={ok:'Up to date on your account.','a sincronizar':'Syncing…',offline:'No connection. Your progress is saved on this device and will sync later.',saiu:'You were signed out. Sign in again to keep syncing.',escolher:'This device and your account have different collections.',ilegivel:'The collection on your account couldn’t be read. Nothing was changed. Close and reopen the app to get the latest version.',recusado:'Your account refused the save. Your progress is safe on this device.',janela:'The browser blocked the Google window. Allow pop-ups for this site and try again.',config:'Google sign-in isn’t set up correctly for this site.',falhou:'Sign-in didn’t work. Try again.','por enviar':'Some progress isn’t on your account yet. Sign out anyway?'};
+function verConta(){const d=$('contaC');if(!d)return;if(!window.NUVEM&&!nuvemP&&contaE!=='offline')carregaNuvem();const t=CONTAT[contaE]||'',dentro=quem&&con?.uid;
+  d.innerHTML=`<h3 class="medT">Play on several devices</h3>${dentro?`<p>Signed in as <b>${esc(quem.email)}</b></p>`:'<p>Sign in with your Google account to keep the same collection on your phone, tablet and computer. Album pictures have to be unlocked once on each device.</p>'}<p role="status" class="contaT">${t}</p><div class="acoes" style="justify-content:flex-start;margin-top:10px">${dentro?`${escolha?'<button type="button" class="b v" id="coEsc">Choose collection</button>':contaE==='offline'||contaE==='recusado'?'<button type="button" class="b v" id="coSinc">Sync now</button>':''}<button type="button" class="b c" id="coSai">Sign out</button>`:window.NUVEM?`<button type="button" class="b v" id="coEntra" ${aEntrar?'disabled':''}>Sign in with Google</button>`:contaE==='offline'?'<button type="button" class="b" id="coRe">Try again</button>':'<p>Loading…</p>'}</div>`;
+  const liga=(i,f)=>{if($(i))$(i).onclick=f};liga('coEntra',entraConta);liga('coSai',saiConta);liga('coEsc',mostraEscolha);liga('coSinc',()=>{estadoC('a sincronizar');sinc()});liga('coRe',()=>{contaE='';carregaNuvem();verConta()})}
+addEventListener('online',()=>agenda(500));addEventListener('offline',()=>{if(quem)estadoC('offline')});
+document.addEventListener('visibilitychange',()=>{if(!quem)return;if(document.hidden){if(con?.sujo)sinc()}else agenda(100)});
+setInterval(()=>{if(quem&&!document.hidden)sinc()},120000);
+/* outro separador deste navegador mudou a coleção */
+addEventListener('storage',e=>{if(e.key==='onze-conta'){const n=lerJ('onze-conta');if(n)con=n}else if(e.key==='onze2-estado'&&pronto&&!doc){const n=lerJ('onze2-estado');if(valido(n)&&!ocupado()){S=copia(n);preparaG();tudo()}}});
 
 /* ---------- som ---------- */
 let ac;function ruido(d,f,v){if(mudo)return;try{ac??=new AudioContext();const n=ac.sampleRate*d,b=ac.createBuffer(1,n,ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*(1-i/n)**2;const s=ac.createBufferSource(),l=ac.createBiquadFilter(),g=ac.createGain();l.type='bandpass';l.frequency.value=f;g.gain.value=v;s.buffer=b;s.connect(l).connect(g).connect(ac.destination);s.start()}catch{}}
@@ -353,7 +404,7 @@ let edita=null;   // rascunho enquanto se edita: {nome,av,foto}
 function perfil(){if(!pronto){$('perfC').innerHTML='';return}const p=euPerfil();if(!p&&!edita)edita={nome:'',av:0,foto:''};if(edita)return formPerfil();
   const l=nivelEu(),tem=CROMOS.filter(x=>colado(x.id)),lend=tem.filter(x=>x.r===3).length;
   const li=[['Stickers glued',`${tem.length} of ${CROMOS.length}`],['Pages completed',`${cheias()} of ${EQ.length}`],['Legendary stickers',lend],['Packs opened',S.abertas],['Spares',CROMOS.reduce((t,x)=>t+extra(x.id),0)],['Points',l.xp]];
-  $('perfC').innerHTML=`<div class="eu">${avatar(p.av)}<div><h2>${esc(p.nome)}</h2><p>Level ${l.n}, ${l.titulo}</p></div></div><div class="barra"><i style="width:${(l.xp-l.de)/(l.ate-l.de)*100}%"></i></div><p class="xp"><span>${l.xp} points</span><span>${l.ate-l.xp} to level ${l.n+1}</span></p><div class="eu2"><dl>${li.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></div><div class="acoes" style="justify-content:flex-start"><button class="b" id="edPerf">Edit profile</button></div>${quadroMedalhas()}<h3 class="medT">Start again</h3><p>Clear your collection and play from the beginning.</p><div class="acoes" style="justify-content:flex-start;margin-top:10px"><button class="b c" id="reseta">Reset collection</button></div>`;$('reseta').onclick=pedeReset;
+  $('perfC').innerHTML=`<div class="eu">${avatar(p.av)}<div><h2>${esc(p.nome)}</h2><p>Level ${l.n}, ${l.titulo}</p></div></div><div class="barra"><i style="width:${(l.xp-l.de)/(l.ate-l.de)*100}%"></i></div><p class="xp"><span>${l.xp} points</span><span>${l.ate-l.xp} to level ${l.n+1}</span></p><div class="eu2"><dl>${li.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></div><div class="acoes" style="justify-content:flex-start"><button class="b" id="edPerf">Edit profile</button></div><div id="contaC"></div>${quadroMedalhas()}<h3 class="medT">Start again</h3><p>Clear your collection and play from the beginning.</p><div class="acoes" style="justify-content:flex-start;margin-top:10px"><button class="b c" id="reseta">Reset collection</button></div>`;$('reseta').onclick=pedeReset;verConta();
   $('edPerf').onclick=()=>{edita={nome:p.nome,av:p.av,foto:typeof p.av==='string'&&!jogador(p.av)?p.av:'',jog:typeof p.av==='string'&&jogador(p.av)?p.av:''};perfil();$('pNome').focus()}}
 function formPerfil(){const tinha=euPerfil(),op=[...(edita.foto?[[edita.foto,'Your photo']]:[]),...(edita.jog?[[edita.jog,jogador(edita.jog).nome]]:[]),...AVAT.map((a,i)=>[i,a[0]])];
   $('perfC').innerHTML=`<h2>${tinha?'Edit profile':'Create your profile'}</h2><form id="pForm"><label for="pNome">Name</label><input id="pNome" maxlength="24" autocomplete="nickname" value="${esc(edita.nome)}"><fieldset><legend>Avatar</legend><div class="avs">${op.map(([v,t],i)=>`<button type="button" data-av="${i}" aria-pressed="${v===edita.av}" aria-label="${t}">${avatar(v)}</button>`).join('')}</div></fieldset><div class="acoes" style="justify-content:flex-start"><button type="button" class="b c" id="pJog">${edita.jog?'Choose another player':'Choose a player'}</button><button type="button" class="b c" id="pFoto">${edita.foto?'Choose another photo':'Use my own photo'}</button></div><input type="file" id="pFich" accept="image/*" hidden><p>Your profile is saved with your collection and goes into the backup code.</p><p id="pMsg" role="status"></p><div class="acoes" style="justify-content:flex-start"><button class="b v">Save profile</button><button type="button" class="b c" id="pNao">Cancel</button></div></form>`;
@@ -363,11 +414,12 @@ function formPerfil(){const tinha=euPerfil(),op=[...(edita.foto?[[edita.foto,'Yo
   $('pFoto').onclick=()=>$('pFich').click();
   $('pFich').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const u=await fotoPerfil(f);if(!edita)return;edita.foto=edita.av=u;formPerfil()}catch{$('pMsg').textContent='That photo couldn’t be opened. Try another one.'}};
   $('pNao').onclick=()=>{edita=null;if(tinha)perfil();else location.hash='home'};
+  $('perfC').insertAdjacentHTML(tinha?'beforeend':'afterbegin',`<div id="contaC"${tinha?'':' class="antes"'}></div>`);verConta();
   $('pForm').onsubmit=e=>{e.preventDefault();const p=limpaPerfil(edita);if(!p){$('pMsg').textContent='Type a name for your profile.';$('pNome').focus();return}S.perfil=p;edita=null;grava();scrollTo(0,0);tudo()}}
 const codigoS=()=>btoa(JSON.stringify(S).replace(/[^\x00-\x7f]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0')));
 /* recomeçar: apaga coleção, equipas, prémios e medalhas; ficam o perfil e as imagens */
 function pedeReset(){let certo=false;
-  abreD(`<h3 tabindex="-1" autofocus style="outline:0">Reset your collection?</h3><p>This clears your ${contaC(()=>1)} glued stickers, spares, teams, bonus packs, medals and level. Your profile and pictures stay. You start with today’s ${POR_DIA} packs.</p><p style="margin-top:10px"><b>This can’t be undone.</b> Copy the backup code first if you may want this collection back.</p><div class="ops"><button type="button" id="rCop">Copy backup code</button></div><textarea id="rCod" readonly hidden aria-label="Backup code"></textarea><div class="acoes"><button type="button" class="b" id="rSim" style="background:var(--verm)">Reset collection</button></div>`);
+  abreD(`<h3 tabindex="-1" autofocus style="outline:0">Reset your collection?</h3><p>This clears your ${contaC(()=>1)} glued stickers, spares, teams, bonus packs, medals and level. Your profile and pictures stay. You start with today’s ${POR_DIA} packs.${quem?' This also resets your account and your other devices.':''}</p><p style="margin-top:10px"><b>This can’t be undone.</b> Copy the backup code first if you may want this collection back.</p><div class="ops"><button type="button" id="rCop">Copy backup code</button></div><textarea id="rCod" readonly hidden aria-label="Backup code"></textarea><div class="acoes"><button type="button" class="b" id="rSim" style="background:var(--verm)">Reset collection</button></div>`);
   $('rCop').onclick=()=>{$('rCod').hidden=false;$('rCod').value=codigoS();$('rCod').select();copiar($('rCod').value,t=>$('rCop').textContent=t)};
   $('rSim').onclick=e=>{e.stopPropagation();if(!certo){certo=true;$('rSim').textContent='Confirm: delete everything';return}
     const p=S.perfil,q=S.eqp;clearTimeout(tJ);J=null;abertos=null;entra(0);S=novo();if(p)S.perfil=p;if(q)S.eqp=q;preparaG();grava();$('dlg').close();location.hash='packs';tudo();recado(`New collection! You have ${S.saq} packs to open.`)}}
@@ -557,7 +609,7 @@ const cumpre=(d,m)=>{if(!m||m.t.some(i=>i===null))return false;const l=m.t.map(i
 /* três desafios possíveis com o que está colado; evita, se der, os que uma equipa já cumpre */
 function semana(){const g=S.g,id=segunda();if(g.s?.id===id)return g.s;const l=CROMOS.filter(x=>x.t==='j'&&colado(x.id));if(l.length<11||!temGR(l))return null;
   const r=semente('semana'+id),ts=osTimes(),ops=Object.keys(DESAFIOS).map(t=>{let o=DESAFIOS[t].o(l).map(a=>({t,a,f:false}));const n=o.filter(d=>!ts.some(m=>cumpre(d,m)));return{facil:!n.length,o:n.length?n:o,k:r()}}).filter(x=>x.o.length).sort((a,b)=>a.facil-b.facil||a.k-b.k);
-  if(ops.length<3)return null;g.s={id,l:ops.slice(0,3).map(x=>x.o[r()*x.o.length|0]),p:false};gravaS();return g.s}
+  if(ops.length<3)return null;g.s={id,l:ops.slice(0,3).map(x=>x.o[r()*x.o.length|0]),p:false};sozinho(gravaS);return g.s}
 /* contam no fim de um jogo, com o onze e a tática do pontapé de saída; ganhar não é preciso */
 const porFazer=m=>{const s=pronto&&S.g?semana():null;return s?s.l.filter(d=>!d.f&&cumpre(d,m)):[]};
 function entrega(m){const l=porFazer(m),s=S.g.s;let packs=false;for(const d of l)d.f=true;if(l.length&&s.l.every(x=>x.f)&&!s.p){s.p=packs=true;S.g.pr.push({t:'n'},{t:'n'})}return{l:l.map(d=>DESAFIOS[d.t].t(d.a)),packs}}
@@ -711,5 +763,5 @@ $('listaImg').onclick=()=>{$('nomesImg').hidden=false;$('nomesImg').value=CROMOS
 try{history.scrollRestoration='manual'}catch{}
 /* o navegador salta para a secção do endereço: volta ao topo depois de carregar */
 addEventListener('load',()=>requestAnimationFrame(()=>scrollTo(0,0)));
-mostra();liga();abreImgs().then(iniciaF);
+mostra();liga();if(con?.uid)carregaNuvem();abreImgs().then(iniciaF);
 }

@@ -7,6 +7,7 @@ A personal, non-commercial football sticker album that installs on a phone (PWA)
 - `dados.js`: teams, players and ratings (ratings only set each sticker's rarity and are never shown). Do not reorder: a sticker's position identifies it in saved collections
 - `taticas.js`: each team's formation and real starting eleven. Pitch positions from [InazumaEleven_API](https://github.com/Zpidero/InazumaEleven_API), team formations and lineups from the [Inazuma Eleven Wiki](https://inazuma-eleven.fandom.com) (CC BY-SA)
 - `temas.js`: one theme per team page: crest colours, scenery, building, weather and pitch. All drawings are original SVG; colours and settings follow the crests and home grounds described in the [Inazuma Eleven Wiki](https://inazuma-eleven.fandom.com)
+- `nuvem.js`: Firebase sign-in and storage, bundled from `fonte/nuvem.js` with `npx esbuild fonte/nuvem.js --bundle --minify --format=iife --outfile=nuvem.js` (needs `npm i firebase`). Optional Google sign-in keeps one copy of the progress per account in Firestore, at `progresso/{uid}`
 - `fotos/`: album pictures, encrypted (AES-GCM, key derived from a password with PBKDF2). Each device asks for the password once
 - `sw.js`, `pwa.js`, `manifest.webmanifest`: offline use and installation
 
