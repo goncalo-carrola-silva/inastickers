@@ -474,13 +474,6 @@ function detalhe(i,trocar){const x=TODOS[i],q=pronto?Q(i):0,d=extra(i);
   abreD(h)}
 function troca(i,j,n){const o=opcoes(i).find(o=>o.n===n);if(!pronto||!o?.ok||!o.l.some(x=>x.id===j))return;poeQ(i,Q(i)-n);poeQ(j,1);S.g.c.tr++;if(TODOS[i].r===0&&TODOS[j].r===3)S.g.c.t7++;grava();$('dlg').close();vaiPara(j)}
 
-/* ---------- amigos: um código por cópia enviada ---------- */
-/* códigos antigos: já não se criam, mas os que andam por aí ainda se podem usar */
-const soma=s=>(hash('onze|'+s)%46656).toString(36).padStart(3,'0');
-function recebe(){const m=$('codM'),c=$('cod').value.trim().toLowerCase().replace(/^op-/,'');if(!pronto)return;const i=parseInt(c.slice(0,3),36),x=TODOS[i];
-  if(!/^[0-9a-z]{13}$/.test(c)||soma(c.slice(0,10))!==c.slice(10)||!x||!CROMOS.includes(x)){m.textContent='That code isn’t valid.';return}
-  if(S.rec.includes(c)){m.textContent='You’ve already used this code.';return}
-  const nv=!Q(i);if(!S.env.some(e=>e[0].toLowerCase()==='op-'+c))S.g.c.rec++;S.rec=[...S.rec,c];S.env=S.env.filter(e=>e[0].toLowerCase()!=='op-'+c);poeQ(i,Q(i)+1);grava();$('cod').value='';tudo();m.textContent=`You got ${x.nome}, ${x.e.nome}.`+(nv?' It’s ready to glue.':' It’s a duplicate.')}
 const copiar=async(t,ok)=>{try{await navigator.clipboard.writeText(t);ok('Copied')}catch{ok('Select the text and copy it')}};
 /* estado de um repetido: d cópias a mais, raridade r -> próxima troca */
 const estado=(r,d,ha=()=>true)=>{const p=TROCAS.filter(([,u])=>r+u<=3);if(!p.length)return'<span class="est">Top rarity: trade it with a friend</span>';const q=p.filter(([,u])=>ha(r+u));if(!q.length)return'<span class="est">Nothing left to swap for in this team</span>';
@@ -494,8 +487,7 @@ function exemplo(){const l=EQ.map(e=>[0,1,2,3].map(r=>{const c=e.cromos.filter(x
   $('regra').innerHTML=TROCAS.map(([n,u])=>`<div class="reg"><p>${n} spares: ${u} ${u===1?'rarity':'rarities'} up</p><div class="cx"><span class="fita">${n} spares</span><div class="pilha2">${cromo(EX[0])}</div>${selo(0)}</div><span class="seta-g" aria-hidden="true">→</span><div class="cx">${cromo(EX[u])}<span style="display:block;height:10px"></span>${selo(u)}</div></div>`).join('')}
 function swaps(){exemplo();negociosS();const l=pronto?CROMOS.filter(x=>extra(x.id)).sort((a,b)=>extra(b.id)-extra(a.id)||a.n-b.n):[],n=l.reduce((s,x)=>s+extra(x.id),0),t=l.filter(x=>opcoes(x.id).some(o=>o.ok&&o.l.length)).length;$('repT').textContent=n===1?'1 spare':`${n} spares`;
   $('repS').textContent=n?`${t} ready to swap. Tap a sticker to see what you can swap it for.`:'You don’t have any spares yet. They appear here when a pack gives you a sticker you already own.';$('exC').hidden=n>0;
-  $('repL').innerHTML=l.slice(0,300).map(x=>`<button data-i="${x.id}" aria-label="${esc(x.nome)}, ${extra(x.id)} spare">${ficha2(x,extra(x.id),falta(x))}</button>`).join('');
-  $('envs').innerHTML=S?.env.length?`<h4>Codes you sent</h4><p>If nobody has used a code, redeem it yourself to get the sticker back.</p><ul>${S.env.slice(0,10).map(([c,i])=>`<li><code>${esc(c)}</code> ${esc(TODOS[i]?.nome||'')}</li>`).join('')}</ul>`:''}
+  $('repL').innerHTML=l.slice(0,300).map(x=>`<button data-i="${x.id}" aria-label="${esc(x.nome)}, ${extra(x.id)} spare">${ficha2(x,extra(x.id),falta(x))}</button>`).join('');}
 const pct=(a,b)=>{const p=b?a/b*100:0;return(p>0&&p<10?Math.max(.1,Math.floor(p*10)/10):Math.floor(p))+'%'};
 const porNivel=tem=>NIV.map((nm,r)=>{const l=CROMOS.filter(x=>x.r===r),c=l.filter(tem).length;return `<div class="niv niv${r}"><span>${nm}</span><b>${pct(c,l.length)}</b><i class="tr"><i style="width:${c/l.length*100}%"></i></i><small>${c} of ${l.length}</small></div>`}).join('');
 const porGer=(tem,tag)=>GERACOES.map((g,k)=>{const l=CROMOS.filter(x=>x.e.g===k),c=l.filter(tem).length;return `<${tag} class="cad" data-c="${k}"><span>${esc(ger(g))}</span><span class="barra"><i style="width:${c/l.length*100}%"></i></span><span class="pc"><b>${pct(c,l.length)}</b> <small>${c}/${l.length}</small></span></${tag}>`}).join('');
@@ -918,7 +910,6 @@ $('gers').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.
   else if(d.i!=null&&!b.disabled){b.disabled=true;b.classList.add('colou');setTimeout(()=>cola(+d.i),matchMedia('(prefers-reduced-motion:reduce)').matches?0:260)}};
 $('repL').onclick=e=>{const b=e.target.closest('[data-i]');if(b)detalhe(+b.dataset.i)};
 $('dlg').onclick=e=>{const b=e.target.closest('button');if(e.target===$('dlg')||b?.hasAttribute('data-f'))return $('dlg').close();if(!b)return;if(b.dataset.t)troca(...b.dataset.t.split(',').map(Number));else if(b.dataset.am!=null){$('dlg').close();swT='meu';location.hash='swaps';swaps();scrollTo(0,0)}else if(b.dataset.im){alvoImg=+b.dataset.im;$('umaImg').click()}else if(b.dataset.ix)tiraImg(+b.dataset.ix);else if(b.dataset.cp)copiar(b.dataset.cp,t=>b.textContent=t)};
-$('recebe').onclick=recebe;$('cod').onkeydown=e=>{if(e.key==='Enter')recebe()};
 $('cads').onclick=e=>{const b=e.target.closest('[data-c]');if(b){gerAb=new Set([+b.dataset.c]);location.hash='album'}};
 $('inst').onclick=async()=>{try{const i=desk.install,s=await i.state();await(s==='installed'&&i.open?i.open():i.request())}catch{aviso('It didn’t install. Try the install option in the page’s menu in the Claude desktop app.')}};
 $('gera').onclick=()=>{if(!pronto)return;$('copia').value=codigoS();copiar($('copia').value,t=>$('copiaM').textContent=t+'.')};

@@ -179,7 +179,6 @@ h1{font-size:27px}nav{width:100%;justify-content:space-between;gap:0}nav a{paddi
 .neB{position:sticky;bottom:10px;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;background:var(--azul);color:#fff;border-radius:14px;padding:10px 14px;margin-top:16px;font-weight:700}
 .negL{list-style:none;padding:0;margin:12px 0 26px;display:grid;gap:8px}.negL button{width:100%;border:0;background:#f2f8fe;border-radius:12px;padding:8px 14px;display:flex;align-items:center;gap:12px;text-align:left;min-height:58px;font-weight:600}.negL .ava{width:42px;height:42px}.negL b{overflow-wrap:anywhere}.negL .st{margin-left:auto;text-align:right}
 .esq{justify-content:flex-start!important;margin-top:12px}#swT{margin:0 0 14px}#negS h2{margin:0 0 4px}.mkF{display:flex;flex-wrap:wrap;align-items:end;gap:10px 16px;margin:12px 0}.mkF label{display:grid;gap:3px;font-weight:700}.mkF select{background:#fff;border:2px solid var(--azul);min-width:170px}.mkF .alt{margin:0}.esL .de{color:#1a5597;font-weight:700}.esL .fita.rep{font-weight:600}nav a[data-n]::after{content:attr(data-n);display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:10px;padding:0 5px;margin-left:5px;background:#e2321f;color:#fff;font-size:13px;line-height:1}
-.antigo{margin-top:26px}.antigo summary{cursor:pointer;font-weight:700;min-height:44px;padding:10px 0}
 .setas2{margin-bottom:12px}
 /* páginas com tema */
 #cenaT,#clima{display:none}.comTema #cena{display:none}
@@ -212,7 +211,7 @@ textarea{width:100%;height:90px;border:2px solid var(--azul);border-radius:10px;
 <section id="swaps" class="painel" hidden><div id="swT" class="alt" role="group" aria-label="Swaps sections"></div><div id="negS"></div><div id="repC">
 <h2 id="repT" class="sep"></h2><p id="repS"></p><div id="repL"></div>
 <details id="como"><summary><h2>How swaps work</h2></summary><p>Collect spares of the same sticker and trade them for one you’re missing from the same team. The more spares, the bigger the jump.</p><div id="regra"></div>
-<div id="exC"><p class="selo-ex">Example: this is how your spares will look</p><div id="exL"></div></div></details><details class="antigo"><summary>Have an old sticker code?</summary><label for="cod">Paste the code your friend sent you</label><div class="lin"><input id="cod" autocomplete="off" spellcheck="false" placeholder="OP-…"><button class="b v" id="recebe">Redeem</button></div><p id="codM" role="status"></p><div id="envs"></div></details></div></section>
+<div id="exC"><p class="selo-ex">Example: this is how your spares will look</p><div id="exL"></div></div></details></div></section>
 <section id="amigos" class="painel" hidden></section><section id="amigo" class="painel" hidden></section><section id="negocio" class="painel" hidden></section>
 <style>
 #chapa{margin-left:auto;display:flex;align-items:center;gap:10px;color:#ffffff;text-decoration:none;min-height:46px;padding:3px 14px 3px 4px;border-radius:26px;background:#ffffff1f;line-height:1.15}#chapa b,#chapa small{display:block;max-width:9.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#chapa small{font-size:14px;font-weight:500}
@@ -238,7 +237,7 @@ textarea{width:100%;height:90px;border:2px solid var(--azul);border-radius:10px;
 #exC{border:3px dashed #b58a55;border-radius:16px;padding:16px;margin-top:18px}.selo-ex{font-weight:700}
 #exL{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:20px 16px;margin-top:20px}#exL>div{position:relative;text-align:center}
 #repL button{color:inherit;align-self:start}.lin{display:flex;gap:10px;margin:10px 0}input{flex:1;min-height:44px;border:2px solid var(--azul);border-radius:10px;background:#ffffff;color:inherit;padding:6px 12px;font:16px Barlow,Arial,sans-serif}
-#repL button{border:0;padding:0;background:none;position:relative}#codM,#copiaM{font-weight:700;margin-top:8px}#envs code{overflow-wrap:anywhere}#envs li{margin:8px 0}
+#repL button{border:0;padding:0;background:none;position:relative}#copiaM{font-weight:700;margin-top:8px}
 .niveis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:18px 0 26px}.niveis .niv{display:grid;gap:4px;padding:14px 16px;border-radius:14px;font-size:17px}.niveis b{font:700 44px/1 "Barlow Condensed","Arial Narrow",sans-serif}.niveis .tr{display:block;height:9px;border-radius:5px;background:#ffffff66;overflow:hidden}.niveis .tr i{display:block;height:100%;background:currentColor}.niveis small{font-size:15px;font-weight:600}.pc{text-align:right;min-width:104px}@media(max-width:600px){.cads .cad{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}.cads .barra{grid-column:1/-1;grid-row:2}}.pc b{font-size:19px}.pc small{font-size:14px}#progress label,#swaps label{font-weight:700}
 dialog{max-height:92vh;overflow:auto}dialog .ops{margin-top:8px}dialog .b{width:auto}
 </style>
@@ -253,9 +252,9 @@ dialog h3{font-size:32px;margin-bottom:6px}dialog h4{margin:16px 0 0}dialog .aco
 <div id="recado" popover="manual" role="status" hidden></div>
 <dialog id="dlg"><div id="dlgC"></div></dialog>
 
-<script src="dados.js?v=28"></script>
-<script src="taticas.js?v=28"></script>
-<script src="temas.js?v=28"></script>
-<script src="app.js?v=28"></script>
-<script src="pwa.js?v=28"></script>
+<script src="dados.js?v=29"></script>
+<script src="taticas.js?v=29"></script>
+<script src="temas.js?v=29"></script>
+<script src="app.js?v=29"></script>
+<script src="pwa.js?v=29"></script>
 </body></html>
