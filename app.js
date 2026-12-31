@@ -496,8 +496,8 @@ function exemplo(){const l=EQ.map(e=>[0,1,2,3].map(r=>{const c=e.cromos.filter(x
 function swaps(){exemplo();negociosS();gerS();const l=pronto?CROMOS.filter(x=>extra(x.id)).sort((a,b)=>extra(b.id)-extra(a.id)||a.n-b.n):[],n=l.reduce((s,x)=>s+extra(x.id),0),t=l.filter(x=>opcoes(x.id).some(o=>o.ok&&o.l.length)).length;$('repT').textContent=n===1?'1 spare':`${n} spares`;
   $('repS').textContent=n?`${t} ready for a spare swap. Tap a sticker to choose what you get.`:'You don’t have any spares yet. They appear here when a pack gives you a sticker you already own.';$('exC').hidden=n>0;
   $('repL').innerHTML=l.slice(0,300).map(x=>`<button data-i="${x.id}" aria-label="${esc(x.nome)}, ${extra(x.id)} spare">${ficha2(x,extra(x.id),falta(x))}</button>`).join('');}
-/* ---------- troca por geração: 15 jogadores repetidos de uma geração por um repetido à escolha, da mesma geração, de um cromo que já se tenha ---------- */
-const N_GER=15,repG=g=>CROMOS.filter(x=>x.t==='j'&&x.e.g===g&&extra(x.id)),somaR=l=>l.reduce((t,x)=>t+extra(x.id),0);
+/* ---------- troca por geração: 20 jogadores repetidos de uma geração por um repetido à escolha, da mesma geração, de um cromo que já se tenha ---------- */
+const N_GER=20,repG=g=>CROMOS.filter(x=>x.t==='j'&&x.e.g===g&&extra(x.id)),somaR=l=>l.reduce((t,x)=>t+extra(x.id),0);
 function gerS(){$('gerS').innerHTML=!pronto?'':`<h2 class="sep">Generation swap</h2><p>Hand in any ${N_GER} spare players from one generation and choose an extra copy of a sticker you already have from that generation.</p><div class="gsL">${GERACOES.map((g,k)=>{const n=somaR(repG(k));return `<button type="button" data-gs="${k}" ${n<N_GER?'disabled':''}><b>${esc(ger(g))}</b><span class="barra"><i style="width:${Math.min(1,n/N_GER)*100}%"></i></span><small>${n<N_GER?`${n} of ${N_GER}`:`${n} spare players. Ready`}</small></button>`}).join('')}</div>`}
 /* sugestão: primeiro o que não faz falta a nenhum Superstar, depois o mais comum e o mais repetido */
 function sugere(g){const m=new Map(),l=[];for(const x of repG(g)){const d=extra(x.id),q=Math.max(0,...paraSup(x.id).map(s=>s.quer));for(let k=0;k<d;k++)l.push({x,f:k>=d-Math.min(d,q)?1:0,k:d-k})}
