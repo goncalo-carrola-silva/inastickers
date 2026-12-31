@@ -163,6 +163,11 @@ h1{font-size:27px}nav{width:100%;justify-content:space-between;gap:0}nav a{paddi
 :is(#tLinhas,#tBanco,#jLinhas,#jBanco) .lugar{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}.voa{position:fixed;left:0;top:0;z-index:20;pointer-events:none;filter:drop-shadow(0 8px 10px #0008)}.lugar.saiu{opacity:.35}.lugar.alvo{outline:4px solid var(--ouro);outline-offset:2px}.arrasta,.arrasta *{cursor:grabbing!important}
 .filtros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin:12px 0}.filtros label{display:grid;gap:3px;font-weight:700;font-size:15px}.filtros :is(input,select){width:100%;min-height:44px;font-size:16px;background:#fffdf2;border:2px solid var(--tinta);border-radius:10px}#ctL{align-items:start}#ctL h4{grid-column:1/-1;margin:0}
 .contaT{font-weight:700;margin-top:6px}.contaT:empty{display:none}#contaC{margin-top:22px}#contaC.antes{margin:0 0 24px}#contaC.antes h3{margin-top:0}.duas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}.duas>div{background:#f3e3c6;border-radius:12px;padding:12px;display:grid;gap:8px;align-content:space-between}.duas h4{margin:0}
+#gers{display:grid;gap:12px;margin-top:16px}.gerc{background:#f3e3c6;border-radius:14px}.gerb{width:100%;border:0;background:none;text-align:left;display:grid;grid-template-columns:minmax(0,1fr) auto 14px;gap:6px 12px;align-items:center;padding:14px 16px;border-radius:14px}.gerb::after{content:"";grid-area:1/3;width:11px;height:11px;border:solid var(--tinta);border-width:0 3px 3px 0;transform:translateY(-3px) rotate(45deg)}.ab>.gerb::after{transform:translateY(3px) rotate(225deg)}
+.gn{font:700 27px/1.05 "Barlow Condensed","Arial Narrow",sans-serif}.gp{background:var(--campo);color:#fff;border-radius:8px;padding:4px 11px;font-weight:700}.gp.zero{background:none;padding-inline:0;font-weight:600}.gerb .barra{grid-column:1/-1;margin:0}.gerb small{grid-column:1/-1;font-size:15px;font-weight:600}
+.gerl{padding:2px 16px 16px;display:grid;gap:12px}body:has(#indice:not([hidden])) #falta{display:none}@media(min-width:900px){.gerl{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.gerl>:is(h3,.eqs){grid-column:1/-1}}
+.gerl h3{margin:4px 0 0;font-size:22px}.gerl .eqs button{background:#fff8e6}.gere{background:#fff8e6;border-radius:12px;padding:12px}.gert{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}.geq{border:0;background:none;padding:0;text-align:left;display:flex;align-items:center;gap:10px;min-height:46px;flex:1 1 130px}.geq b,.geq small{display:block}.geq b{font-size:19px}.geq small{font-size:14px;font-weight:600}.gbr{width:42px;flex:none}.gbr :is(svg,img){width:100%;height:auto;display:block}
+.gerq{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:10px;margin-top:10px}.gerq button{border:0;background:none;padding:0;max-width:130px}.gerq .cromo{width:100%;margin:0}.colou{transition:transform .26s,opacity .26s;transform:scale(.7) rotate(-6deg);opacity:0}
 /* páginas com tema */
 #cenaT,#clima{display:none}.comTema #cena{display:none}
 .comTema{--vis:clamp(176px,25vw,440px)}.comTema #vista{height:var(--vis)}
@@ -175,7 +180,8 @@ h1{font-size:27px}nav{width:100%;justify-content:space-between;gap:0}nav a{paddi
 #album .lugar.vz:not(.tem){background:var(--vz,#125039);border-color:var(--vzb,#cfe5c4);color:#fff}
 @media(max-width:820px){.comTema{--vis:216px}#cenaT svg{margin-top:110px;height:342px}#album #campo{background:repeating-linear-gradient(180deg,var(--r1,#17694a) 0 70px,var(--r2,#1c7452) 70px 140px)}}
 </style>
-<section id="album" hidden><div id="vista"></div><div class="w"><div class="setas"><button class="b c" id="ant" aria-label="Previous team">Previous</button><button class="b v" id="prox" aria-label="Next team">Next team</button></div></div><div class="w" id="folha"><div class="lado"><div class="ficha"><p id="eqP"></p><div class="tit"><span id="eqE"></span><h2 id="eqN"></h2></div><div class="barra"><i id="eqB"></i></div><div id="extras"></div><div id="bancoC"><h3>Bench</h3><div id="banco"></div></div></div></div><div id="campo"><svg class="ho" viewBox="0 0 940 700" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#f4f8e8" stroke-width="3" opacity=".5"><path d="M14 14H926V686H14ZM470 14V686M14 170H150V530H14M14 262H66V438H14M926 170H790V530H926M926 262H874V438H926"/><ellipse cx="470" cy="350" rx="92" ry="92"/></g></svg><svg class="ve" viewBox="0 0 390 680" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#f4f8e8" stroke-width="2.5" opacity=".5"><path d="M8 8H382V672H8ZM8 340H382M95 8V96H295V8M95 672V584H295V672"/><ellipse cx="195" cy="340" rx="62" ry="52"/></g></svg><div id="linhas"></div></div></div>
+<section id="indice" class="painel" hidden><h2>Album</h2><p id="indS" role="status"></p><div id="gers"></div></section>
+<section id="album" hidden><div id="vista"></div><div class="w"><div class="setas"><button class="b c" id="ant" aria-label="Previous team">Previous</button><button class="b v" id="prox" aria-label="Next team">Next team</button><button class="b c" id="todas">All teams</button></div></div><div class="w" id="folha"><div class="lado"><div class="ficha"><p id="eqP"></p><div class="tit"><span id="eqE"></span><h2 id="eqN"></h2></div><div class="barra"><i id="eqB"></i></div><div id="extras"></div><div id="bancoC"><h3>Bench</h3><div id="banco"></div></div></div></div><div id="campo"><svg class="ho" viewBox="0 0 940 700" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#f4f8e8" stroke-width="3" opacity=".5"><path d="M14 14H926V686H14ZM470 14V686M14 170H150V530H14M14 262H66V438H14M926 170H790V530H926M926 262H874V438H926"/><ellipse cx="470" cy="350" rx="92" ry="92"/></g></svg><svg class="ve" viewBox="0 0 390 680" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#f4f8e8" stroke-width="2.5" opacity=".5"><path d="M8 8H382V672H8ZM8 340H382M95 8V96H295V8M95 672V584H295V672"/><ellipse cx="195" cy="340" rx="62" ry="52"/></g></svg><div id="linhas"></div></div></div>
 <div class="painel"><div id="ger"><label for="gersel">Generation</label><select id="gersel"></select></div><div id="lista" class="eqs" aria-label="Teams"></div></div></section>
 
 <style>
@@ -233,9 +239,9 @@ dialog h3{font-size:32px;margin-bottom:6px}dialog h4{margin:16px 0 0}dialog .aco
 <div id="recado" popover="manual" role="status" hidden></div>
 <dialog id="dlg"><div id="dlgC"></div></dialog>
 
-<script src="dados.js?v=23"></script>
-<script src="taticas.js?v=23"></script>
-<script src="temas.js?v=23"></script>
-<script src="app.js?v=23"></script>
-<script src="pwa.js?v=23"></script>
+<script src="dados.js?v=24"></script>
+<script src="taticas.js?v=24"></script>
+<script src="temas.js?v=24"></script>
+<script src="app.js?v=24"></script>
+<script src="pwa.js?v=24"></script>
 </body></html>

@@ -253,15 +253,18 @@ function veste(){for(const e of EQ){const v=S?.eqp?.[e.k];if(okCor(v)){e.cor=[v[
 /* ---------- packs ---------- */
 function sorteia(g){const livres=CROMOS.filter(x=>g==null||x.e.g===g),out=[];while(out.length<LOTE){let r=Math.random()*livres.reduce((s,x)=>s+PESO[x.r],0),k=0;while(k<livres.length-1&&(r-=PESO[livres[k].r])>0)k++;out.push(...livres.splice(k,1))}return out}
 /* pr: pack de prémio; ge: geração escolhida */
+let ultPr=null;
+/* o que o botão 'Open another' abre: continua nos packs de prémio se o último era um deles (primeiro os iguais); senão, os do dia e depois os de prémio */
+const seguinte=()=>{const l=S.g.pr,igual=ultPr&&l.find(p=>p.t===ultPr.t&&p.g===ultPr.g);return ultPr&&l.length?igual||l[0]:S.saq?'dia':l[0]||null};
 function abre(pr,ge){pr=okPr(pr)?pr:null;const ip=pr?S?.g.pr.indexOf(pr):-1;if(!pronto||abertos||(pr?ip<0:S.saq<1))return;abertos=sorteia(pr?.t==='g'?pr.g:pr?.t==='e'?ge:null).map(x=>({x,novo:Q(x.id)===0,v:false}));
-  for(const{x}of abertos)poeQ(x.id,Q(x.id)+1);if(pr)S.g.pr.splice(ip,1);else S.saq--;S.abertas++;if(abertos.filter(a=>a.x.r===3).length>1)S.g.c.l2++;
+  for(const{x}of abertos)poeQ(x.id,Q(x.id)+1);ultPr=pr;if(pr)S.g.pr.splice(ip,1);else S.saq--;S.abertas++;if(abertos.filter(a=>a.x.r===3).length>1)S.g.c.l2++;
   if(contaSerie(S.g.d)&&S.g.d.n%7===0){S.g.pr.push({t:'e'});recado('7 days in a row! You won a pack from a generation of your choice.')}
   grava();$('bonus').hidden=true;viradas=0;ruido(.45,2600,.5);$('pack').classList.add('r');$('pack').disabled=true;$('toque').hidden=true;
   setTimeout(packs,matchMedia('(prefers-reduced-motion:reduce)').matches?0:850)}
 function vira(k){const a=abertos[k];if(a.v)return detalhe(a.x.id);a.v=true;viradas++;ruido(.08,1800,.35);const b=$('leque').children[k];b.innerHTML=carta(a);b.querySelector('.cromo').classList.add('vira');rodape()}
 const carta=a=>a.v?`<span class="fita ${a.novo?'':'rep'}">${a.novo?'New '+NIV[a.x.r].toLowerCase():'Duplicate'}</span>${cromo(a.x)}${legenda(a.x)}`:verso;
-function rodape(){const fim=viradas===LOTE,n=abertos.filter(a=>a.novo).length;$('virar').hidden=fim;$('seguir').hidden=$('outra').hidden=!fim;$('outra').disabled=!S.saq;
-  $('pT').textContent=fim?(n===0?'All duplicates':n===1?'1 new sticker':n+' new stickers'):'Turn them over';$('pS').textContent=fim?`Packs left: ${S.saq}`:''}
+function rodape(){const fim=viradas===LOTE,n=abertos.filter(a=>a.novo).length;$('virar').hidden=fim;$('seguir').hidden=$('outra').hidden=!fim;const px=seguinte();$('outra').disabled=!px;
+  $('pT').textContent=fim?(n===0?'All duplicates':n===1?'1 new sticker':n+' new stickers'):'Turn them over';$('pS').textContent=!fim?'':px?`Packs left: ${S.saq+S.g.pr.length}. Next: ${px==='dia'?'daily pack':px.t==='e'?'generation of your choice':nomePr(px)}`:'No packs left'}
 function packs(){const p=$('pack'),ok=pronto;premios();p.classList.remove('r');p.hidden=!!abertos;$('toque').hidden=true;$('leque').hidden=$('pA').hidden=!abertos;
   if(abertos){$('leque').innerHTML=abertos.map((a,k)=>`<button class="carta" data-k="${k}" style="animation-delay:${k*70}ms" aria-label="Sticker ${k+1}">${carta(a)}</button>`).join('');rodape();return}
   $('toque').hidden=!!abertos||!ok||!S.saq;p.innerHTML=pack();p.disabled=!ok||!S.saq;
@@ -301,7 +304,15 @@ function pagina(){tema();const e=EQ[eq],jg=e.cromos.filter(x=>x.t==='j');
   $('linhas').innerHTML=linhas.map(({l,larga})=>`<div class="linha${larga?' larga':''}${l.length>4?' cheia':''}">${l.map(lugar).join('')}</div>`).join('');$('gersel').value=e.g;
   $('lista').innerHTML=EQ.map((t,k)=>t.g!==e.g?'':`<button data-e="${k}" ${k===eq?'aria-current="true"':''}>${esc(t.nome)} <b>${nEq(t)}/${t.cromos.length}</b>${pend(t)?`<span class="p">+${pend(t)}</span>`:''}</button>`).join('')}
 function cola(i){if(!pronto||!Q(i)||colado(i))return;S.c=mete(S.c,i,'1');grava();ruido(.12,500,.8);tudo();$('folha').querySelector(`[data-i="${i}"]`)?.firstElementChild.classList.add('vira');
-  const e=TODOS[i].e;if(nEq(e)===e.cromos.length)abreD(`<div class="bras">${brasao(e)}</div><h3>Page complete</h3><p>Every ${esc(e.nome)} sticker is in.</p>`)}
+  cheia(TODOS[i].e)}
+/* ---------- índice do álbum: gerações fechadas; cada uma abre nas equipas, com os cromos prontos a colar ---------- */
+let gerAb=new Set();
+function indice(){const ok=pronto,tot=ok?EQ.reduce((t,e)=>t+pend(e),0):0;$('indS').textContent=!ok?'':tot?`${tot===1?'1 sticker':`${tot} stickers`} to glue. Open a generation and tap a sticker to glue it.`:'Nothing to glue right now. Open a pack to get more stickers.';
+  $('gers').innerHTML=!ok?'':GERACOES.map((g,k)=>{const l=EQ.filter(e=>e.g===k),p=l.reduce((t,e)=>t+pend(e),0),n=l.reduce((t,e)=>t+nEq(e),0),m=l.reduce((t,e)=>t+e.cromos.length,0),ab=gerAb.has(k),com=l.filter(pend),sem=l.filter(e=>!pend(e));
+    return `<div class="gerc${ab?' ab':''}"><button type="button" class="gerb" data-g="${k}" aria-expanded="${ab}"><span class="gn">${esc(ger(g))}</span><span class="gp${p?'':' zero'}">${p?`${p} to glue`:'None to glue'}</span><span class="barra"><i style="width:${n/m*100}%"></i></span><small>${n} of ${m} glued</small></button>${!ab?'':`<div class="gerl">${com.map(e=>{const q=e.cromos.filter(x=>Q(x.id)&&!colado(x.id)),i=EQ.indexOf(e);return `<div class="gere"><div class="gert"><button type="button" class="geq" data-e="${i}"><span class="gbr">${brasao(e)}</span><span><b>${esc(e.nome)}</b><small>${nEq(e)} of ${e.cromos.length} glued</small></span></button>${q.length>1?`<button type="button" class="b v" data-tudo="${i}">Glue all ${q.length}</button>`:''}</div><div class="gerq">${q.map(x=>`<button type="button" data-i="${x.id}" aria-label="Glue ${esc(x.nome)}, ${esc(e.nome)}">${cromo(x)}</button>`).join('')}</div></div>`}).join('')}${sem.length?`<h3>${com.length?'Other teams':'Teams'}</h3><div class="eqs">${sem.map(e=>`<button type="button" data-e="${EQ.indexOf(e)}">${esc(e.nome)} <b>${nEq(e)}/${e.cromos.length}</b></button>`).join('')}</div>`:''}</div>`}</div>`}).join('')}
+/* cola de uma vez todos os cromos prontos de uma equipa */
+function colaEq(e){const l=e.cromos.filter(x=>Q(x.id)&&!colado(x.id));if(!pronto||!l.length)return;for(const x of l)S.c=mete(S.c,x.id,'1');grava();ruido(.12,500,.8);tudo();cheia(e)}
+const cheia=e=>{if(nEq(e)===e.cromos.length)abreD(`<div class="bras">${brasao(e)}</div><h3>Page complete</h3><p>Every ${esc(e.nome)} sticker is in.</p>`)};
 const abreD=h=>{$('dlgC').innerHTML=h+'<div class="acoes"><button class="b c" data-f>Close</button></div>';if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0};
 /* opções de troca: mesmo cromo repetido, mesma equipa, exatamente N raridades acima, ainda em falta */
 const opcoes=i=>TROCAS.map(([n,s])=>({n,r:TODOS[i].r+s,ok:extra(i)>=n,l:TODOS[i].e.cromos.filter(x=>x.r===TODOS[i].r+s&&!Q(x.id))})).filter(o=>o.r<=3);
@@ -721,33 +732,39 @@ function casa(){const g=S?CROMOS.filter(x=>colado(x.id)):[],p=S?EQ.reduce((t,e)=
   atalho=fn;$('dica').hidden=!fn;$('dica').innerHTML=`<span>${esc(t)}</span><b>${b}</b>`}
 
 /* ---------- navegação ---------- */
-const VIS=['home','packs','album','team','match','swaps','progress','profile'];
-const vista=()=>{const v=location.hash.slice(1);return VIS.includes(v)?v:'home'};
+const ROTA={album:'indice',page:'album'},VIS=['home','packs','indice','album','team','match','swaps','progress','profile'];
+const vista=()=>{const v=location.hash.slice(1);return ROTA[v]||(v!=='indice'&&VIS.includes(v)?v:'home')};
 function tudo(){veste();chapa();const v=vista(),n=S?CROMOS.filter(x=>colado(x.id)).length:0,p=S?EQ.reduce((s,e)=>s+pend(e),0):0;
   {$('progT').textContent=`${n} of ${CROMOS.length} glued`;$('progB').style.width=n/CROMOS.length*100+'%'}$('falta').hidden=!p;$('falta').textContent=`${p} to glue`;
-  if(v==='home')casa();else if(v==='packs'){if(!$('pack').classList.contains('r'))packs()}else if(v==='album')pagina();else if(v==='swaps')swaps();else if(v==='team')times();else if(v==='match')jogo();else if(v==='profile'){if(!edita||!$('pForm'))perfil()}else progress()}
+  if(v==='home')casa();else if(v==='packs'){if(!$('pack').classList.contains('r'))packs()}else if(v==='indice')indice();else if(v==='album')pagina();else if(v==='swaps')swaps();else if(v==='team')times();else if(v==='match')jogo();else if(v==='profile'){if(!edita||!$('pForm'))perfil()}else progress()}
 let antes='';
-function mostra(){const v=vista();if(v!=='profile')edita=null;if(antes&&antes!==v)scrollTo(0,0);antes=v;document.body.classList.toggle('casa',v==='home');for(const i of VIS)$(i).hidden=i!==v;for(const a of document.querySelectorAll('nav a'))a.hash==='#'+v?(a.setAttribute('aria-current','page'),a.parentNode.scrollLeft=a.offsetLeft-a.parentNode.offsetLeft-90):a.removeAttribute('aria-current');if(v!=='packs'&&abertos&&viradas===LOTE)abertos=null;(v==='album'?document.querySelector('#album .setas'):$('barra')).append($('falta'));tema();tudo()}
-function vaiPara(i){eq=EQ.indexOf(TODOS[i].e);location.hash='album';mostra();$('folha').querySelector(`[data-i="${i}"]`)?.scrollIntoView({block:'center'})}
+function mostra(){const v=vista();if(v!=='profile')edita=null;if(antes&&antes!==v)scrollTo(0,0);antes=v;document.body.classList.toggle('casa',v==='home');for(const i of VIS)$(i).hidden=i!==v;for(const a of document.querySelectorAll('nav a'))a.hash==='#'+(v==='indice'?'album':v)?(a.setAttribute('aria-current','page'),a.parentNode.scrollLeft=a.offsetLeft-a.parentNode.offsetLeft-90):a.removeAttribute('aria-current');if(v!=='packs'&&abertos&&viradas===LOTE)abertos=null;(v==='album'?document.querySelector('#album .setas'):$('barra')).append($('falta'));tema();tudo()}
+function vaiPara(i){eq=EQ.indexOf(TODOS[i].e);location.hash='page';mostra();$('folha').querySelector(`[data-i="${i}"]`)?.scrollIntoView({block:'center'})}
 const passa=d=>{eq=(eq+d+EQ.length)%EQ.length;pagina()};
 
 $('gersel').innerHTML=GERACOES.map((g,k)=>`<option value="${k}">${esc(ger(g))}</option>`).join('');
 $('gersel').onchange=e=>{eq=EQ.findIndex(t=>t.g===+e.target.value);pagina()};
 $('pack').onclick=$('toque').onclick=abre;$('leque').onclick=e=>{const b=e.target.closest('[data-k]');if(b)vira(+b.dataset.k)};
-$('virar').onclick=()=>abertos.forEach((a,k)=>a.v||vira(k));$('outra').onclick=()=>{abertos=null;packs();setTimeout(abre,60)};
+$('virar').onclick=()=>abertos.forEach((a,k)=>a.v||vira(k));$('outra').onclick=()=>{const p=seguinte();if(!p)return;abertos=null;packs();setTimeout(()=>p==='dia'?abre():abrePremio(S.g.pr.indexOf(p)),60)};
 const proximo=()=>{for(let d=0;d<EQ.length;d++){const e=EQ[(eq+d)%EQ.length],x=e.cromos.find(x=>Q(x.id)&&!colado(x.id));if(x)return x.id}return null};
-$('seguir').onclick=()=>{const a=abertos.find(a=>!colado(a.x.id));abertos=null;const i=a?a.x.id:proximo();if(i!=null)vaiPara(i);else{location.hash='album';mostra()}};
-$('falta').onclick=()=>{const i=proximo();if(i!=null)vaiPara(i)};
+/* depois de um pack: o índice abre já nas gerações onde caíram cromos por colar */
+$('seguir').onclick=()=>{gerAb=new Set(abertos.filter(a=>!colado(a.x.id)).map(a=>a.x.e.g));abertos=null;location.hash='album';mostra()};
+$('falta').onclick=()=>{if(vista()!=='album'){location.hash='album';return}const i=proximo();if(i!=null)vaiPara(i)};
+$('todas').onclick=()=>{location.hash='album'};
 $('dica').onclick=()=>atalho?.();
 addEventListener('resize',ajusta);document.fonts?.ready.then(ajusta);
 $('ant').onclick=()=>passa(-1);$('prox').onclick=()=>passa(1);
 addEventListener('keydown',e=>{if(vista()!=='album'||$('dlg').open||e.target.closest('select,textarea,input'))return;if(e.key==='ArrowLeft')passa(-1);if(e.key==='ArrowRight')passa(1)});
 $('lista').onclick=e=>{const b=e.target.closest('[data-e]');if(b){eq=+b.dataset.e;pagina();$('folha').scrollIntoView()}};
 $('folha').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;if(pronto&&Q(i)&&!colado(i))cola(i);else detalhe(i)};
+$('gers').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.g!=null){const k=+d.g;gerAb.has(k)?gerAb.delete(k):gerAb.add(k);indice();$('gers').querySelector(`[data-g="${k}"]`).focus({preventScroll:true})}
+  else if(d.tudo!=null)colaEq(EQ[+d.tudo]);else if(d.e!=null){eq=+d.e;location.hash='page'}
+  else if(d.i!=null&&!b.disabled){b.disabled=true;b.classList.add('colou');setTimeout(()=>cola(+d.i),matchMedia('(prefers-reduced-motion:reduce)').matches?0:260)}};
 $('repL').onclick=e=>{const b=e.target.closest('[data-i]');if(b)detalhe(+b.dataset.i)};
 $('dlg').onclick=e=>{const b=e.target.closest('button');if(e.target===$('dlg')||b?.hasAttribute('data-f'))return $('dlg').close();if(!b)return;if(b.dataset.t)troca(...b.dataset.t.split(',').map(Number));else if(b.dataset.v)envia(+b.dataset.v);else if(b.dataset.im){alvoImg=+b.dataset.im;$('umaImg').click()}else if(b.dataset.ix)tiraImg(+b.dataset.ix);else if(b.dataset.cp)copiar(b.dataset.cp,t=>b.textContent=t)};
 $('recebe').onclick=recebe;$('cod').onkeydown=e=>{if(e.key==='Enter')recebe()};
-$('cads').onclick=e=>{const b=e.target.closest('[data-c]');if(b){eq=EQ.findIndex(t=>t.g===+b.dataset.c);location.hash='album'}};
+$('cads').onclick=e=>{const b=e.target.closest('[data-c]');if(b){gerAb=new Set([+b.dataset.c]);location.hash='album'}};
 $('inst').onclick=async()=>{try{const i=desk.install,s=await i.state();await(s==='installed'&&i.open?i.open():i.request())}catch{aviso('It didn’t install. Try the install option in the page’s menu in the Claude desktop app.')}};
 $('gera').onclick=()=>{if(!pronto)return;$('copia').value=codigoS();copiar($('copia').value,t=>$('copiaM').textContent=t+'.')};
 let confirma=false;$('repoe').onclick=()=>{let s;try{s=JSON.parse(atob($('copia').value.trim()))}catch{}if(!pronto||!valido(s)){$('copiaM').textContent='That code isn’t valid.';return}
