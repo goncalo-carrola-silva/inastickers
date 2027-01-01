@@ -460,9 +460,10 @@ function pagina(){tema();const e=EQ[eq],jg=e.cromos.filter(x=>x.t==='j');
 function cola(i){if(!pronto||!Q(i)||colado(i))return;S.c=mete(S.c,i,'1');grava();ruido(.12,500,.8);tudo();$('folha').querySelector(`[data-i="${i}"]`)?.firstElementChild.classList.add('vira');
   cheia(TODOS[i].e)}
 /* ---------- índice do álbum: gerações fechadas; cada uma abre nas equipas, com os cromos prontos a colar ---------- */
-let gerAb=new Set();
+/* só uma geração aberta de cada vez (null: todas fechadas) */
+let gerAb=null;
 function indice(){const ok=pronto,tot=ok?EQ.reduce((t,e)=>t+pend(e),0):0;$('indS').textContent=!ok?'':tot?`${tot===1?'1 sticker':`${tot} stickers`} to glue. Open a generation and tap a sticker to glue it.`:'Nothing to glue right now. Open a pack to get more stickers.';
-  $('gers').innerHTML=!ok?'':GERACOES.map((g,k)=>{const l=EQ.filter(e=>e.g===k),p=l.reduce((t,e)=>t+pend(e),0),n=l.reduce((t,e)=>t+nEq(e),0),m=l.reduce((t,e)=>t+e.cromos.length,0),ab=gerAb.has(k),com=l.filter(pend),sem=l.filter(e=>!pend(e));
+  $('gers').innerHTML=!ok?'':GERACOES.map((g,k)=>{const l=EQ.filter(e=>e.g===k),p=l.reduce((t,e)=>t+pend(e),0),n=l.reduce((t,e)=>t+nEq(e),0),m=l.reduce((t,e)=>t+e.cromos.length,0),ab=gerAb===k,com=l.filter(pend),sem=l.filter(e=>!pend(e));
     return `<div class="gerc${ab?' ab':''}"><button type="button" class="gerb" data-g="${k}" aria-expanded="${ab}"><span class="gn">${esc(ger(g))}</span><span class="gp${p?'':' zero'}">${p?`${p} to glue`:'None to glue'}</span><span class="barra"><i style="width:${n/m*100}%"></i></span><small>${n} of ${m} glued</small></button>${!ab?'':`<div class="gerl">${com.map(e=>{const q=e.cromos.filter(x=>Q(x.id)&&!colado(x.id)),i=EQ.indexOf(e);return `<div class="gere"><div class="gert"><button type="button" class="geq" data-e="${i}"><span class="gbr">${brasao(e)}</span><span><b>${esc(e.nome)}</b><small>${nEq(e)} of ${e.cromos.length} glued</small></span></button>${q.length>1?`<button type="button" class="b v" data-tudo="${i}">Glue all ${q.length}</button>`:''}</div><div class="gerq">${q.map(x=>`<button type="button" data-i="${x.id}" aria-label="Glue ${esc(x.nome)}, ${esc(e.nome)}">${cromo(x)}</button>`).join('')}</div></div>`}).join('')}${sem.length?`<h3>${com.length?'Other teams':'Teams'}</h3><div class="eqs">${sem.map(e=>`<button type="button" data-e="${EQ.indexOf(e)}">${esc(e.nome)} <b>${nEq(e)}/${e.cromos.length}</b></button>`).join('')}</div>`:''}</div>`}</div>`}).join('')+entradaS()}
 /* cola de uma vez todos os cromos prontos de uma equipa */
 function colaEq(e){const l=e.cromos.filter(x=>Q(x.id)&&!colado(x.id));if(!pronto||!l.length)return;for(const x of l)S.c=mete(S.c,x.id,'1');grava();ruido(.12,500,.8);tudo();cheia(e)}
@@ -496,31 +497,32 @@ function exemplo(){const l=EQ.map(e=>[0,1,2,3].map(r=>{const c=e.cromos.filter(x
 function swaps(){exemplo();negociosS();gerS();const l=pronto?CROMOS.filter(x=>extra(x.id)).sort((a,b)=>extra(b.id)-extra(a.id)||a.n-b.n):[],n=l.reduce((s,x)=>s+extra(x.id),0),t=l.filter(x=>opcoes(x.id).some(o=>o.ok&&o.l.length)).length;$('repT').textContent=n===1?'1 spare':`${n} spares`;
   $('repS').textContent=n?`${t} ready for a spare swap. Tap a sticker to choose what you get.`:'You don’t have any spares yet. They appear here when a pack gives you a sticker you already own.';$('exC').hidden=n>0;
   $('repL').innerHTML=l.slice(0,300).map(x=>`<button data-i="${x.id}" aria-label="${esc(x.nome)}, ${extra(x.id)} spare">${ficha2(x,extra(x.id),falta(x))}</button>`).join('');}
-/* ---------- troca por geração: 20 jogadores repetidos de uma geração por um repetido à escolha, da mesma geração, de um cromo que já se tenha ---------- */
-const N_GER=20,repG=g=>CROMOS.filter(x=>x.t==='j'&&x.e.g===g&&extra(x.id)),somaR=l=>l.reduce((t,x)=>t+extra(x.id),0);
-function gerS(){$('gerS').innerHTML=!pronto?'':`<h2 class="sep">Generation swap</h2><p>Hand in any ${N_GER} spare players from one generation and choose an extra copy of a sticker you already have from that generation.</p><div class="gsL">${GERACOES.map((g,k)=>{const n=somaR(repG(k));return `<button type="button" data-gs="${k}" ${n<N_GER?'disabled':''}><b>${esc(ger(g))}</b><span class="barra"><i style="width:${Math.min(1,n/N_GER)*100}%"></i></span><small>${n<N_GER?`${n} of ${N_GER}`:`${n} spare players. Ready`}</small></button>`}).join('')}</div>`}
-/* sugestão: primeiro o que não faz falta a nenhum Superstar, depois o mais comum e o mais repetido */
-function sugere(g){const m=new Map(),l=[];for(const x of repG(g)){const d=extra(x.id),q=Math.max(0,...paraSup(x.id).map(s=>s.quer));for(let k=0;k<d;k++)l.push({x,f:k>=d-Math.min(d,q)?1:0,k:d-k})}
-  l.sort((a,b)=>a.f-b.f||a.x.r-b.x.r||b.k-a.k||a.x.id-b.x.id);for(const{x}of l.slice(0,N_GER))m.set(x.id,(m.get(x.id)||0)+1);return m}
-function trocaG(g){if(!pronto||somaR(repG(g))<N_GER)return;let da=sugere(g),passo=1,quer=null,certo=false,q='',max=60;
-  const n=()=>[...da.values()].reduce((a,b)=>a+b,0),nmG=esc(ger(GERACOES[g]));
-  const tag=x=>paraSup(x.id).length?'<span class="tS">For a Superstar</span>':'';
-  const pinta=()=>{const l=repG(g).sort((a,b)=>(da.get(b.id)||0?1:0)-(da.get(a.id)||0?1:0)||a.r-b.r||extra(b.id)-extra(a.id)||a.n-b.n);
-    if(passo===1){abreD(`<h3 tabindex="-1" autofocus style="outline:0">Hand in ${N_GER} spares</h3><p>${nmG}. We picked spares you’re least likely to need. Use − and + to change them.</p><p id="gsN" role="status"></p><div class="gsG" id="gsG">${l.map(x=>`<div data-x="${x.id}">${cromo(x)}<small>${esc(x.e.nome)}</small>${tag(x)}<div class="mm"><button type="button" data-d="-1" aria-label="One fewer ${esc(x.nome)}">−</button><b></b><button type="button" data-d="1" aria-label="One more ${esc(x.nome)}">+</button></div></div>`).join('')}</div><div class="gsB"><button type="button" class="b v" id="gsV">Choose your sticker</button></div>`);
-      const v=()=>{const t=n();$('gsN').textContent=`${t} of ${N_GER} chosen`;$('gsV').disabled=t!==N_GER;for(const o of $('gsG').children){const i=+o.dataset.x,k=da.get(i)||0,[a,b]=o.querySelectorAll('.mm button');o.classList.toggle('on',k>0);o.querySelector('.mm b').textContent=`${k}/${extra(i)}`;a.disabled=!k;b.disabled=k>=extra(i)||t>=N_GER}};v();
-      $('gsG').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;e.stopPropagation();const i=+b.closest('[data-x]').dataset.x,k=(da.get(i)||0)+ +b.dataset.d;if(k<0||k>extra(i)||+b.dataset.d>0&&n()>=N_GER)return;k?da.set(i,k):da.delete(i);v()};
-      $('gsV').onclick=e=>{e.stopPropagation();if(n()===N_GER){passo=2;pinta()}}}
-    else{const tenho=CROMOS.filter(x=>x.e.g===g&&colado(x.id)),fz=x=>paraSup(x.id).some(s=>extra(x.id)-(da.get(x.id)||0)<s.quer);
-      abreD(`<h3 tabindex="-1" autofocus style="outline:0">Choose your sticker</h3><p>You get one more copy of it. Stickers a Superstar still needs come first.</p><div class="filtros" style="grid-template-columns:1fr"><label>Name<input id="gsQ" type="search" autocomplete="off" placeholder="Player or team"></label></div><p id="gsN" role="status"></p><div class="gsG" id="gsG"></div><div class="gsB"><button type="button" class="b c" id="gsA">Back</button><button type="button" class="b v" id="gsV" disabled>Swap</button></div>`);
-      const v=()=>{const s=semAc(q),l=tenho.filter(x=>!s||semAc(x.nome).includes(s)||semAc(x.e.nome).includes(s)).sort((a,b)=>fz(b)-fz(a)||b.r-a.r||a.n-b.n);$('gsN').textContent=l.length?'':tenho.length?'No glued sticker matches.':'Glue a sticker from this generation first.';
-        $('gsG').innerHTML=l.slice(0,max).map(x=>`<button type="button" data-q="${x.id}" class="${x.id===quer?'on':''}" aria-pressed="${x.id===quer}">${cromo(x)}<small>${esc(x.e.nome)}</small><small>${extra(x.id)} spare${extra(x.id)===1?'':'s'}</small>${tag(x)}</button>`).join('')+(l.length>max?'<button type="button" class="b c" data-mais>Show more</button>':'');bt()};
-      const bt=()=>{$('gsV').disabled=quer==null;$('gsV').textContent=quer==null?'Swap':certo?'Confirm swap':`Get ${TODOS[quer].nome}`};v();
-      $('gsQ').oninput=e=>{q=e.target.value;max=60;v()};$('gsA').onclick=e=>{e.stopPropagation();passo=1;quer=null;certo=false;q='';pinta()};
-      $('gsG').onclick=e=>{e.stopPropagation();if(e.target.closest('[data-mais]')){max+=60;return v()}const b=e.target.closest('[data-q]');if(!b)return;quer=+b.dataset.q;certo=false;for(const o of $('gsG').querySelectorAll('[data-q]')){const s=+o.dataset.q===quer;o.classList.toggle('on',s);o.setAttribute('aria-pressed',s)}bt()};
-      $('gsV').onclick=e=>{e.stopPropagation();if(quer==null)return;if(!certo){certo=true;return bt()}
-        if(n()!==N_GER||!colado(quer)||[...da].some(([i,k])=>k>extra(i)||TODOS[i].e.g!==g))return $('dlg').close();
-        for(const[i,k]of da)poeQ(i,Q(i)-k);poeQ(quer,Q(quer)+1);S.g.c.tr++;grava();tudo();ruido(.12,500,.8);const x=TODOS[quer];abreD(`${cromo(x)}<h3>One more ${esc(x.nome)}</h3><p>${esc(x.e.nome)}, ${nmG}. You now have ${extra(quer)} spare${extra(quer)===1?'':'s'}.</p>`)}}};
-  pinta()}
+/* ---------- troca por geração, por pontos: entregam-se jogadores repetidos de uma geração e recebe-se um repetido à escolha, da mesma geração, de um cromo que já se tenha ---------- */
+const PTS=[1,3,5,20],CUSTO=[1,10,20,50],pl=(n,s)=>`${n} ${s}${n===1?'':'s'}`,repG=g=>CROMOS.filter(x=>x.t==='j'&&x.e.g===g&&extra(x.id)),pontosG=(g,sem)=>repG(g).reduce((t,x)=>t+(x.id===sem?0:extra(x.id)*PTS[x.r]),0);
+const regraP=l=>NIV.map((n,r)=>`${n} ${l[r]}`).join(', ');
+function gerS(){$('gerS').innerHTML=!pronto?'':`<h2 class="sep">Generation swap</h2><p>Turn spare players into points and choose an extra copy of a sticker you already have from the same generation.</p><dl class="gsR"><dt>Spares are worth</dt><dd>${regraP(PTS)}</dd><dt>Stickers cost</dt><dd>${regraP(CUSTO)}</dd></dl><div class="gsL">${GERACOES.map((g,k)=>{const n=pontosG(k),r=Math.min(CUSTO.filter(c=>n>=c).length-1,Math.max(...CROMOS.filter(x=>x.e.g===k).map(x=>x.r)));return `<button type="button" data-gs="${k}" ${r<0?'disabled':''}><b>${esc(ger(g))}</b><small>${pl(n,'point')}</small><small>${r<0?'No spare players':`Enough for ${NIV[r].toLowerCase()}`}</small></button>`}).join('')}</div>`}
+/* sugestão: evita os repetidos que fazem falta a um Superstar, depois desperdiça o mínimo de pontos e, por fim, prefere os mais comuns e mais repetidos */
+function sugere(g,alvo){const c=CUSTO[TODOS[alvo].r],lim=c+19,l=[];for(const x of repG(g)){if(x.id===alvo)continue;const d=extra(x.id),q=Math.max(0,...paraSup(x.id).map(s=>s.quer));for(let k=0;k<Math.min(d,lim);k++)l.push({x,v:PTS[x.r],p:(d-k<=q?1e5:0)+x.r*.5+(x.r?.1:0)-Math.min(d-k,9)*.01})}
+  const m=Array(lim+1).fill(1e12),de=l.map(()=>new Uint8Array(lim+1));m[0]=0;l.forEach((o,i)=>{for(let t=lim;t>=o.v;t--)if(m[t-o.v]+o.p<m[t]-1e-9&&m[t-o.v]<1e12){m[t]=m[t-o.v]+o.p;de[i][t]=1}});
+  let b=-1,mb=1e12;for(let t=c;t<=lim;t++)if(m[t]+(t-c)*100<mb){mb=m[t]+(t-c)*100;b=t}
+  const r=new Map();if(b<0)return r;for(let i=l.length-1,t=b;i>=0;i--)if(de[i][t]){r.set(l[i].x.id,(r.get(l[i].x.id)||0)+1);t-=l[i].v}return r}
+function trocaG(g){if(!pronto||!pontosG(g))return;let da=new Map(),quer=null,q='',max=60;const nmG=esc(ger(GERACOES[g]));
+  const tag=x=>paraSup(x.id).length?'<span class="tS">For a Superstar</span>':'',total=()=>[...da].reduce((t,[i,k])=>t+PTS[TODOS[i].r]*k,0),falta=x=>paraSup(x.id).some(s=>extra(x.id)<s.quer),da1=x=>pontosG(g,x.id)>=CUSTO[x.r];
+  const escolhe=()=>{abreD(`<h3 tabindex="-1" autofocus style="outline:0">Choose your sticker</h3><p>${nmG}. You have ${pl(pontosG(g),'point')}. Stickers a Superstar still needs come first.</p><div class="filtros" style="grid-template-columns:1fr"><label>Name<input id="gsQ" type="search" autocomplete="off" placeholder="Player or team" value="${esc(q)}"></label></div><p id="gsN" role="status"></p><div class="gsG" id="gsG"></div>`);
+    const tenho=CROMOS.filter(x=>x.e.g===g&&colado(x.id)).map(x=>({x,f:falta(x),p:da1(x)})).sort((a,b)=>b.p-a.p||b.f-a.f||b.x.r-a.x.r||a.x.n-b.x.n);
+    const v=()=>{const s=semAc(q),l=tenho.filter(({x})=>!s||semAc(x.nome).includes(s)||semAc(x.e.nome).includes(s));$('gsN').textContent=l.length?'':tenho.length?'No glued sticker matches.':'Glue a sticker from this generation first.';
+      $('gsG').innerHTML=l.slice(0,max).map(({x,p})=>`<button type="button" data-q="${x.id}" ${p?'':'disabled'}>${cromo(x)}<small>${esc(x.e.nome)}</small><span class="pt">${pl(CUSTO[x.r],'point')}</span><small>${pl(extra(x.id),'spare')}</small>${tag(x)}</button>`).join('')+(l.length>max?'<button type="button" class="b c" data-mais>Show more</button>':'')};v();
+    $('gsQ').oninput=e=>{q=e.target.value;max=60;v()};
+    $('gsG').onclick=e=>{e.stopPropagation();if(e.target.closest('[data-mais]')){max+=60;return v()}const b=e.target.closest('[data-q]');if(b){quer=+b.dataset.q;da=sugere(g,quer);entrega()}}};
+  const entrega=()=>{let certo=false;const y=TODOS[quer],c=CUSTO[y.r],l=repG(g).filter(x=>x.id!==quer).sort((a,b)=>(da.has(b.id)?1:0)-(da.has(a.id)?1:0)||a.r-b.r||extra(b.id)-extra(a.id)||a.n-b.n);
+    abreD(`<div class="spH">${cromo(y)}<div><h3 tabindex="-1" autofocus style="outline:0">${esc(y.nome)}</h3><p>${esc(y.e.nome)}</p><p>Costs <b>${pl(c,'point')}</b></p></div></div><p style="margin-top:12px">We picked spares you’re least likely to need. Use − and + to change them.</p><div class="gsG" id="gsG">${l.map(x=>`<div data-x="${x.id}">${cromo(x)}<small>${esc(x.e.nome)}</small><span class="pt">${pl(PTS[x.r],'point')}</span>${tag(x)}<div class="mm"><button type="button" data-d="-1" aria-label="One fewer ${esc(x.nome)}">−</button><b></b><button type="button" data-d="1" aria-label="One more ${esc(x.nome)}">+</button></div></div>`).join('')}</div><div class="gsB"><p id="gsN" role="status"></p><button type="button" class="b c" id="gsA">Back</button><button type="button" class="b v" id="gsV"></button></div>`);
+    const v=()=>{const t=total();$('gsN').textContent=`${t} of ${pl(c,'point')} chosen${t>c?`. You lose the extra ${t-c}`:''}`;$('gsV').disabled=t<c;$('gsV').textContent=certo?'Confirm swap':'Swap';for(const o of $('gsG').children){const i=+o.dataset.x,k=da.get(i)||0,[a,b]=o.querySelectorAll('.mm button');o.classList.toggle('on',k>0);o.querySelector('.mm b').textContent=`${k}/${extra(i)}`;a.disabled=!k;b.disabled=k>=extra(i)||t>=c}};v();
+    $('gsG').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;e.stopPropagation();const i=+b.closest('[data-x]').dataset.x,d=+b.dataset.d,k=(da.get(i)||0)+d;if(k<0||k>extra(i)||d>0&&total()>=c)return;k?da.set(i,k):da.delete(i);certo=false;v()};
+    $('gsA').onclick=e=>{e.stopPropagation();escolhe()};
+    $('gsV').onclick=e=>{e.stopPropagation();if(total()<c)return;if(!certo){certo=true;return v()}
+      if(!colado(quer)||y.e.g!==g||[...da].some(([i,k])=>i===quer||k<1||k>extra(i)||TODOS[i].e.g!==g||TODOS[i].t!=='j'))return $('dlg').close();
+      for(const[i,k]of da)poeQ(i,Q(i)-k);poeQ(quer,Q(quer)+1);S.g.c.tr++;grava();tudo();ruido(.12,500,.8);abreD(`${cromo(y)}<h3>One more ${esc(y.nome)}</h3><p>${esc(y.e.nome)}, ${nmG}. You now have ${pl(extra(quer),'spare')}.</p>`)}};
+  escolhe()}
 $('gerS').onclick=e=>{const b=e.target.closest('[data-gs]');if(b)trocaG(+b.dataset.gs)};
 
 /* ---------- página dos Superstars ---------- */
@@ -964,7 +966,7 @@ $('pack').onclick=$('toque').onclick=abre;$('leque').onclick=e=>{const b=e.targe
 $('virar').onclick=()=>abertos.forEach((a,k)=>a.v||vira(k));$('outra').onclick=()=>{const p=seguinte();if(!p)return;abertos=null;packs();setTimeout(()=>p==='dia'?abre():abrePremio(S.g.pr.indexOf(p)),60)};
 const proximo=()=>{for(let d=0;d<EQ.length;d++){const e=EQ[(eq+d)%EQ.length],x=e.cromos.find(x=>Q(x.id)&&!colado(x.id));if(x)return x.id}return null};
 /* depois de um pack: o índice abre já nas gerações onde caíram cromos por colar */
-$('seguir').onclick=()=>{gerAb=new Set(abertos.filter(a=>!colado(a.x.id)).map(a=>a.x.e.g));abertos=null;location.hash='album';mostra()};
+$('seguir').onclick=()=>{gerAb=(l=>l.sort((a,b)=>l.filter(g=>g===b).length-l.filter(g=>g===a).length)[0]??null)(abertos.filter(a=>!colado(a.x.id)).map(a=>a.x.e.g));abertos=null;location.hash='album';mostra()};
 $('falta').onclick=()=>{if(vista()!=='album'){location.hash='album';return}const i=proximo();if(i!=null)vaiPara(i)};
 $('todas').onclick=()=>{location.hash='album'};
 $('dica').onclick=()=>atalho?.();
@@ -975,12 +977,12 @@ $('lista').onclick=e=>{const b=e.target.closest('[data-e]');if(b){eq=+b.dataset.
 $('folha').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;if(pronto&&Q(i)&&!colado(i))cola(i);else detalhe(i)};
 $('gers').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.sup!=null){spg=prontoS().length?SUPS.indexOf(prontoS()[0])/SPAG|0:spg;location.hash='superstars'}
-  else if(d.g!=null){const k=+d.g;gerAb.has(k)?gerAb.delete(k):gerAb.add(k);indice();$('gers').querySelector(`[data-g="${k}"]`).focus({preventScroll:true})}
+  else if(d.g!=null){const k=+d.g,y=b.getBoundingClientRect().top;gerAb=gerAb===k?null:k;indice();const n=$('gers').querySelector(`[data-g="${k}"]`);n.focus({preventScroll:true});scrollBy({top:n.getBoundingClientRect().top-y,behavior:'instant'})}
   else if(d.tudo!=null)colaEq(EQ[+d.tudo]);else if(d.e!=null){eq=+d.e;location.hash='page'}
   else if(d.i!=null&&!b.disabled){b.disabled=true;b.classList.add('colou');setTimeout(()=>cola(+d.i),matchMedia('(prefers-reduced-motion:reduce)').matches?0:260)}};
 $('repL').onclick=e=>{const b=e.target.closest('[data-i]');if(b)detalhe(+b.dataset.i)};
 $('dlg').onclick=e=>{const b=e.target.closest('button');if(e.target===$('dlg')||b?.hasAttribute('data-f'))return $('dlg').close();if(!b)return;if(b.dataset.t)troca(...b.dataset.t.split(',').map(Number));else if(b.dataset.am!=null){$('dlg').close();swT='meu';location.hash='swaps';swaps();scrollTo(0,0)}else if(b.dataset.im){alvoImg=+b.dataset.im;$('umaImg').click()}else if(b.dataset.ix)tiraImg(+b.dataset.ix);else if(b.dataset.cp)copiar(b.dataset.cp,t=>b.textContent=t)};
-$('cads').onclick=e=>{const b=e.target.closest('[data-c]');if(b){gerAb=new Set([+b.dataset.c]);location.hash='album'}};
+$('cads').onclick=e=>{const b=e.target.closest('[data-c]');if(b){gerAb=+b.dataset.c;location.hash='album'}};
 $('inst').onclick=async()=>{try{const i=desk.install,s=await i.state();await(s==='installed'&&i.open?i.open():i.request())}catch{aviso('It didn’t install. Try the install option in the page’s menu in the Claude desktop app.')}};
 $('gera').onclick=()=>{if(!pronto)return;$('copia').value=codigoS();copiar($('copia').value,t=>$('copiaM').textContent=t+'.')};
 let confirma=false;$('repoe').onclick=()=>{let s;try{s=JSON.parse(atob($('copia').value.trim()))}catch{}if(!pronto||!valido(s)){$('copiaM').textContent='That code isn’t valid.';return}
