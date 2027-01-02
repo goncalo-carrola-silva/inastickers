@@ -1,4 +1,4 @@
-/* Superstars: cromos que não saem em packs; ganham-se na própria página, com a "superstar swap".
+/* Legends (na app; no código, Superstars): cromos que não saem em packs; ganham-se na própria página, com a "Legend swap".
    [id fixo, nome, cromos do jogador (posição fixa em dados.js), repetidos de cada um, nome completo se houver outro igual]
    Repetidos: 2 de cada com mais de 3 cromos, 3 de cada com 2 ou 3, 5 com um só. Contam os cromos do mesmo jogador com outro nome (Xene e Hunter são o Xavier).
    Vitórias: 5 por cada cromo do jogador, com qualquer um deles, e só conta uma por dia (V_CARTA em app.js).

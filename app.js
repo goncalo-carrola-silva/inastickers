@@ -3,7 +3,7 @@ const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 /* ---------- regras do jogo ---------- */
 const LOTE=5,POR_DIA=3,MAX_GUARDADAS=20,MAX_JOG=16;
-const NIV=['Bronze','Silver','Gold','Legendary'];
+const NIV=['Bronze','Silver','Gold','Superstar'];
 const PESO=[1,.7,.4,.2];            // probabilidade relativa por raridade
 const TROCAS=[[3,1],[5,2],[7,3]];   // cópias a mais do mesmo cromo -> raridades acima
 const POS={GK:'Goalkeeper',DF:'Defender',MF:'Midfielder',FW:'Forward'};
@@ -148,16 +148,16 @@ const FUNDO=['#edc9a2','#dfe4ea','#ffd24a','#5a2468'];
 function cromo(x){if(x.s)return cromoS(x);const fs=x.nome.length>13?31:x.nome.length>10?37:x.nome.length>8?43:48,arte=IMG.has(x.id)?(x.t==='j'?`<image href="${IMG.get(x.id)}" width="300" height="316" preserveAspectRatio="xMidYMin slice"/>`:`<image href="${IMG.get(x.id)}" x="30" y="30" width="240" height="260"/>`):x.t==='j'?`<g transform="translate(0 6)">${retrato(x)}</g>`:`<g transform="translate(25 32) scale(1.25)">${x.t==='e'?emblema(x.e):camisa(x.e)}</g>`;
   return `<span class="cromo r${x.r}"><svg viewBox="0 0 300 400" role="img" aria-label="${esc(x.nome+', '+x.e.nome)}"><path d="M0 0h300v320H0z" fill="${FUNDO[x.r]}"/>${x.r>1?raios(x.r===3?'#8d4fa0':'#ffe58a'):''}${arte}<path d="M0 316h300v84H0z" fill="#ffffff"/><text x="150" y="374" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="${fs}" fill="#0b2a52">${esc(x.nome)}</text></svg></span>`}
 const cromoS=x=>{const u='s'+uid++,fs=x.nome.length>10?40:x.nome.length>8?46:52,arte=IMG.has(x.id)?`<image href="${IMG.get(x.id)}" width="300" height="326" preserveAspectRatio="xMidYMid slice"/>`:`<g transform="translate(0 16)">${retrato(x)}</g>`;
-  return `<span class="cromo r3 ss"><svg viewBox="0 0 300 400" role="img" aria-label="${esc(x.todo)}, Superstar"><defs><linearGradient id="${u}" x2="1" y2="1"><stop stop-color="#ffe08a"/><stop offset=".25" stop-color="#ff9ec9"/><stop offset=".5" stop-color="#a7b8ff"/><stop offset=".75" stop-color="#8df0dd"/><stop offset="1" stop-color="#ffe08a"/></linearGradient><linearGradient id="${u}b"><stop stop-color="#c98a00"/><stop offset=".3" stop-color="#ffd86b"/><stop offset=".5" stop-color="#fff3c4"/><stop offset=".7" stop-color="#ffd86b"/><stop offset="1" stop-color="#c98a00"/></linearGradient></defs><path d="M0 0h300v400H0z" fill="url(#${u})"/><g opacity=".5">${raios('#ffffff')}</g>${arte}<path d="M0 326h300v74H0z" fill="url(#${u}b)"/><text x="150" y="380" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="${fs}" fill="#3a2300">${esc(x.nome)}</text></svg></span>`};
+  return `<span class="cromo r3 ss"><svg viewBox="0 0 300 400" role="img" aria-label="${esc(x.todo)}, Legend"><defs><linearGradient id="${u}" x2="1" y2="1"><stop stop-color="#ffe08a"/><stop offset=".25" stop-color="#ff9ec9"/><stop offset=".5" stop-color="#a7b8ff"/><stop offset=".75" stop-color="#8df0dd"/><stop offset="1" stop-color="#ffe08a"/></linearGradient><linearGradient id="${u}b"><stop stop-color="#c98a00"/><stop offset=".3" stop-color="#ffd86b"/><stop offset=".5" stop-color="#fff3c4"/><stop offset=".7" stop-color="#ffd86b"/><stop offset="1" stop-color="#c98a00"/></linearGradient></defs><path d="M0 0h300v400H0z" fill="url(#${u})"/><g opacity=".5">${raios('#ffffff')}</g>${arte}<path d="M0 326h300v74H0z" fill="url(#${u}b)"/><text x="150" y="380" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="${fs}" fill="#3a2300">${esc(x.nome)}</text></svg></span>`};
 /* avaliação geral na carta: só em My Team e Match */
 const cromoO=x=>cromo(x).replace(/<\/span>$/,`<span class="ov" aria-label="Overall ${x.val}">${x.val}</span></span>`),media=l=>l.length?Math.round(l.reduce((s,x)=>s+x.val,0)/l.length):0,chapaO=l=>`<span class="ovT"><b>${media(l)}</b> team overall</span>`;
-const legenda=x=>x.s?'<span class="leg">Superstar</span>':`<span class="leg">${esc(x.e.nome)}</span>`;
+const legenda=x=>x.s?'<span class="leg">Legend</span>':`<span class="leg">${esc(x.e.nome)}</span>`;
 const verso=`<span class="cromo"><svg viewBox="0 0 300 400" aria-hidden="true"><path d="M0 0h300v400H0z" fill="#1f4fa3"/><g transform="translate(150 200) scale(1.38) translate(-105 -146)"><path d="M108 -8H182L124 116H178L36 300L82 150H28Z" transform="translate(9 7)" fill="#163a7a"/><path d="M108 -8H182L124 116H178L36 300L82 150H28Z" fill="#ffc93c"/><path d="M108 -8H126L52 150H28Z" fill="#ffe48a"/></g><path d="M7 7h286v386H7z" fill="none" stroke="#fff8e6" stroke-width="14"/></svg></span>`;
 const pack=()=>`<svg viewBox="0 0 200 290" aria-hidden="true"><clipPath id="pk1"><path d="M4 44H196V282l-8-7-8 7-8-7-8 7-8-7-8 7-8-7-8 7-8-7-8 7-8-7-8 7-8-7-8 7-8-7-8 7-8-7-8 7-8-7-8 7-8-7-8 7-8-7-8 7Z"/></clipPath><clipPath id="pk2"><path d="M4 8l8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6V46H4Z"/></clipPath><g class="corpo"><path d="M4 44H196V282l-8-7-8 7-8-7-8 7-8-7-8 7-8-7-8 7-8-7-8 7-8-7-8 7-8-7-8 7-8-7-8 7-8-7-8 7-8-7-8 7-8-7-8 7-8-7-8 7Z" fill="#1f4fa3"/><g clip-path="url(#pk1)"><path d="M108 -8H182L124 116H178L36 300L82 150H28Z" transform="translate(9 7)" fill="#163a7a"/><path d="M108 -8H182L124 116H178L36 300L82 150H28Z" fill="#ffc93c"/><path d="M108 -8H126L52 150H28Z" fill="#ffe48a"/><path d="M168 44h28v240h-28z" fill="#0002"/><path d="M4 44h7v240H4z" fill="#fff3"/></g></g><g class="topo"><path d="M4 8l8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6V46H4Z" fill="#1a4590"/><g clip-path="url(#pk2)"><path d="M108 -8H182L124 116H178L36 300L82 150H28Z" transform="translate(9 7)" fill="#163a7a"/><path d="M108 -8H182L124 116H178L36 300L82 150H28Z" fill="#ffc93c"/><path d="M108 -8H126L52 150H28Z" fill="#ffe48a"/><path d="M168 0h28v46h-28z" fill="#0002"/><path d="M4 0h7v46H4z" fill="#fff3"/></g><path d="M4 41H196" stroke="#fff" stroke-width="2" stroke-dasharray="6 5"/></g></svg>`;
 
 
 monta(ESCOLHAS);
-/* ---------- Superstars (superstars.js): ids negativos, para nunca se confundirem com a posição dos cromos do álbum ----------
+/* ---------- Legends (superstars.js): ids negativos, para nunca se confundirem com a posição dos cromos do álbum ----------
    S.sp = ids ganhos; S.sv = {id: dias com vitória com esse jogador}; S.sd = {id: dia da última que contou} */
 const V_CARTA=5;   // vitórias precisas por cada cromo do jogador
 const SUPS=SUPERSTARS.map(([n,nome,ids,k,todo])=>{const b=ids.map(i=>TODOS[i]).filter(x=>CROMOS.includes(x)),f=[...b].sort((p,q)=>q.val-p.val)[0];return TODOS[-n]={id:-n,s:n,t:'j',nome,todo:todo||nome,pos:f.pos,val:Math.min(99,Math.round(95+(f.val-79)*.21)),r:3,e:f.e,base:b,quer:k,vit:V_CARTA*b.length}}),SUP=new Map(SUPS.map(x=>[x.s,x])),SPAG=16;
@@ -477,11 +477,11 @@ const abreD=h=>{$('dlgC').innerHTML=h+'<div class="acoes"><button class="b c" da
 const rT=x=>x.t==='j'?x.r:1;
 const opcoes=i=>{const e=TODOS[i].e.cromos,b=rT(TODOS[i]);return TROCAS.map(([n,s])=>({n,r:b+s,ok:extra(i)>=n,l:e.filter(x=>x.r===b+s&&!Q(x.id))})).filter(o=>e.some(x=>x.r===o.r))};
 const selo=r=>`<span class="niv niv${r}">${NIV[r]}</span>`;
-/* Superstars por ganhar que ainda precisam de repetidos deste cromo */
+/* Legends por ganhar que ainda precisam de repetidos deste cromo */
 const paraSup=i=>SUPS.filter(x=>!colado(x.id)&&x.base.some(b=>b.id===i));
 function detalhe(i,trocar){if(i<0)return detSup(-i);const x=TODOS[i],q=pronto?Q(i):0,d=extra(i);
   let h=(q||MINHA.has(i)?cromo(x):`<div class="lugar vz"><span class="num">${x.n}</span><span>${esc(x.nome)}</span></div>`)+`<h3>${esc(x.nome)}</h3><p>${selo(x.r)}</p><p>Number ${x.n}, ${esc(x.e.nome)}, ${esc(ger(GERACOES[x.e.g]))}. ${x.t==='j'?`${POS[x.pos]}. `:''}${q?(d?`You have ${d} ${d===1?'spare':'spares'}.`:'No spares.')+(RSV.get(i)?` ${RSV.get(i)} set aside for a trade.`:''):'Missing.'}</p>`;
-  h+=paraSup(i).map(s=>`<p class="pSup">Superstar ${esc(s.todo)} needs ${s.quer} spares of this sticker. You have ${Math.min(d,s.quer)} of ${s.quer}.</p>`).join('');
+  h+=paraSup(i).map(s=>`<p class="pSup">Legend ${esc(s.todo)} needs ${s.quer} spares of this sticker. You have ${Math.min(d,s.quer)} of ${s.quer}.</p>`).join('');
   if(d){const o=opcoes(i);if(x.t!=='j')h+=`<p>When you hand it in, it’s only worth a silver.</p>`;h+=o.length?o.map(o=>`<h4>Spare swap: ${o.n} for ${selo(o.r)}</h4>`+(!o.ok?`<p>You need ${o.n-d} more.</p>`:o.l.length?`<div class="ops">${o.l.map(y=>`<button data-t="${i},${y.id},${o.n}">${esc(y.nome)}</button>`).join('')}</div>`:'<p>You’re not missing any of this rarity in this team.</p>')).join(''):'<p>This is the top rarity in this team, so spares can only be traded with friends.</p>';
     h+=`<h4>Friends</h4><p>${S.mk.includes(i)?'It’s on your market, so your friends can ask for it.':'Put it on your market so your friends can ask for it.'}</p><div class="ops"><button data-am>Open my market</button></div>`}
   h+=`<h4>Picture</h4><div class="ops"><button data-im="${i}">${MINHA.has(i)?'Change picture':'Use my own picture'}</button>${MINHA.has(i)?`<button data-ix="${i}">${BASE.has(i)?'Back to the album picture':'Back to the drawing'}</button>`:''}</div>`;
@@ -506,14 +506,14 @@ function swaps(){exemplo();negociosS();gerS();const l=pronto?CROMOS.filter(x=>ex
 const PTS=[1,3,5,20],CUSTO=[3,10,20,50],pl=(n,s)=>`${n} ${s}${n===1?'':'s'}`,repG=g=>CROMOS.filter(x=>x.e.g===g&&extra(x.id)),pontosG=(g,sem)=>repG(g).reduce((t,x)=>t+(x.id===sem?0:extra(x.id)*PTS[rT(x)]),0);
 const regraP=l=>NIV.map((n,r)=>`${n} ${l[r]}`).join(', ');
 function gerS(){$('gerS').innerHTML=!pronto?'':`<h2 class="sep">Generation swap</h2><p>Turn spares into points and choose an extra copy of a sticker you already have from the same generation.</p><dl class="gsR"><dt>Spares are worth</dt><dd>${regraP(PTS)}</dd><dt>Stickers cost</dt><dd>${regraP(CUSTO)}</dd></dl><p class="gsE">Spare crests and kits are only worth a silver.</p><div class="gsL">${GERACOES.map((g,k)=>{const n=pontosG(k),r=Math.min(CUSTO.filter(c=>n>=c).length-1,Math.max(...CROMOS.filter(x=>x.e.g===k).map(x=>x.r)));return `<button type="button" data-gs="${k}" ${r<0?'disabled':''}><b>${esc(ger(g))}</b><small>${pl(n,'point')}</small><small>${r<0?n?`You need ${CUSTO[0]}`:'No spares':`Enough for ${NIV[r].toLowerCase()}`}</small></button>`}).join('')}</div>`}
-/* sugestão: evita os repetidos que fazem falta a um Superstar, depois desperdiça o mínimo de pontos e, por fim, prefere os mais comuns e mais repetidos */
+/* sugestão: evita os repetidos que fazem falta a um Legend, depois desperdiça o mínimo de pontos e, por fim, prefere os mais comuns e mais repetidos */
 function sugere(g,alvo){const c=CUSTO[TODOS[alvo].r],lim=c+19,l=[];for(const x of repG(g)){if(x.id===alvo)continue;const d=extra(x.id),q=Math.max(0,...paraSup(x.id).map(s=>s.quer));for(let k=0;k<Math.min(d,lim);k++)l.push({x,v:PTS[rT(x)],p:(d-k<=q?1e5:0)+rT(x)*.5+(rT(x)?.1:0)-Math.min(d-k,9)*.01})}
   const m=Array(lim+1).fill(1e12),de=l.map(()=>new Uint8Array(lim+1));m[0]=0;l.forEach((o,i)=>{for(let t=lim;t>=o.v;t--)if(m[t-o.v]+o.p<m[t]-1e-9&&m[t-o.v]<1e12){m[t]=m[t-o.v]+o.p;de[i][t]=1}});
   let b=-1,mb=1e12;for(let t=c;t<=lim;t++)if(m[t]+(t-c)*100<mb){mb=m[t]+(t-c)*100;b=t}
   const r=new Map();if(b<0)return r;for(let i=l.length-1,t=b;i>=0;i--)if(de[i][t]){r.set(l[i].x.id,(r.get(l[i].x.id)||0)+1);t-=l[i].v}return r}
 function trocaG(g){if(!pronto||pontosG(g)<CUSTO[0])return;let da=new Map(),quer=null,q='',max=60;const nmG=esc(ger(GERACOES[g]));
-  const tag=x=>paraSup(x.id).length?'<span class="tS">For a Superstar</span>':'',total=()=>[...da].reduce((t,[i,k])=>t+PTS[rT(TODOS[i])]*k,0),falta=x=>paraSup(x.id).some(s=>extra(x.id)<s.quer),da1=x=>pontosG(g,x.id)>=CUSTO[x.r];
-  const escolhe=()=>{abreD(`<h3 tabindex="-1" autofocus style="outline:0">Choose your sticker</h3><p>${nmG}. You have ${pl(pontosG(g),'point')}. Stickers a Superstar still needs come first.</p><div class="filtros" style="grid-template-columns:1fr"><label>Name<input id="gsQ" type="search" autocomplete="off" placeholder="Player or team" value="${esc(q)}"></label></div><p id="gsN" role="status"></p><div class="gsG" id="gsG"></div>`);
+  const tag=x=>paraSup(x.id).length?'<span class="tS">For a Legend</span>':'',total=()=>[...da].reduce((t,[i,k])=>t+PTS[rT(TODOS[i])]*k,0),falta=x=>paraSup(x.id).some(s=>extra(x.id)<s.quer),da1=x=>pontosG(g,x.id)>=CUSTO[x.r];
+  const escolhe=()=>{abreD(`<h3 tabindex="-1" autofocus style="outline:0">Choose your sticker</h3><p>${nmG}. You have ${pl(pontosG(g),'point')}. Stickers a Legend still needs come first.</p><div class="filtros" style="grid-template-columns:1fr"><label>Name<input id="gsQ" type="search" autocomplete="off" placeholder="Player or team" value="${esc(q)}"></label></div><p id="gsN" role="status"></p><div class="gsG" id="gsG"></div>`);
     const tenho=CROMOS.filter(x=>x.e.g===g&&colado(x.id)).map(x=>({x,f:falta(x),p:da1(x)})).sort((a,b)=>b.p-a.p||b.f-a.f||b.x.r-a.x.r||a.x.n-b.x.n);
     const v=()=>{const s=semAc(q),l=tenho.filter(({x})=>!s||semAc(x.nome).includes(s)||semAc(x.e.nome).includes(s));$('gsN').textContent=l.length?'':tenho.length?'No glued sticker matches.':'Glue a sticker from this generation first.';
       $('gsG').innerHTML=l.slice(0,max).map(({x,p})=>`<button type="button" data-q="${x.id}" ${p?'':'disabled'}>${cromo(x)}<small>${esc(x.e.nome)}</small><span class="pt">${pl(CUSTO[x.r],'point')}</span><small>${pl(extra(x.id),'spare')}</small>${tag(x)}</button>`).join('')+(l.length>max?'<button type="button" class="b c" data-mais>Show more</button>':'')};v();
@@ -530,33 +530,33 @@ function trocaG(g){if(!pronto||pontosG(g)<CUSTO[0])return;let da=new Map(),quer=
   escolhe()}
 $('gerS').onclick=e=>{const b=e.target.closest('[data-gs]');if(b)trocaG(+b.dataset.gs)};
 
-/* ---------- página dos Superstars ---------- */
+/* ---------- página dos Legends ---------- */
 let spg=0;
 /* condições: repetidos de cada cromo (entregam-se) e vitórias com o jogador */
 function condS(x){const r=x.base.map(b=>({b,n:Math.min(extra(b.id),x.quer)})),v=Math.min(S?.sv?.[x.s]||0,x.vit);
   const ou=[...new Set(x.base.map(b=>b.nome))].filter(y=>y!==x.nome);
   const c=[{t:`${x.quer} spares of ${x.base.length>1?`each ${x.nome} sticker`:`the ${x.nome} sticker`}${ou.length?`, also known as ${ou.join(' and ')}`:''}`,n:r.reduce((t,q)=>t+q.n,0),de:x.base.length*x.quer,r}];if(x.vit)c.push({t:`Win with ${x.base.length>1?`any ${x.nome} sticker`:x.nome} on ${x.vit} different days`,n:v,de:x.vit,nota:v>=x.vit?'':S?.sd?.[x.s]===hoje()?'Today’s win is in. The next one counts tomorrow.':'One win a day counts.'});return c}
 const podeS=x=>pronto&&!colado(x.id)&&condS(x).every(c=>c.n>=c.de),prontoS=()=>pronto?SUPS.filter(podeS):[];
-const raioS='<svg viewBox="150 46 212 420" aria-hidden="true"><path d="M260 48H360L282 215H354L163 464L225 262H152Z" fill="#ffc93c"/><path d="M260 48H284L185 262H152Z" fill="#ffe48a"/></svg>';
-function entradaS(){const n=S.sp.length,p=prontoS().length;return `<div class="gerc gsup"><button type="button" class="gerb" data-sup><span class="gn">${raioS}Superstars</span><span class="gp${p?'':' zero'}">${p?`${p} ready`:'None ready'}</span><span class="barra"><i style="width:${n/SUPS.length*100}%"></i></span><small>${n} of ${SUPS.length}. They don’t come in packs</small></button></div>`}
+const raioS='<svg viewBox="150 46 212 420" aria-hidden="true"><path d="M260 48H360L282 215H354L163 464L225 262H152Z" fill="#0b2a52"/><path d="M260 48H284L185 262H152Z" fill="#2a568f"/></svg>';
+function entradaS(){const n=S.sp.length,p=prontoS().length;return `<div class="gerc gsup"><button type="button" class="gerb" data-sup><span class="gn">${raioS}Legends</span><span class="gp${p?'':' zero'}">${p?`${p} ready`:'None ready'}</span><span class="barra"><i style="width:${n/SUPS.length*100}%"></i></span><small>${n} of ${SUPS.length}. They don’t come in packs</small></button></div>`}
 const silh='<svg viewBox="40 60 220 250" aria-hidden="true"><path d="M150 78c38 0 62 28 62 66s-24 72-62 72-62-34-62-72 24-66 62-66ZM50 312c2-52 42-74 100-74s98 22 100 74Z" fill="currentColor"/></svg>';
-function lugarS(x){if(colado(x.id))return `<button type="button" class="lugar" data-s="${x.s}" aria-label="Superstar ${esc(x.todo)}">${cromo(x)}</button>`;const c=condS(x),ok=podeS(x),f=c.reduce((t,q)=>t+q.n/q.de,0)/c.length;
-  return `<button type="button" class="lugar vz spV${ok?' tem':''}" data-s="${x.s}" aria-label="Superstar ${esc(x.todo)}, ${ok?'ready to swap':`${Math.floor(f*100)}% of the conditions met`}">${ok?'<span class="mais" aria-hidden="true">+</span>':silh}<b>${esc(x.nome)}</b>${ok?'<small>Ready</small>':`<span class="barra"><i style="width:${f*100}%"></i></span>`}</button>`}
+function lugarS(x){if(colado(x.id))return `<button type="button" class="lugar" data-s="${x.s}" aria-label="Legend ${esc(x.todo)}">${cromo(x)}</button>`;const c=condS(x),ok=podeS(x),f=c.reduce((t,q)=>t+q.n/q.de,0)/c.length;
+  return `<button type="button" class="lugar vz spV${ok?' tem':''}" data-s="${x.s}" aria-label="Legend ${esc(x.todo)}, ${ok?'ready to swap':`${Math.floor(f*100)}% of the conditions met`}">${ok?'<span class="mais" aria-hidden="true">+</span>':silh}<b>${esc(x.nome)}</b>${ok?'<small>Ready</small>':`<span class="barra"><i style="width:${f*100}%"></i></span>`}</button>`}
 function superP(){const n=S?.sp?.length||0,np=Math.ceil(SUPS.length/SPAG);$('spN').textContent=pronto?`${n} of ${SUPS.length}`:'';$('spB').style.width=n/SUPS.length*100+'%';$('spG').innerHTML=pronto?SUPS.slice(spg*SPAG,(spg+1)*SPAG).map(lugarS).join(''):'';$('spQ').textContent=`Page ${spg+1} of ${np}`}
 function detSup(n){const x=SUP.get(n);if(!x||!pronto)return;const nm=esc(x.todo),im=`<h4>Picture</h4><div class="ops"><button data-im="${x.id}">${MINHA.has(x.id)?'Change picture':'Use my own picture'}</button>${MINHA.has(x.id)?`<button data-ix="${x.id}">${BASE.has(x.id)?'Back to the album picture':'Back to the drawing'}</button>`:''}</div>`;
-  if(colado(x.id))return abreD(`${cromo(x)}<h3>${nm}</h3><p><span class="niv nivS">Superstar</span></p><p>${POS[x.pos]}. You can use this sticker in My Team, where it’s one of the strongest players.</p>${im}`);
+  if(colado(x.id))return abreD(`${cromo(x)}<h3>${nm}</h3><p><span class="niv nivS">Legend</span></p><p>${POS[x.pos]}. You can use this sticker in My Team, where it’s one of the strongest players.</p>${im}`);
   const c=condS(x),ok=podeS(x),tot=x.base.length*x.quer,f=c.filter(q=>q.n>=q.de).length;
-  abreD(`<div class="spH${ok?'':' esc3'}">${cromo(x)}<div><h3 tabindex="-1" autofocus style="outline:0">${nm}</h3><p><span class="niv nivS">Superstar</span></p><p>${POS[x.pos]}. ${ok?'Everything is ready.':`${f} of ${c.length} ${c.length===1?'condition':'conditions'} met.`}</p></div></div><ul class="spC">${c.map(q=>`<li class="${q.n>=q.de?'ok':''}"><div><b>${esc(q.t)}</b><span>${q.n>=q.de?'Done':`${q.n} of ${q.de}`}</span></div><span class="barra"><i style="width:${q.n/q.de*100}%"></i></span>${q.r?`<div class="spB">${q.r.map(({b,n})=>`<button type="button" data-cr="${b.id}" class="${n>=x.quer?'ok':''}" aria-label="${esc(b.nome)}, ${esc(b.e.nome)}, ${n} of ${x.quer} spares">${Q(b.id)?cromo(b):`<span class="cromo vaz">${silh}<em>${esc(b.nome)}</em></span>`}<small>${esc(b.e.nome)}</small><b>${n}/${x.quer}</b></button>`).join('')}</div>`:''}${q.nota?`<small class="spO">${q.nota}</small>`:''}</li>`).join('')}</ul><button type="button" class="b v spF" id="spF" ${ok?'':'disabled'}>${ok?'Make the Superstar swap':'Not ready yet'}</button><p class="nota">You hand in ${tot} spares. Your glued stickers stay in the album.</p>`);
+  abreD(`<div class="spH${ok?'':' esc3'}">${cromo(x)}<div><h3 tabindex="-1" autofocus style="outline:0">${nm}</h3><p><span class="niv nivS">Legend</span></p><p>${POS[x.pos]}. ${ok?'Everything is ready.':`${f} of ${c.length} ${c.length===1?'condition':'conditions'} met.`}</p></div></div><ul class="spC">${c.map(q=>`<li class="${q.n>=q.de?'ok':''}"><div><b>${esc(q.t)}</b><span>${q.n>=q.de?'Done':`${q.n} of ${q.de}`}</span></div><span class="barra"><i style="width:${q.n/q.de*100}%"></i></span>${q.r?`<div class="spB">${q.r.map(({b,n})=>`<button type="button" data-cr="${b.id}" class="${n>=x.quer?'ok':''}" aria-label="${esc(b.nome)}, ${esc(b.e.nome)}, ${n} of ${x.quer} spares">${Q(b.id)?cromo(b):`<span class="cromo vaz">${silh}<em>${esc(b.nome)}</em></span>`}<small>${esc(b.e.nome)}</small><b>${n}/${x.quer}</b></button>`).join('')}</div>`:''}${q.nota?`<small class="spO">${q.nota}</small>`:''}</li>`).join('')}</ul><button type="button" class="b v spF" id="spF" ${ok?'':'disabled'}>${ok?'Make the Legend swap':'Not ready yet'}</button><p class="nota">You hand in ${tot} spares. Your glued stickers stay in the album.</p>`);
   for(const b of $('dlgC').querySelectorAll('[data-cr]'))b.onclick=e=>{e.stopPropagation();detalhe(+b.dataset.cr)};
   let certo=false;$('spF').onclick=e=>{e.stopPropagation();if(!podeS(x))return;if(!certo){certo=true;$('spF').textContent=`Confirm: hand in ${tot} spares`;return}
-    for(const b of x.base)poeQ(b.id,Q(b.id)-x.quer);S.sp=[...S.sp,x.s];grava();tudo();ruido(.45,2600,.5);abreD(`<div class="spG2">${cromo(x)}</div><h3>${nm} is a Superstar!</h3><p>The sticker is in your album, and you can use it in My Team.</p>`)}}
+    for(const b of x.base)poeQ(b.id,Q(b.id)-x.quer);S.sp=[...S.sp,x.s];grava();tudo();ruido(.45,2600,.5);abreD(`<div class="spG2">${cromo(x)}</div><h3>${nm} is a Legend!</h3><p>The sticker is in your album, and you can use it in My Team.</p>`)}}
 $('spG').onclick=e=>{const b=e.target.closest('[data-s]');if(b)detSup(+b.dataset.s)};
 const viraS=d=>{const n=Math.ceil(SUPS.length/SPAG);spg=(spg+d+n)%n;superP()};$('spA').onclick=()=>viraS(-1);$('spX').onclick=()=>viraS(1);$('spT').onclick=()=>location.hash='album';
 addEventListener('keydown',e=>{if(vista()!=='super'||$('dlg').open)return;if(e.key==='ArrowLeft')viraS(-1);if(e.key==='ArrowRight')viraS(1)});
 const pct=(a,b)=>{const p=b?a/b*100:0;return(p>0&&p<10?Math.max(.1,Math.floor(p*10)/10):Math.floor(p))+'%'};
 const porNivel=tem=>NIV.map((nm,r)=>{const l=CROMOS.filter(x=>x.r===r),c=l.filter(tem).length;return `<div class="niv niv${r}"><span>${nm}</span><b>${pct(c,l.length)}</b><i class="tr"><i style="width:${c/l.length*100}%"></i></i><small>${c} of ${l.length}</small></div>`}).join('');
 const porGer=(tem,tag)=>GERACOES.map((g,k)=>{const l=CROMOS.filter(x=>x.e.g===k),c=l.filter(tem).length;return `<${tag} class="cad" data-c="${k}"><span>${esc(ger(g))}</span><span class="barra"><i style="width:${c/l.length*100}%"></i></span><span class="pc"><b>${pct(c,l.length)}</b> <small>${c}/${l.length}</small></span></${tag}>`}).join('');
-function progress(){const tem=x=>S&&colado(x.id),n=CROMOS.filter(tem).length;$('totT').textContent=pct(n,CROMOS.length)+' complete';$('totS').textContent=`${n} of ${CROMOS.length} stickers glued.`+(S?` Packs opened: ${S.abertas}. Superstars: ${S.sp.length} of ${SUPS.length}.`:'');
+function progress(){const tem=x=>S&&colado(x.id),n=CROMOS.filter(tem).length;$('totT').textContent=pct(n,CROMOS.length)+' complete';$('totS').textContent=`${n} of ${CROMOS.length} stickers glued.`+(S?` Packs opened: ${S.abertas}. Legends: ${S.sp.length} of ${SUPS.length}.`:'');
   $('niveis').innerHTML=porNivel(tem);$('cads').innerHTML=porGer(tem,'button');amigosP();
   $('som').textContent=mudo?'Turn sound on':'Turn sound off'}
 
@@ -576,7 +576,7 @@ const limpa=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().r
 const ANTIGOS={Bellefax:'Archon Aphrodite',Nathan:'Swift',Mark:'Evans',Jack:'Wallside',Darren:'LaChance',Scotty:'Banyan',Hurley:'Kane',Shawn:'Froste',Archer:'Hawkins',Caleb:'Stonewall',Austin:'Hobbes',Nakata:'Hide Nakata',Valentino:'Eisner',Elliot:'Ember',Petronio:'Orlando',Cedric:'Freud',Briar:'Bloomhurst',Nikas:'Himmelstein'};
 let INDICE=null;
 function acha(nome){if(!INDICE){INDICE=new Map();const p=(k,x)=>INDICE.set(k,[...(INDICE.get(k)||[]),x]);for(const x of CROMOS){for(const y of [x.nome,ANTIGOS[x.nome]])if(y){const a=limpa(x.e.nome)+'|'+limpa(y);if(y!==x.nome&&x.e.cromos.some(z=>z.nome===y))continue;p(a,x);for(const n of new Set([GERACOES[x.e.g].nome,ger(GERACOES[x.e.g])]))p(limpa(n)+'|'+a,x)}if(x.t!=='j'){const v=limpa(x.e.nome)+'|'+(x.t==='e'?'emblema':'equipamento');p(v,x);for(const n of new Set([GERACOES[x.e.g].nome,ger(GERACOES[x.e.g])]))p(limpa(n)+'|'+v,x)}}}
-  if(!INDICE.has('superstar|mark'))for(const x of SUPS)for(const p of ['superstar','superstars'])for(const y of new Set([x.todo,x.nome,ANTIGOS[x.nome]]))if(y&&(y===x.todo||!SUPS.some(z=>z!==x&&z.todo===y)))INDICE.set(p+'|'+limpa(y),[x]);
+  if(!INDICE.has('legend|mark'))for(const x of SUPS)for(const p of ['legend','legends','superstar','superstars'])for(const y of new Set([x.todo,x.nome,ANTIGOS[x.nome]]))if(y&&(y===x.todo||!SUPS.some(z=>z!==x&&z.todo===y)))INDICE.set(p+'|'+limpa(y),[x]);
   const n=nome.replace(/\.[a-z0-9]+$/i,'').trim();if(/^\d+$/.test(n))return CROMOS[+n-1]?[CROMOS[+n-1]]:[];return INDICE.get(n.split(/\s+[-–]\s+|_+/).map(limpa).join('|'))||[]}
 async function importa(fs){const m=$('imgM');let ok=0,feitos=0;const mal=[];$('escolheImg').disabled=true;try{navigator.storage?.persist?.()}catch{}
   for(const f of fs){const l=acha(f.name);if(!l.length)mal.push(f.name);else try{for(const x of l){await guardaImg(x.id,f);ok++}}catch{mal.push(f.name)}m.textContent=`${++feitos} of ${fs.length} files read`}
@@ -623,7 +623,7 @@ function chapa(){const p=euPerfil(),l=nivelEu();$('chapa').hidden=!pronto;$('cha
 let edita=null;   // rascunho enquanto se edita: {nome,av,foto}
 function perfil(){if(!pronto){$('perfC').innerHTML='';return}const p=euPerfil();if(!p&&!edita)edita={nome:'',av:0,foto:''};if(edita)return formPerfil();
   const l=nivelEu(),tem=CROMOS.filter(x=>colado(x.id)),lend=tem.filter(x=>x.r===3).length;
-  const li=[['Stickers glued',`${tem.length} of ${CROMOS.length}`],['Pages completed',`${cheias()} of ${EQ.length}`],['Legendary stickers',lend],['Superstars',`${S.sp.length} of ${SUPS.length}`],['Packs opened',S.abertas],['Spares',CROMOS.reduce((t,x)=>t+extra(x.id),0)],['Points',l.xp]];
+  const li=[['Stickers glued',`${tem.length} of ${CROMOS.length}`],['Pages completed',`${cheias()} of ${EQ.length}`],['Superstar stickers',lend],['Legends',`${S.sp.length} of ${SUPS.length}`],['Packs opened',S.abertas],['Spares',CROMOS.reduce((t,x)=>t+extra(x.id),0)],['Points',l.xp]];
   $('perfC').innerHTML=`<div class="eu">${avatar(p.av)}<div><h2>${esc(p.nome)}</h2><p>Level ${l.n}, ${l.titulo}</p></div></div><div class="barra"><i style="width:${(l.xp-l.de)/(l.ate-l.de)*100}%"></i></div><p class="xp"><span>${l.xp} points</span><span>${l.ate-l.xp} to level ${l.n+1}</span></p><div class="eu2"><dl>${li.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></div><div class="acoes" style="justify-content:flex-start"><button class="b" id="edPerf">Edit profile</button></div><div id="contaC"></div>${quadroMedalhas()}<h3 class="medT">Start again</h3><p>Clear your collection and play from the beginning.</p><div class="acoes" style="justify-content:flex-start;margin-top:10px"><button class="b c" id="reseta">Reset collection</button></div>`;$('reseta').onclick=pedeReset;verConta();
   $('edPerf').onclick=()=>{edita={nome:p.nome,av:p.av,foto:typeof p.av==='string'&&!jogador(p.av)?p.av:'',jog:typeof p.av==='string'&&jogador(p.av)?p.av:''};perfil();$('pNome').focus()}}
 function formPerfil(){const tinha=euPerfil(),op=[...(edita.foto?[[edita.foto,'Your photo']]:[]),...(edita.jog?[[edita.jog,jogador(edita.jog).nome]]:[]),...AVAT.map((a,i)=>[i,a[0]])];
@@ -702,11 +702,11 @@ const ORDP=Object.keys(POS);
 /* por posição e, em cada uma, do mais forte para o mais fraco (a avaliação só ordena, nunca aparece) */
 function escolheTime(z,k){const m=osTimes()[ti];if(!m)return;const at=m[z][k],p=z==='t'?TATS.get(m.f).pos[k]:'',meus=[...SUPS,...CROMOS].filter(x=>x.t==='j'&&colado(x.id)).sort((a,b)=>ORDP.indexOf(a.pos)-ORDP.indexOf(b.pos)||b.val-a.val||a.id-b.id),onde=new Map([...m.t.map((i,q)=>[i,['t',q]]),...m.b.map((i,q)=>[i,['b',q]])].filter(([i])=>i!==null));
   if(!meus.length)return abreD('<h3>No players yet</h3><p>Glue player stickers in your album first. Only glued stickers can join your team.</p>');
-  abreD(`<h3 tabindex="-1" autofocus style="outline:0">${at===null?'Choose a player':esc(TODOS[at].nome)}</h3>${at===null?'':'<div class="ops"><button type="button" id="ctTira">Remove from team</button></div>'}<div class="filtros"><label>Name<input id="ctN" type="search" autocomplete="off" placeholder="Player or team"></label><label>Generation<select id="ctG"><option value="">All</option>${GERACOES.map((g,i)=>`<option value="${i}">${esc(ger(g))}</option>`).join('')}</select></label><label>Position<select id="ctP"><option value="">All</option>${Object.entries(POS).map(([a,b])=>`<option value="${a}"${a===p?' selected':''}>${b}</option>`).join('')}</select></label><label>Rarity<select id="ctR"><option value="">All</option>${S.sp.length?'<option value="s">Superstar</option>':''}${NIV.map((n,i)=>`<option value="${i}">${n}</option>`).reverse().join('')}</select></label></div><p id="ctM" role="status"></p><div id="ctL"></div>`);
+  abreD(`<h3 tabindex="-1" autofocus style="outline:0">${at===null?'Choose a player':esc(TODOS[at].nome)}</h3>${at===null?'':'<div class="ops"><button type="button" id="ctTira">Remove from team</button></div>'}<div class="filtros"><label>Name<input id="ctN" type="search" autocomplete="off" placeholder="Player or team"></label><label>Generation<select id="ctG"><option value="">All</option>${GERACOES.map((g,i)=>`<option value="${i}">${esc(ger(g))}</option>`).join('')}</select></label><label>Position<select id="ctP"><option value="">All</option>${Object.entries(POS).map(([a,b])=>`<option value="${a}"${a===p?' selected':''}>${b}</option>`).join('')}</select></label><label>Rarity<select id="ctR"><option value="">All</option>${S.sp.length?'<option value="s">Legend</option>':''}${NIV.map((n,i)=>`<option value="${i}">${n}</option>`).reverse().join('')}</select></label></div><p id="ctM" role="status"></p><div id="ctL"></div>`);
   let max=48;
   const lista=()=>{const q=semAc($('ctN').value),f=$('ctP').value,gr=$('ctG').value,ra=$('ctR').value,l=meus.filter(x=>x.id!==at&&(!f||x.pos===f)&&(gr===''||x.e.g===+gr)&&(ra===''||(ra==='s'?x.s:!x.s&&x.r===+ra))&&(!q||semAc(x.nome).includes(q)||semAc(x.e.nome).includes(q)));
     $('ctM').textContent=l.length?`${l.length} glued ${l.length===1?'player':'players'}`:q||!f||gr!==''||ra!==''?'No glued player matches. Try fewer filters.':`You haven’t glued any other ${POS[f].toLowerCase()} yet. Try all positions.`;
-    $('ctL').innerHTML=l.slice(0,max).map((x,i)=>`${!f&&x.pos!==l[i-1]?.pos?`<h4>${POS[x.pos]}s</h4>`:''}<button type="button" data-c="${x.id}">${onde.has(x.id)?'<span class="fita rep">In team</span>':''}${cromoO(x)}<small>${x.s?'Superstar':esc(x.e.nome)}</small></button>`).join('')+(l.length>max?'<button type="button" class="b c" data-mais>Show more</button>':'')};
+    $('ctL').innerHTML=l.slice(0,max).map((x,i)=>`${!f&&x.pos!==l[i-1]?.pos?`<h4>${POS[x.pos]}s</h4>`:''}<button type="button" data-c="${x.id}">${onde.has(x.id)?'<span class="fita rep">In team</span>':''}${cromoO(x)}<small>${x.s?'Legend':esc(x.e.nome)}</small></button>`).join('')+(l.length>max?'<button type="button" class="b c" data-mais>Show more</button>':'')};
   $('ctN').oninput=$('ctP').onchange=$('ctG').onchange=$('ctR').onchange=()=>{max=48;lista();$('ctL').scrollTop=0};
   /* escolher alguém que já está na equipa troca os dois de lugar */
   const fecha=f=>{$('dlg').close();gravaTime(l=>f(l[ti]));$('team').querySelector(`[data-z="${z}"][data-p="${k}"]`)?.focus({preventScroll:true})};
@@ -770,14 +770,14 @@ const MEDALHAS=[
 ['ger1','Pages','Generation master','Complete every page of one generation',()=>{let b=[0,1];GERACOES.forEach((_,k)=>{const l=EQ.filter(e=>e.g===k),n=l.filter(cheiaE).length;if(n/l.length>b[0]/b[1])b=[n,l.length]});return b[0]?b:[0,Math.min(...GERACOES.map((_,k)=>EQ.filter(e=>e.g===k).length))]}],
 ['ger9','Pages','Time traveller','Complete one page of every generation',()=>[GERACOES.filter((_,k)=>EQ.some(e=>e.g===k&&cheiaE(e))).length,GERACOES.length]],
 ['g1','Rarity','Gold rush','Glue your first gold',ate(()=>contaC(x=>x.r===2),1)],
-['l1','Rarity','A legend arrives','Glue your first legendary',ate(()=>contaC(lenda),1)],
+['l1','Rarity','A superstar arrives','Glue your first superstar',ate(()=>contaC(lenda),1)],
 ['g100','Rarity','Treasure chest','Glue 100 golds',ate(()=>contaC(x=>x.r===2),100)],
-['l10','Rarity','Hall of legends','Glue 10 legendaries',ate(()=>contaC(lenda),10)],
-['l27','Rarity','Every legend','Glue all the legendaries',de(lenda)],
-['l13','Rarity','Legends through time','Glue every Chrono Stone legendary',de(x=>lenda(x)&&GERACOES[x.e.g].nome==='Chrono Stone')],
-['ll','Rarity','Double legend','Find two legendaries in one pack',()=>[Math.min(1,S.g.c.l2),1]],
+['l10','Rarity','Hall of superstars','Glue 10 superstars',ate(()=>contaC(lenda),10)],
+['l27','Rarity','Every superstar','Glue all the superstars',de(lenda)],
+['l13','Rarity','Superstars through time','Glue every Chrono Stone superstar',de(x=>lenda(x)&&GERACOES[x.e.g].nome==='Chrono Stone')],
+['ll','Rarity','Double superstar','Find two superstars in one pack',()=>[Math.min(1,S.g.c.l2),1]],
 ...[['Mark','The captain','Evans'],['Jude','The playmaker'],['Shawn','Snow prince','Froste'],['Axel','Ace striker']].map(([n,t,v])=>['n'+(v||n),'Players and teams',t,`Glue every ${n}`,de(x=>x.t==='j'&&x.nome===n)]),
-['dupla','Players and teams','Twice legendary','Glue both legendary versions of Mark, Arion, Zanark and Vulpeen',de(x=>lenda(x)&&['Mark','Arion','Zanark','Vulpeen'].includes(x.nome))],
+['dupla','Players and teams','Twice a superstar','Glue both superstar versions of Mark, Arion, Zanark and Vulpeen',de(x=>lenda(x)&&['Mark','Arion','Zanark','Vulpeen'].includes(x.nome))],
 ['raimon','Players and teams','Raimon forever','Complete every Raimon page',pagsDe(e=>e.nome==='Raimon')],
 ['royal','Players and teams','Royal treatment','Complete every Royal Academy page',pagsDe(e=>e.nome==='Royal Academy')],
 ['gk50','Players and teams','Safe hands','Glue 50 goalkeepers',ate(()=>contaC(x=>x.pos==='GK'),50)],
@@ -786,13 +786,13 @@ const MEDALHAS=[
 ['e','Players and teams','Every badge','Glue every crest',de(x=>x.t==='e')],
 ['t1','Swaps','First swap','Make a spare swap',ate(()=>S.g.c.tr,1)],
 ['t25','Swaps','Trader','Make 25 spare swaps',ate(()=>S.g.c.tr,25)],
-['t7','Swaps','From dust to glory','Swap 7 bronze spares for a legendary',ate(()=>S.g.c.t7,1)],
+['t7','Swaps','From dust to glory','Swap 7 bronze spares for a superstar',ate(()=>S.g.c.t7,1)],
 ['env','Swaps','Fair trade','Trade with a friend',ate(()=>Math.max(S.g.c.am,S.g.c.env),1)],
 ['rec','Swaps','Good friends','Make 10 trades with friends',ate(()=>S.g.c.am,10)],
 ['time1','My Team','Full squad','Build a team with 11 starters and 5 substitutes',()=>[Math.max(0,...osTimes().map(m=>[...m.t,...m.b].filter(i=>i!==null).length)),11+NBANCO]],
 ['time10','My Team','Head coach','Complete 10 full squads',()=>[osTimes().filter(m=>[...m.t,...m.b].every(i=>i!==null)).length,MAX_TIMES]],
 ['ouro','My Team','Golden eleven','Line up 11 golds',melhorOnze(l=>l.filter(x=>x.r===2).length,11)],
-['lend11','My Team','Dream team','Line up 11 legendaries',melhorOnze(l=>l.filter(lenda).length,11)],
+['lend11','My Team','Dream team','Line up 11 superstars',melhorOnze(l=>l.filter(lenda).length,11)],
 ['eq11','My Team','World selection','Line up 11 players from 11 teams',melhorOnze(l=>new Set(l.map(x=>x.e)).size,11)],
 ['ger11','My Team','Across the ages','Line up players from all nine generations',()=>[Math.max(0,...onzes().map(l=>new Set(l.map(x=>x.e.g)).size)),GERACOES.length]],
 ['d7','Dedication','One week','Open packs 7 days in a row',ate(()=>S.g.d.n,7)],
@@ -847,10 +847,10 @@ const temGR=l=>l.some(x=>x.pos==='GK');
 /* t: texto; v: o onze cumpre; o: argumentos possíveis com os jogadores colados; ok: argumento válido */
 const DESAFIOS={
   ger:{t:a=>`11 starters from ${ger(GERACOES[a])}`,v:(l,a)=>l.every(x=>x.e.g===a),o:l=>GERACOES.map((_,k)=>k).filter(k=>{const q=l.filter(x=>x.e.g===k);return q.length>=11&&temGR(q)}),ok:a=>!!GERACOES[a]},
-  semouro:{t:()=>'No gold or legendary players',v:l=>l.every(x=>x.r<2),o:l=>{const q=l.filter(x=>x.r<2);return q.length>=11&&temGR(q)?[0]:[]},ok:a=>a===0},
+  semouro:{t:()=>'No gold or superstar players',v:l=>l.every(x=>x.r<2),o:l=>{const q=l.filter(x=>x.r<2);return q.length>=11&&temGR(q)?[0]:[]},ok:a=>a===0},
   bronze:{t:()=>'11 bronze starters',v:l=>l.every(x=>x.r===0),o:l=>{const q=l.filter(x=>x.r===0);return q.length>=11&&temGR(q)?[0]:[]},ok:a=>a===0},
   prata:{t:()=>'11 silver starters',v:l=>l.every(x=>x.r===1),o:l=>{const q=l.filter(x=>x.r===1);return q.length>=11&&temGR(q)?[0]:[]},ok:a=>a===0},
-  ouros:{t:a=>`At least ${a} gold or legendary players`,v:(l,a)=>l.filter(x=>x.r>1).length>=a,o:l=>[2,4,6,8].filter(n=>l.filter(x=>x.r>1&&x.pos!=='GK').length>=n).slice(-2),ok:a=>[2,4,6,8].includes(a)},
+  ouros:{t:a=>`At least ${a} gold or superstar players`,v:(l,a)=>l.filter(x=>x.r>1).length>=a,o:l=>[2,4,6,8].filter(n=>l.filter(x=>x.r>1&&x.pos!=='GK').length>=n).slice(-2),ok:a=>[2,4,6,8].includes(a)},
   equipas:{t:()=>'11 starters from 11 different teams',v:l=>new Set(l.map(x=>x.e)).size===11,o:l=>new Set(l.map(x=>x.e)).size>=14?[0]:[],ok:a=>a===0},
   gers:{t:a=>`Players from at least ${a} generations`,v:(l,a)=>new Set(l.map(x=>x.e.g)).size>=a,o:l=>[5,7,9].filter(n=>new Set(l.filter(x=>x.pos!=='GK').map(x=>x.e.g)).size>=n),ok:a=>[5,7,9].includes(a)},
   clube:{t:a=>`At least ${a} players from the same team`,v:(l,a)=>Math.max(...conta(l,x=>x.e).values())>=a,o:l=>{const n=Math.max(0,...conta(l.filter(x=>x.pos!=='GK'),x=>x.e).values());return[3,4,5,7].filter(k=>n>=k).slice(-2)},ok:a=>[3,4,5,7].includes(a)},
@@ -956,7 +956,7 @@ function acaba(){J.fim=true;const[a,b]=J.g,g=S.g,ganhou=a>b;diz('Full-time.');g.
   if(ganhou){g.c.vit++;ganhaS();if(contaSerie(g.v,J.d)&&!g.vg.includes(J.e.g))g.vg.push(J.e.g);
     if(g.o!==J.d){g.o=J.d;const l=J.e.cromos,f=l.filter(x=>!Q(x.id)),x=umaDe(f.length?f:l);J.pr=x;J.prNovo=f.length>0;poeQ(x.id,Q(x.id)+1)}}
   J.des=entrega(J.m0);grava();chapa()}
-/* vitória: conta para o Superstar de cada jogador que esteve em campo, uma vez por dia */
+/* vitória: conta para o Legend de cada jogador que esteve em campo, uma vez por dia */
 function ganhaS(){const em=new Set([...J.m0.t,...J.a.map(j=>j.x.id)]),d=hoje();for(const x of SUPS)if(S.sd[x.s]!==d&&(em.has(x.id)||x.base.some(b=>em.has(b.id)))){S.sv[x.s]=Math.min(99,(S.sv[x.s]||0)+1);S.sd[x.s]=d}}
 function trocaJ(k){if(!J||J.fim)return;J.para=true;corre();jogo();const j=J.a[k],livres=J.bA.filter(i=>i!==null).map(i=>TODOS[i]),pode=J.sub<MAXSUB&&livres.length;
   const bt=(x,at,en)=>`<button type="button" ${at}>${cromoO(x)}<small>${POS[x.pos]}${en==null?'':`, ${Math.round(en)}% energy`}</small></button>`;
@@ -1026,7 +1026,7 @@ function casa(){const g=S?CROMOS.filter(x=>colado(x.id)):[],p=S?EQ.reduce((t,e)=
   atalho=fn;$('dica').hidden=!fn;$('dica').innerHTML=`<span>${esc(t)}</span><b>${b}</b>`}
 
 /* ---------- navegação ---------- */
-const ROTA={album:'indice',page:'album',friends:'amigos',friend:'amigo',trade:'negocio',superstars:'super'},MENU={super:'album',indice:'album',amigos:'progress',amigo:'progress',negocio:'swaps'},VIS=['home','packs','indice','album','team','match','swaps','progress','profile','amigos','amigo','negocio','super'];
+const ROTA={album:'indice',page:'album',friends:'amigos',friend:'amigo',trade:'negocio',legends:'super',superstars:'super'},MENU={super:'album',indice:'album',amigos:'progress',amigo:'progress',negocio:'swaps'},VIS=['home','packs','indice','album','team','match','swaps','progress','profile','amigos','amigo','negocio','super'];
 const vista=()=>{const v=location.hash.slice(1);return ROTA[v]||(!Object.values(ROTA).includes(v)&&VIS.includes(v)?v:'home')};
 function tudo(){veste();chapa();const v=vista(),n=S?CROMOS.filter(x=>colado(x.id)).length:0,p=S?EQ.reduce((s,e)=>s+pend(e),0):0;
   {$('progT').textContent=`${n} of ${CROMOS.length} glued`;$('progB').style.width=n/CROMOS.length*100+'%'}$('falta').hidden=!p;$('falta').textContent=`${p} to glue`;
@@ -1052,7 +1052,7 @@ addEventListener('keydown',e=>{if(vista()!=='album'||$('dlg').open||e.target.clo
 $('lista').onclick=e=>{const b=e.target.closest('[data-e]');if(b){eq=+b.dataset.e;pagina();$('folha').scrollIntoView()}};
 $('folha').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;if(pronto&&Q(i)&&!colado(i))cola(i);else detalhe(i)};
 $('gers').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.sup!=null){spg=prontoS().length?SUPS.indexOf(prontoS()[0])/SPAG|0:spg;location.hash='superstars'}
+  if(d.sup!=null){spg=prontoS().length?SUPS.indexOf(prontoS()[0])/SPAG|0:spg;location.hash='legends'}
   else if(d.g!=null){const k=+d.g,y=b.getBoundingClientRect().top;gerAb=gerAb===k?null:k;indice();const n=$('gers').querySelector(`[data-g="${k}"]`);n.focus({preventScroll:true});scrollBy({top:n.getBoundingClientRect().top-y,behavior:'instant'})}
   else if(d.tudo!=null)colaEq(EQ[+d.tudo]);else if(d.e!=null){eq=+d.e;location.hash='page'}
   else if(d.i!=null&&!b.disabled){b.disabled=true;b.classList.add('colou');setTimeout(()=>cola(+d.i),matchMedia('(prefers-reduced-motion:reduce)').matches?0:260)}};
@@ -1070,7 +1070,7 @@ addEventListener('hashchange',mostra);document.addEventListener('visibilitychang
 $('escolheImg').onclick=()=>$('variasImg').click();$('variasImg').onchange=e=>{const f=[...e.target.files];e.target.value='';importa(f)};
 $('fotF').onsubmit=e=>{e.preventDefault();if(bf&&$('fotP').value.trim())desbloqueia($('fotP').value)};
 $('umaImg').onchange=async e=>{const f=e.target.files[0],i=alvoImg;e.target.value='';if(!f||i==null)return;try{await guardaImg(i,f);tudo();detalhe(i)}catch{abreD('<h3>That picture didn’t work</h3><p>Try a PNG, JPEG or WebP file.</p>')}};
-$('listaImg').onclick=()=>{$('nomesImg').hidden=false;$('nomesImg').value=CROMOS.map(x=>`${x.n} ; ${ger(GERACOES[x.e.g])} - ${x.e.nome} - ${x.nome}`).concat(SUPS.map(x=>`Superstar - ${x.todo}`)).join('\n');copiar($('nomesImg').value,t=>$('imgM').textContent=t+'.')};
+$('listaImg').onclick=()=>{$('nomesImg').hidden=false;$('nomesImg').value=CROMOS.map(x=>`${x.n} ; ${ger(GERACOES[x.e.g])} - ${x.e.nome} - ${x.nome}`).concat(SUPS.map(x=>`Legend - ${x.todo}`)).join('\n');copiar($('nomesImg').value,t=>$('imgM').textContent=t+'.')};
 try{history.scrollRestoration='manual'}catch{}
 /* o navegador salta para a secção do endereço: volta ao topo depois de carregar */
 addEventListener('load',()=>requestAnimationFrame(()=>scrollTo(0,0)));
