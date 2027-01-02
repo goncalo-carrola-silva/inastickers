@@ -44,6 +44,15 @@ button{cursor:pointer}
 .spC{list-style:none;margin:16px 0;padding:0;display:grid;gap:8px}.spC li{grid-template-columns:minmax(0,1fr);background:#bddaf3;border-radius:11px;padding:10px 12px;display:grid;gap:8px}.spC li>div:first-child{display:flex;justify-content:space-between;gap:12px;line-height:1.25}.spC li>div:first-child b{min-width:0}.spC li>div:first-child span{flex-shrink:0;font-weight:700;white-space:nowrap}.spC .barra{display:block;height:9px;background:#fff}.spC .barra i{background:#1a5597}.spC .ok>.barra i{background:var(--campo)}
 .spB{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:10px 8px}.spB button{border:0;background:none;padding:0;text-align:center;align-self:start}dialog .spB .cromo{width:100%;margin:0}.spB small{display:block;font-size:12px;font-weight:600;line-height:1.15;margin:4px 0 3px}.spB b{display:inline-block;background:#fff;border-radius:7px;padding:1px 9px;font-size:14px}.spB .ok b{background:var(--campo);color:#fff}.cromo.vaz{background:#5f8fbd;box-shadow:none;color:#fff;display:flex!important;flex-direction:column;align-items:center;justify-content:flex-end;aspect-ratio:3/4}.cromo.vaz svg{width:62%!important;height:auto!important;opacity:.55}.cromo.vaz em{font:700 14px/1.1 Barlow,Arial,sans-serif;background:#0d3b73;width:100%;padding:5px 2px;text-align:center}
 .spO{font-size:14px;font-weight:600}.spF{width:100%!important}.spF+.nota{text-align:center;margin-top:8px}.spG2 .cromo{animation:spg .6s}@keyframes spg{from{transform:scale(.4) rotate(-14deg);opacity:0}}.pSup{background:#ffe9ac;border-radius:9px;padding:8px 12px;margin-top:10px;font-weight:600}
+/* jogo: marcadores, notas e homem do jogo */
+.ic{width:1em;height:1em;flex:none;display:inline-block;vertical-align:-.12em}.golos{display:grid;grid-template-columns:1fr 1fr;gap:2px 20px;font-size:16px;font-weight:600;line-height:1.3}.golos:empty{display:none}.golos ul{list-style:none;margin:0;padding:0;text-align:left}.golos ul:first-child{text-align:right}.golos li+li{margin-top:2px}.go{white-space:nowrap;display:inline-block}.go .ic{margin-right:4px}.go.as{font-weight:500;margin-left:6px}
+.nt{display:inline-block;min-width:34px;border-radius:7px;padding:0 6px;font:700 16px/24px Barlow,Arial,sans-serif;text-align:center;color:#0b2a52;background:#ffc93c;font-variant-numeric:tabular-nums}.n5{background:#ff9d7a}.n6{background:#ffe08a}.n7{background:#b5e6a2}.n8{background:#4fc47a}.n10{background:linear-gradient(90deg,#ffd86b,#ff9ec9,#a7b8ff)}
+.sin{position:absolute;inset:0;pointer-events:none;z-index:1}.sin .nt{position:absolute;right:0;top:13%;min-width:0;padding:0 5px;box-shadow:0 1px 3px #0007}.sin .fez{position:absolute;left:0;top:13%;display:grid;gap:2px;font-size:20px;line-height:1}.fez .ic{filter:drop-shadow(0 1px 1px #0005)}.fez span{display:inline-flex;align-items:center}.fez span b{font:700 13px/1 Barlow,Arial,sans-serif;background:#fff;color:#0b2a52;border-radius:5px;padding:1px 3px;margin-left:-3px}.mvp{font-style:normal;color:#0b2a52;background:var(--ouro);border-radius:50%;display:inline-grid;place-items:center;width:1.45em;height:1.45em;font-size:15px;line-height:1}.sin .mvp{position:absolute;right:-6px;bottom:22%;box-shadow:0 1px 3px #0007}
+.homem{display:flex;align-items:center;justify-content:center;gap:18px;text-align:left}.homem .cromo{width:110px;margin:0}.homem p{margin:0;font-weight:600}.homem h3{margin:0;font-size:32px}.homem p:last-child{display:flex;align-items:center;gap:8px;margin-top:6px}.homem .fez{display:flex;gap:3px;font-size:22px}
+.nts{display:grid;gap:14px}.nts h4{margin:0 0 6px;font-size:18px}.nts ol{list-style:none;margin:0;padding:0;display:grid;gap:5px}.nts li{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:10px;align-items:center}.nts .nm{font-weight:600;line-height:1.15;overflow-wrap:anywhere}.nts small{display:block;font-weight:500;font-size:13px}.nts .fez{display:flex;flex-wrap:wrap;justify-content:end;gap:2px;font-size:19px}.nts .mvp{font-size:12px}
+@media(max-width:820px){.golos{font-size:13px;gap:0 12px;line-height:1.25}#match .placar .golos{order:1}.sin .nt{font-size:13px;line-height:18px;padding:0 4px}.sin .fez{font-size:17px}.sin .mvp{font-size:12px}#match .placar .homem{order:5;padding-top:4px}}
+@media(max-width:820px){.nts{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.nts li{grid-template-columns:34px minmax(0,1fr);gap:2px 7px;align-items:start}.nts .nt{min-width:0;font-size:15px}.nts .nm{font-size:15px}.nts small{font-size:12px}.nts .fez{grid-column:2;justify-content:start;font-size:17px}.nts .fez:empty{display:none}}
+@media(min-width:821px){.jc{align-content:start}}
 /* troca por geração */
 .gsR{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0 0;line-height:1.35}#swaps .gsE{margin:8px 0 0}.gsR dt{font-weight:700}.gsR dd{margin:0}@media(max-width:560px){.gsR{grid-template-columns:1fr;gap:0}.gsR dd+dt{margin-top:6px}}.pt{display:inline-block;background:var(--azul);color:#fff;border-radius:6px;padding:1px 7px;font-size:13px;font-weight:700;margin-top:3px}.gsG button:disabled{opacity:.4;cursor:default}
 #swaps #gerS h2{margin:14px 0 6px}#swaps #repT{margin-top:30px}.gsL{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}.gsL button{border:0;border-radius:12px;background:var(--azul);color:#fff;padding:10px 12px;text-align:left;display:grid;gap:6px;min-height:70px;align-content:start;gap:3px}.gsL button:disabled{background:#bddaf3;color:var(--tinta);cursor:default}.gsL .barra{display:block;height:8px;background:#ffffff40!important}.gsL :disabled .barra{background:#fff!important}.gsL .barra i{background:var(--ouro)!important}.gsL :disabled .barra i{background:#1a5597!important}.gsL small{font-size:14px;font-weight:600}
@@ -174,7 +183,7 @@ h1{font-size:27px}nav{width:100%;justify-content:space-between;gap:0}nav a{paddi
 #album .setas{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 0}#album .setas #falta{grid-column:2;background:var(--azul);color:#ffffff}#album #folha{padding-top:14px}
 /* telemóvel: onze e banco cabem no ecrã; todas as cartas do mesmo tamanho (até 6 linhas mais o banco, 5 por linha) */
 @media(max-width:560px){#topo #chapa{max-width:calc(100% - 172px)}}
-@media(max-width:820px){#team{--fora:238px}#match{--fora:206px}:is(#team,#match){--cw:clamp(50px,min((100vw - 56px)/5,((100svh - var(--fora))/7 - 5px)*.75),104px)}
+@media(max-width:820px){#team{--fora:238px}#match{--fora:calc(206px + var(--gl,0px))}:is(#team,#match){--cw:clamp(50px,min((100vw - 56px)/5,((100svh - var(--fora))/7 - 5px)*.75),104px)}
 #team #tFolha{gap:8px;padding-top:8px}#team .tTopo{padding:7px;gap:7px;grid-template-columns:36px 36px repeat(2,minmax(0,1fr))}.tCT{grid-row:auto}.tCT .lugar.vz span:not(.mais){font-size:9px!important;line-height:10px}.tCT .mais{font-size:20px!important;line-height:18px!important}#team .tTopo label{font-size:0;gap:0}#team .tTopo :is(input,select){font-size:16px;min-height:42px!important;padding-block:4px}#tEstado{display:none}
 :is(#tCampo,#jCampo){border-radius:12px 12px 0 0!important}:is(#tLinhas,#jLinhas){gap:5px!important;padding:8px 6px!important;justify-content:space-evenly!important}:is(#tLinhas,#jLinhas) .linha{gap:6px!important}:is(#tLinhas,#jLinhas) .linha.larga{justify-content:space-evenly}:is(#tLinhas,#jLinhas) .linha .lugar,.banco5 .lugar{flex:0 0 var(--cw)!important;width:var(--cw)}
 :is(#tCampo,#jCampo,.banco5) .lugar.vz{padding:1px!important;gap:0}:is(#tCampo,#jCampo,.banco5) .vz .mais{font-size:28px!important;line-height:26px!important}:is(#tCampo,#jCampo,.banco5) .vz span:last-child{font-size:13px!important}
@@ -273,10 +282,10 @@ dialog h3{font-size:32px;margin-bottom:6px}dialog h4{margin:16px 0 0}dialog .aco
 <div id="recado" popover="manual" role="status" hidden></div>
 <dialog id="dlg"><div id="dlgC"></div></dialog>
 
-<script src="dados.js?v=41"></script>
-<script src="taticas.js?v=41"></script>
-<script src="temas.js?v=41"></script>
-<script src="superstars.js?v=41"></script>
-<script src="app.js?v=41"></script>
-<script src="pwa.js?v=41"></script>
+<script src="dados.js?v=42"></script>
+<script src="taticas.js?v=42"></script>
+<script src="temas.js?v=42"></script>
+<script src="superstars.js?v=42"></script>
+<script src="app.js?v=42"></script>
+<script src="pwa.js?v=42"></script>
 </body></html>

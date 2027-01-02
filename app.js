@@ -726,8 +726,11 @@ $('tApaga').onclick=()=>{if(!apagar){apagar=true;$('tApaga').textContent='Confir
    c: contagens; m: medalhas {id:dia}; s: desafios da semana; o: dia do último prémio de jogo; v: vitórias em dias seguidos; vg: gerações vencidas */
 const nInt=(x,m=1e6)=>Number.isInteger(x)&&x>=0?Math.min(x,m):0,okDia=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)?x:'',serie=x=>({u:okDia(x?.u),n:nInt(x?.n)});
 const okPr=x=>x&&(x.t==='e'||x.t==='n'||x.t==='g'&&GERACOES[x.g]);
-function limpaG(g){const c={};for(const k of['tr','t7','env','rec','jg','vit','l2','am'])c[k]=nInt(g?.c?.[k]);const m={};for(const x of MEDALHAS)if(okDia(g?.m?.[x.id]))m[x.id]=g.m[x.id];
-  return{nv:nInt(g?.nv),pg:Array.isArray(g?.pg)?[...new Set(g.pg)].filter(k=>EQ.some(e=>e.k===k)):[],pr:Array.isArray(g?.pr)?g.pr.filter(okPr).map(x=>x.t==='g'?{t:'g',g:x.g}:{t:x.t}).slice(0,300):[],d:serie(g?.d),v:serie(g?.v),o:okDia(g?.o),c,m,
+/* {id do cromo: contagem}; o mesmo jogador em cromos diferentes soma-se em porJogador */
+const porCromo=o=>{const r={};for(const k in Object(o))if(TODOS[k]?.t==='j'&&nInt(o[k]))r[k]=nInt(o[k]);return r};
+const porJogador=o=>{const m=new Map();for(const k in o){const x=TODOS[k],q=x.s?x:SUPS.find(s=>s.base.includes(x))||x.nome;m.set(q,(m.get(q)||0)+o[k])}return m},melhorJ=o=>Math.max(0,...porJogador(S.g[o]).values()),somaJ=o=>Object.values(S.g[o]).reduce((a,b)=>a+b,0);
+function limpaG(g){const c={};for(const k of['tr','t7','env','rec','jg','vit','l2','am','gl','as','cs','g5','vr','ht','bi','sb','gd','n7'])c[k]=nInt(g?.c?.[k]);const m={};for(const x of MEDALHAS)if(okDia(g?.m?.[x.id]))m[x.id]=g.m[x.id];
+  return{nv:nInt(g?.nv),pg:Array.isArray(g?.pg)?[...new Set(g.pg)].filter(k=>EQ.some(e=>e.k===k)):[],pr:Array.isArray(g?.pr)?g.pr.filter(okPr).map(x=>x.t==='g'?{t:'g',g:x.g}:{t:x.t}).slice(0,300):[],d:serie(g?.d),v:serie(g?.v),o:okDia(g?.o),c,m,mv:porCromo(g?.mv),pf:porCromo(g?.pf),
     vg:Array.isArray(g?.vg)?[...new Set(g.vg)].filter(k=>GERACOES[k]):[],s:okDia(g?.s?.id)&&Array.isArray(g.s.l)&&g.s.l.length===3&&g.s.l.every(d=>DESAFIOS[d?.t]&&DESAFIOS[d.t].ok(d.a))?{id:g.s.id,l:g.s.l.map(d=>({t:d.t,a:d.a,f:!!d.f})),p:!!g.s.p}:null}}
 /* o que já estava feito antes desta versão (ou da cópia reposta) não dá packs */
 function semPremio(g){g.nv=Math.max(g.nv,nivelEu().n);for(const e of EQ)if(nEq(e)===e.cromos.length&&!g.pg.includes(e.k))g.pg.push(e.k)}
@@ -790,17 +793,33 @@ const MEDALHAS=[
 ['lend11','My Team','Dream team','Line up 11 legendaries',melhorOnze(l=>l.filter(lenda).length,11)],
 ['eq11','My Team','World selection','Line up 11 players from 11 teams',melhorOnze(l=>new Set(l.map(x=>x.e)).size,11)],
 ['ger11','My Team','Across the ages','Line up players from all nine generations',()=>[Math.max(0,...onzes().map(l=>new Set(l.map(x=>x.e.g)).size)),GERACOES.length]],
-['d7','Dedication and matches','One week','Open packs 7 days in a row',ate(()=>S.g.d.n,7)],
-['d30','Dedication and matches','One month','Open packs 30 days in a row',ate(()=>S.g.d.n,30)],
-['pk100','Dedication and matches','Pack lover','Open 100 packs',ate(()=>S.abertas,100)],
-['v1','Dedication and matches','First win','Win a match',ate(()=>S.g.c.vit,1)],
-['v50','Dedication and matches','Serial winner','Win 50 matches',ate(()=>S.g.c.vit,50)],
-['v7','Dedication and matches','Unstoppable','Beat the team of the day 7 days in a row',ate(()=>S.g.v.n,7)],
-['vg','Dedication and matches','Beat them all','Beat a team of the day from every generation',()=>[S.g.vg.length,GERACOES.length]]
+['d7','Dedication','One week','Open packs 7 days in a row',ate(()=>S.g.d.n,7)],
+['d30','Dedication','One month','Open packs 30 days in a row',ate(()=>S.g.d.n,30)],
+['pk100','Dedication','Pack lover','Open 100 packs',ate(()=>S.abertas,100)],
+['v1','Match','First win','Win a match',ate(()=>S.g.c.vit,1)],
+['v50','Match','Serial winner','Win 50 matches',ate(()=>S.g.c.vit,50)],
+['v7','Match','Unstoppable','Beat the team of the day 7 days in a row',ate(()=>S.g.v.n,7)],
+['vg','Match','Beat them all','Beat a team of the day from every generation',()=>[S.g.vg.length,GERACOES.length]],
+['g5','Match','No mercy','Win a match by five goals or more',ate(()=>S.g.c.g5,1)],
+['vr','Match','Never give up','Win a match after being behind',ate(()=>S.g.c.vr,1)],
+['cs10','Match','Locked door','Finish 10 matches without conceding',ate(()=>S.g.c.cs,10)],
+['gl100','Match','Goal machine','Score 100 goals',ate(()=>S.g.c.gl,100)],
+['as50','Match','Perfect pass','Make 50 assists',ate(()=>S.g.c.as,50)],
+['ht1','Match','Hat-trick hero','Score three goals with one player in a match',ate(()=>S.g.c.ht,1)],
+['bis','Match','Seeing double','Score two or more goals with one player in 10 matches',ate(()=>S.g.c.bi,10)],
+['sb','Match','Super sub','Score with a substitute',ate(()=>S.g.c.sb,1)],
+['gd','Match','Surprise scorer','Score with a defender',ate(()=>S.g.c.gd,1)],
+['n7','Match','Team effort','Finish a match with all 11 players rated 6.5 or higher',ate(()=>S.g.c.n7,1)],
+['mm1','Match','Star of the show','Have the man of the match in your team',ate(()=>somaJ('mv'),1)],
+['mm10','Match','One-man show','Have the same player as man of the match 10 times',ate(()=>melhorJ('mv'),10)],
+['mm11','Match','Eleven heroes','Have 11 different players as man of the match',ate(()=>porJogador(S.g.mv).size,11)],
+['pf1','Match','Perfect ten','Have a player rated 10 in a match',ate(()=>somaJ('pf'),1)],
+['pf3','Match','Perfect habit','Have the same player rated 10 three times',ate(()=>melhorJ('pf'),3)],
+['pf10','Match','Perfectionist','Have players rated 10 a total of 10 times',ate(()=>somaJ('pf'),10)]
 ].map(([id,gr,nome,desc,f])=>({id,gr,nome,desc,f}));
 /* regista as medalhas acabadas de ganhar; uma vez ganhas, ficam */
 function medalhas(){const l=MEDALHAS.filter(x=>{if(S.g.m[x.id])return false;const[a,b]=x.f();return a>=b});for(const x of l)S.g.m[x.id]=hoje();return l}
-const CORM={Collection:'#1f4fa3',Pages:'#17694a',Rarity:'#c98a00','Players and teams':'#b8330f',Swaps:'#6b2d7b','My Team':'#0f8b8d','Dedication and matches':'#8c1c3a'};
+const CORM={Match:'#8c1c3a',Collection:'#1f4fa3',Pages:'#17694a',Rarity:'#c98a00','Players and teams':'#b8330f',Swaps:'#6b2d7b','My Team':'#0f8b8d',Dedication:'#b0620a'};
 const medalha=(c,ok)=>`<svg viewBox="0 0 60 70" aria-hidden="true"><path d="M16 2h12l6 22-10 6zM44 2H32l-6 22 10 6z" fill="${ok?c:'#8fb3d4'}"/><circle cx="30" cy="45" r="21" fill="${ok?'#ffc93c':'#d6e9fa'}" stroke="${ok?'#0b2a52':'#7c9fc2'}" stroke-width="3"/><path d="M30 32l4 8.400 9 1.200-6.600 6.300 1.700 9.100-8.100-4.400-8.100 4.400 1.700-9.100-6.600-6.300 9-1.200z" fill="${ok?c:'#7c9fc2'}"/></svg>`;
 function quadroMedalhas(){const n=Object.keys(S.g.m).length,gr=[...new Set(MEDALHAS.map(x=>x.gr))];
   return `<h3 class="medT">Medals: ${n} of ${MEDALHAS.length}</h3>`+gr.map(t=>`<h4>${t}</h4><ul class="meds">${MEDALHAS.filter(x=>x.gr===t).map(x=>{const ok=S.g.m[x.id],[a,b]=ok?[1,1]:x.f();return `<li class="${ok?'sim':''}">${medalha(CORM[t],ok)}<div><b>${x.nome}</b><span>${x.desc}</span>${ok?`<small>Earned ${ok.split('-').reverse().join('/')}</small>`:`<span class="barra"><i style="width:${a/b*100}%"></i></span><small>${a} of ${b}</small>`}</div></li>`}).join('')}</ul>`).join('')}
@@ -855,35 +874,63 @@ const novoJ=(x,role)=>({x,role,en:100});
 const vale=j=>(j.x.s?FORCA_S:FORCA[j.x.r])*(j.x.pos===j.role?1:j.role==='GK'||j.x.pos==='GK'?.55:.87)*(.66+.34*j.en/100);
 const linhaJ={FW:[1,.35,.05],MF:[.4,1,.4],DF:[.08,.3,1]};
 function medeT(l){const o=[0,0,0];let gk=30;for(const j of l){const v=vale(j);if(j.role==='GK')gk=v;else linhaJ[j.role].forEach((p,k)=>o[k]+=p*v)}return{at:o[0],me:o[1],de:o[2],gk}}
-/* um minuto; devolve null ou {casa, tipo:'golo'|'defesa'|'fora', j} */
+const pesa=(l,f)=>{const p=l.map(f);let r=Math.random()*p.reduce((s,v)=>s+v,0),k=0;while(k<l.length-1&&(r-=p[k])>0)k++;return l[k]};
+/* um minuto; devolve null, {casa, tipo:'corte', j: quem cortou} ou {casa, tipo:'golo'|'defesa'|'fora', j, p: quem passou ou null}; casa = a equipa que atacava */
 function minuto(a,b){for(const l of[a,b])for(const j of l)j.en=Math.max(0,j.en-GASTA[j.role]);
   if(Math.random()>.34)return null;const A=medeT(a),B=medeT(b),ma=A.me**1.7,mb=B.me**1.7,casa=Math.random()<ma/(ma+mb),[x,y,l]=casa?[A,B,a]:[B,A,b];
-  if(Math.random()>Math.min(.85,.45*(x.at/y.de/.69)**1.6))return null;
+  if(Math.random()>Math.min(.85,.45*(x.at/y.de/.69)**1.6))return{casa,tipo:'corte',j:pesa((casa?b:a).filter(j=>j.role!=='GK'),j=>vale(j)*{DF:1,MF:.6,FW:.15}[j.role])};
   const c=l.filter(j=>j.role!=='GK'),p=c.map(j=>vale(j)*{FW:1,MF:.35,DF:.08}[j.role]);let r=Math.random()*p.reduce((s,v)=>s+v,0),k=0;while(k<c.length-1&&(r-=p[k])>0)k++;
-  const j=c[k],g=Math.min(.6,.25*(vale(j)/y.gk)**1.6);return{casa,j,tipo:Math.random()<g?'golo':Math.random()<.6?'defesa':'fora'}}
+  const j=c[k],g=Math.min(.6,.25*(vale(j)/y.gk)**1.6);return{casa,j,p:Math.random()<.8?pesa(l.filter(q=>q!==j),q=>vale(q)*{FW:.6,MF:1,DF:.35,GK:.04}[q.role]):null,tipo:Math.random()<g?'golo':Math.random()<.6?'defesa':'fora'}}
 let J=null,tJ=0,rapido=false;
+/* ---------- exibições: J.st=[a minha equipa, a outra], cada uma {id: o que o jogador fez} ----------
+   g, a: minutos dos golos e assistências; pc: passes para remate; rb: remates à baliza; fo: para fora; co: cortes; de: defesas; gk, gd: golos sofridos à baliza ou na defesa */
+const linhaE=(lado,j,sub=false)=>J.st[lado].get(j.x.id)||J.st[lado].set(j.x.id,{x:j.x,lado,role:j.role,sub,m:0,g:[],a:[],pc:0,rb:0,fo:0,co:0,de:0,gk:0,gd:0,s:Math.random()*.6-.3}).get(j.x.id);
+function regista(v){const m=v.casa?0:1,o=1-m,l=[J.a,J.b];for(const k of[0,1])for(const j of l[k]){const e=linhaE(k,j,J.min>1);e.m++;e.role=j.role}if(!v.tipo)return;
+  if(v.tipo==='corte'){linhaE(o,v.j).co++;return}const e=linhaE(m,v.j),p=v.p&&linhaE(m,v.p);
+  if(v.tipo==='golo'){e.g.push(J.min);p?.a.push(J.min);for(const j of l[o])if(j.role==='GK')linhaE(o,j).gk++;else if(j.role==='DF')linhaE(o,j).gd++}
+  else{if(p)p.pc++;if(v.tipo==='defesa'){e.rb++;linhaE(o,l[o].find(j=>j.role==='GK')).de++}else e.fo++}}
+/* nota de 1 a 10: parte de 6; o resultado e a baliza a zero só entram no fim */
+function nota(e){let n=6+e.s+e.g.length*1.3+e.a.length*.8+e.pc*.2+e.rb*.15-e.fo*.1+e.co*.35+e.de*.35-e.gk*.5-e.gd*.2;
+  if(J.fim){const d=(J.g[0]-J.g[1])*(e.lado?-1:1);n+=Math.sign(d)*.4;if(!J.g[1-e.lado]&&e.m>=60)n+=e.role==='GK'?1:e.role==='DF'?.6:0}return Math.round(Math.max(1,Math.min(10,n))*10)/10}
+const todasE=()=>J.st.flatMap(l=>[...l.values()]),ordE=(a,b)=>nota(b)-nota(a)||b.g.length-a.g.length||b.a.length-a.a.length||b.m-a.m;
+const corN=n=>n>=10?'n10':n>=8?'n8':n>=7?'n7':n>=6?'n6':'n5',nt=n=>n.toFixed(1).replace('10.0','10'),icBola='<svg class="ic" viewBox="0 0 24 24" role="img" aria-label="Goal"><circle cx="12" cy="12" r="10.500" fill="#fff" stroke="#0b2a52" stroke-width="2"/><path d="M12 7.500l4.300 3.100-1.600 5H9.300l-1.600-5ZM12 2v5.500M21.500 9.500l-5.200 1.100M18 20l-3.300-4.400M6 20l3.300-4.400M2.500 9.500l5.200 1.100" fill="#0b2a52" stroke="#0b2a52" stroke-width="1.500"/></svg>',
+  icPasse='<svg class="ic" viewBox="0 0 24 24" role="img" aria-label="Assist"><circle cx="12" cy="12" r="11" fill="#0b2a52" stroke="#fff" stroke-width="1.500"/><path d="M5 15.500V9l4 .2 2.200 2.600 5.800 1.400q2 .6 2 2.300Z" fill="#ffc93c"/><path d="M6.500 17.800h.1M10 17.800h.1M13.500 17.800h.1M17 17.800h.1" stroke="#ffc93c" stroke-width="2.200" stroke-linecap="round"/></svg>';
+const fez=e=>!e?'':[[icBola,e.g.length],[icPasse,e.a.length]].map(([i,n])=>n>3?`<span>${i}<b>${n}</b></span>`:i.repeat(n)).join('');
+/* quem marcou e assistiu, por baixo do resultado: uma linha por golo (só pode haver um por minuto) */
+function marcaram(k){const l=[...J.st[k].values()];return l.flatMap(e=>e.g.map(m=>({e,m,p:l.find(q=>q.a.includes(m))}))).sort((a,b)=>a.m-b.m).map(({e,m,p})=>`<li><span class="go">${icBola}${esc(e.x.nome)} ${m}’</span>${p?` <span class="go as">${icPasse}${esc(p.x.nome)}</span>`:''}</li>`).join('')}
+const golosH=()=>todasE().some(e=>e.g.length)?[0,1].map(k=>`<ul>${marcaram(k)}</ul>`).join(''):'';
+const mvp=()=>todasE().sort(ordE)[0];
+/* valores junto de cada carta */
+const sinais=j=>{const e=J.st[0].get(j.x.id);return !e||!J.min?'':`<span class="nt ${corN(nota(e))}">${nt(nota(e))}</span><span class="fez">${fez(e)}</span>${J.fim&&mvp()===e?'<span class="mvp" role="img" aria-label="Man of the match">★</span>':''}`};
+function notasH(){const t=mvp();return `<h3>Player ratings</h3><div class="nts">${[0,1].map(k=>`<div><h4>${esc(k?J.e.nome:J.nome)}</h4><ol>${[...J.st[k].values()].sort(ordE).map(e=>`<li><span class="nt ${corN(nota(e))}">${nt(nota(e))}</span><span class="nm">${esc(e.x.nome)}${e===t?' <i class="mvp" role="img" aria-label="Man of the match">★</i>':''}<small>${POS[e.role]}${e.sub?', sub':''}</small></span><span class="fez">${fez(e)}</span></li>`).join('')}</ol></div>`).join('')}</div>`}
+/* conquistas do jogo: contagens em S.g.c; S.g.mv e S.g.pf = {id do cromo: vezes homem do jogo / nota 10} */
+function contaJogo(){const c=S.g.c,l=[...J.st[0].values()],[a,b]=J.g,t=mvp(),mais=(o,i)=>o[i]=Math.min(1e6,(o[i]||0)+1);c.gl+=a;c.as+=l.reduce((n,e)=>n+e.a.length,0);if(!b)c.cs++;if(a-b>=5)c.g5++;if(a>b&&J.perdia)c.vr++;
+  if(l.some(e=>e.g.length>1))c.bi++;for(const e of l){if(e.g.length>=3)c.ht++;if(e.g.length&&e.sub)c.sb++;if(e.g.length&&e.x.pos==='DF')c.gd++;if(nota(e)>=10)mais(S.g.pf,e.x.id)}if(J.a.every(j=>nota(J.st[0].get(j.x.id))>=6.5))c.n7++;if(t&&!t.lado)mais(S.g.mv,t.x.id)}
 const FRASE={golo:[n=>`GOAL! ${n} scores!`,n=>`GOAL! ${n} finds the net!`,n=>`GOAL! What a strike by ${n}!`],defesa:[(n,k)=>`${n} shoots, but ${k} saves it.`,(n,k)=>`Great stop by ${k} to deny ${n}.`],fora:[n=>`${n} shoots wide.`,n=>`${n} hits it over the bar.`,n=>`${n} hits the post!`]};
 const umaDe=l=>l[Math.random()*l.length|0],prontos=()=>osTimes().map((m,k)=>({m,k})).filter(({m})=>m.t.every(i=>i!==null));
 function comeca(k){const m=osTimes()[k];if(!m||m.t.some(i=>i===null)||J&&!J.fim)return;const d=hoje(),e=equipaDia(d),r=escala(e),pos=TATS.get(TATICAS[e.k]).pos;
-  J={d,e,m,m0:m,nome:m.n||`Team ${k+1}`,min:0,g:[0,0],sub:0,bA:m.b.map(i=>i),a:m.t.map((i,q)=>novoJ(TODOS[i],TATS.get(m.f).pos[q])),b:r.onze.map((x,q)=>novoJ(x,pos[q])),bB:e.cromos.filter(x=>x.t==='j'&&!r.onze.includes(x)),log:[],para:false,meio:false,fim:false,oculto:0};
-  diz('Kick-off!');corre();jogo();if(innerWidth<=820)$('jogoC').scrollIntoView();else scrollTo(0,0)}
+  J={d,e,m,m0:m,nome:m.n||`Team ${k+1}`,min:0,g:[0,0],sub:0,bA:m.b.map(i=>i),a:m.t.map((i,q)=>novoJ(TODOS[i],TATS.get(m.f).pos[q])),b:r.onze.map((x,q)=>novoJ(x,pos[q])),bB:e.cromos.filter(x=>x.t==='j'&&!r.onze.includes(x)),log:[],st:[new Map(),new Map()],perdia:false,para:false,meio:false,fim:false,oculto:0};
+  for(const k of[0,1])for(const j of[J.a,J.b][k])linhaE(k,j);diz('Kick-off!');corre();jogo();if(innerWidth<=820)$('jogoC').scrollIntoView();else scrollTo(0,0)}
 const diz=(t,c='')=>{J.log.unshift([J.min,t,c]);J.log.length=Math.min(J.log.length,60)};
 function corre(){clearTimeout(tJ);if(J&&!J.para&&!J.fim)tJ=setTimeout(anda,rapido?90:330)}
 function pausa(p=true){if(!J||J.fim)return;J.para=p;if(!p)J.meio=false;corre();jogo()}
-function passo(){J.min++;const v=minuto(J.a,J.b);if(v){const gk=(v.casa?J.b:J.a).find(j=>j.role==='GK').x.nome;if(v.tipo==='golo'){J.g[v.casa?0:1]++;ruido(.3,1200,.6)}diz(umaDe(FRASE[v.tipo])(v.j.x.nome,gk),v.tipo==='golo'?(v.casa?'nos':'eles'):'')}
+function passo(){J.min++;const v=minuto(J.a,J.b);regista(v||{});if(v&&v.tipo!=='corte'){const gk=(v.casa?J.b:J.a).find(j=>j.role==='GK').x.nome;if(v.tipo==='golo'){J.g[v.casa?0:1]++;if(J.g[1]>J.g[0])J.perdia=true;ruido(.3,1200,.6)}diz(umaDe(FRASE[v.tipo])(v.j.x.nome,gk)+(v.tipo==='golo'&&v.p?` Assist: ${v.p.x.nome}.`:''),v.tipo==='golo'?(v.casa?'nos':'eles'):'')}
   if([60,70,80].includes(J.min)&&J.bB.length){const c=J.b.filter(j=>j.role!=='GK').sort((p,q)=>p.en-q.en).find(j=>J.bB.some(x=>x.pos===j.role));if(c){const i=J.bB.findIndex(x=>x.pos===c.role),x=J.bB.splice(i,1)[0];diz(`${J.e.nome}: ${x.nome} on for ${c.x.nome}.`);c.x=x;c.en=100}}
   if(J.min===45){J.para=J.meio=true;diz('Half-time.')}if(J.min>=90)acaba()}
 function anda(){if(!J||J.para||J.fim)return;if(document.hidden||vista()!=='match'){J.para=true;return jogo()}passo();corre();if(J.para||J.fim||!$('jPausa'))return jogo();
   /* a correr só muda o necessário, para os botões nunca falharem um toque */
   const o=$('jogoC');o.querySelector('.pl b').textContent=`${J.g[0]} : ${J.g[1]}`;const e=`${J.min}’`;o.querySelector('.est2').textContent=e;o.querySelector('.barra i').style.width=J.min/90*100+'%';o.querySelector('.rel').innerHTML=relato();
-  o.querySelectorAll('[data-j]').forEach(b=>{const j=J.a[+b.dataset.j],i=b.querySelector('.en i');i.style.width=j.en+'%';i.style.background=corEn(j.en)})}
+  o.querySelectorAll('[data-j]').forEach(b=>{const j=J.a[+b.dataset.j],i=b.querySelector('.en i');i.style.width=j.en+'%';i.style.background=corEn(j.en);b.querySelector('.sin').innerHTML=sinais(j)});
+  const m=o.querySelector('.golos'),h=golosH();if(m.dataset.n!=J.g.join()){m.dataset.n=J.g.join();m.innerHTML=h;cabe()}}
+/* telemóvel: o que os marcadores ocupam sai do tamanho das cartas, para o onze e o banco continuarem no ecrã */
+const cabe=()=>{const o=$('jogoC'),m=o.querySelector('.golos');$('match').style.setProperty('--gl',(m&&!J?.fim?m.offsetHeight:0)+'px')};
 const relato=()=>J.log.map(([m,t,c])=>`<li class="${c}"><b>${m}’</b> ${esc(t)}</li>`).join(''),corEn=n=>n>66?'#6fd08c':n>40?'#ffc93c':'#ff7a4d';
-function acaba(){J.fim=true;const[a,b]=J.g,g=S.g,ganhou=a>b;diz('Full-time.');g.c.jg++;
+function acaba(){J.fim=true;const[a,b]=J.g,g=S.g,ganhou=a>b;diz('Full-time.');g.c.jg++;contaJogo();
   if(ganhou){g.c.vit++;ganhaS();if(contaSerie(g.v,J.d)&&!g.vg.includes(J.e.g))g.vg.push(J.e.g);
     if(g.o!==J.d){g.o=J.d;const l=J.e.cromos,f=l.filter(x=>!Q(x.id)),x=umaDe(f.length?f:l);J.pr=x;J.prNovo=f.length>0;poeQ(x.id,Q(x.id)+1)}}
   J.des=entrega(J.m0);grava();chapa()}
 /* vitória: conta para o Superstar de cada jogador que esteve em campo, uma vez por dia */
-function ganhaS(){const em=new Set([...J.m0.t,...J.a.map(j=>j.x.id)]);d=hoje();for(const x of SUPS)if(S.sd[x.s]!==d&&(em.has(x.id)||x.base.some(b=>em.has(b.id)))){S.sv[x.s]=Math.min(99,(S.sv[x.s]||0)+1);S.sd[x.s]=d}}
+function ganhaS(){const em=new Set([...J.m0.t,...J.a.map(j=>j.x.id)]),d=hoje();for(const x of SUPS)if(S.sd[x.s]!==d&&(em.has(x.id)||x.base.some(b=>em.has(b.id)))){S.sv[x.s]=Math.min(99,(S.sv[x.s]||0)+1);S.sd[x.s]=d}}
 function trocaJ(k){if(!J||J.fim)return;J.para=true;corre();jogo();const j=J.a[k],livres=J.bA.filter(i=>i!==null).map(i=>TODOS[i]),pode=J.sub<MAXSUB&&livres.length;
   const bt=(x,at,en)=>`<button type="button" ${at}>${cromo(x)}<small>${POS[x.pos]}${en==null?'':`, ${Math.round(en)}% energy`}</small></button>`;
   abreD(`<h3 tabindex="-1" autofocus style="outline:0">${esc(j.x.nome)}</h3><p>${POS[j.role]} spot, ${Math.round(j.en)}% energy.${j.x.pos===j.role?'':` Out of position: ${POS[j.x.pos].toLowerCase()}.`}</p>${pode?`<h4>Bring on (${MAXSUB-J.sub} left)</h4><div class="esc">${livres.map(x=>bt(x,`data-en="${x.id}"`)).join('')}</div>`:'<h4>No substitutions left</h4>'}<h4>Switch places with</h4><div class="esc">${J.a.map((q,i)=>i===k?'':bt(q.x,`data-tr="${i}"`,q.en)).join('')}</div>`);
@@ -891,7 +938,7 @@ function trocaJ(k){if(!J||J.fim)return;J.para=true;corre();jogo();const j=J.a[k]
     if(b.dataset.en){const i=+b.dataset.en,q=J.bA.indexOf(i);if(q<0||J.sub>=MAXSUB)return;entraJ(q,j)}
     else{const q=J.a[+b.dataset.tr];[j.x,q.x]=[q.x,j.x];[j.en,q.en]=[q.en,j.en]}jogo()}}
 /* tocar num suplente: escolher quem sai */
-function entraJ(q,j){const x=TODOS[J.bA[q]];J.bA[q]=null;J.sub++;diz(`${J.nome}: ${x.nome} on for ${j.x.nome}.`);j.x=x;j.en=100}
+function entraJ(q,j){const x=TODOS[J.bA[q]];J.bA[q]=null;J.sub++;diz(`${J.nome}: ${x.nome} on for ${j.x.nome}.`);j.x=x;j.en=100;linhaE(0,j,J.min>0)}
 function trocaB(q){if(!J||J.fim||J.sub>=MAXSUB||J.bA[q]==null)return;J.para=true;corre();jogo();const x=TODOS[J.bA[q]];
   abreD(`<h3 tabindex="-1" autofocus style="outline:0">Bring on ${esc(x.nome)}</h3><p>${POS[x.pos]}. ${MAXSUB-J.sub} substitutions left. Choose who comes off.</p><div class="esc">${J.a.map((j,i)=>`<button type="button" data-s="${i}">${cromo(j.x)}<small>${POS[j.role]}, ${Math.round(j.en)}% energy</small></button>`).join('')}</div>`);
   $('dlgC').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;e.stopPropagation();$('dlgC').onclick=null;$('dlg').close();if(!J||J.fim||J.sub>=MAXSUB||J.bA[q]==null)return;entraJ(q,J.a[+b.dataset.s]);jogo()}}
@@ -903,13 +950,13 @@ function jogo(){if(vista()!=='match')return;const o=$('jogoC');if(!pronto){o.inn
       ${l.length?`<label for="jT">Your team <select id="jT">${l.map(({m,k})=>`<option value="${k}" ${k===kJ?'selected':''}>${esc(m.n||`Team ${k+1}`)} (${TATS.get(m.f).des})</option>`).join('')}</select></label>${(m=>m.e===null&&m.k===null?'':`<div class="jCT">${[m.e,m.k].filter(i=>i!==null).map(i=>`<span>${cromo(TODOS[i])}</span>`).join('')}</div>`)(osTimes()[kJ])}<p class="rar">${raridades(osTimes()[kJ].t.map(i=>TODOS[i]))}</p>${(d=>d.length?`<div class="dj"><p>Finishing this match completes:</p>${d.map(x=>`<b>${esc(DESAFIOS[x.t].t(x.a))}</b>`).join('')}</div>`:'')(porFazer(osTimes()[kJ]))}<button class="b v" id="jVai">Kick off</button><p class="nota">Rarity, players in position and tactics decide the match. Tired players get weaker, so bring five substitutes.</p>`:'<p>You need a team with 11 starters to play.</p><a class="b v lk" href="#team">Go to My Team</a>'}</div>`;
     if(l.length){$('jT').onchange=e=>{kJ=+e.target.value;jogo()};$('jVai').onclick=()=>comeca(kJ)}return}
   const T=TATS.get(J.m.f),est=J.fim?(J.g[0]>J.g[1]?'You win!':J.g[0]<J.g[1]?'You lose':'Draw'):J.meio?'Half-time':J.para?'Paused':`${J.min}’`;let k=0;
-  o.innerHTML=`<div class="painel placar"><div class="pl"><span>${J.m.e===null||J.m.e===undefined?'':`<i class="brp">${brasao(TODOS[J.m.e].e)}</i>`}${esc(J.nome)}</span><b>${J.g[0]} : ${J.g[1]}</b><span><i class="brp">${brasao(J.e)}</i>${esc(J.e.nome)}</span></div><p class="est2" role="status">${est}</p><div class="barra"><i style="width:${J.min/90*100}%"></i></div>
+  o.innerHTML=`<div class="painel placar"><div class="pl"><span>${J.m.e===null||J.m.e===undefined?'':`<i class="brp">${brasao(TODOS[J.m.e].e)}</i>`}${esc(J.nome)}</span><b>${J.g[0]} : ${J.g[1]}</b><span><i class="brp">${brasao(J.e)}</i>${esc(J.e.nome)}</span></div><div class="golos" data-n="${J.g}">${golosH()}</div><p class="est2" role="status">${est}</p><div class="barra"><i style="width:${J.min/90*100}%"></i></div>
     <div class="acoes">${J.fim?'<button class="b v" id="jOutra">Back to the team of the day</button>':`<button class="b v" id="jPausa">${J.meio?'Start second half':J.para?(J.min?'Resume':'Start'):'Pause'}</button><button class="b" id="jRap" aria-pressed="${rapido}">${rapido?'Normal speed':'Faster'}</button>`}</div>
-    ${J.fim&&J.des?.l.length?`<div class="dj"><p>${J.des.packs?'All weekly challenges done! You won 2 extra packs.':J.des.l.length>1?'Weekly challenges complete':'Weekly challenge complete'}</p>${J.des.l.map(x=>`<b>${esc(x)}</b>`).join('')}</div>`:''}${J.fim&&J.pr?`<div class="ganho"><p><b>${J.prNovo?'You won a new sticker!':'You won a sticker!'}</b></p>${cromo(J.pr)}${legenda(J.pr)}${J.prNovo?`<button class="b v" id="jCola">Go and glue</button>`:''}</div>`:''}</div>
-   <div class="w"><div class="jg"><div class="lado"><div class="ficha">${J.fim?'':`<label>Tactic <select id="jTat">${$('tTat').innerHTML}</select></label><p>${MAXSUB-J.sub} substitutions left. Tap a player or a substitute to make a change, or hold and drag to swap places.</p>`}<h3>Commentary</h3><ol class="rel">${relato()}</ol></div></div>
-   <div class="jc"><div id="jCampo">${campoS}<div id="jLinhas">${T.lin.map(({n,larga})=>`<div class="linha${larga?' larga':''}${n>4?' cheia':''}">${Array.from({length:n},()=>{const j=J.a[k];return `<button class="lugar${j.x.pos===j.role?'':' fora'}" data-j="${k++}" ${J.fim?'disabled':''} aria-label="${esc(j.x.nome)}, ${Math.round(j.en)}% energy">${cromo(j.x)}<span class="en"><i style="width:${j.en}%;background:${corEn(j.en)}"></i></span></button>`}).join('')}</div>`).join('')}</div></div>
+    ${J.fim?(e=>`<div class="homem">${cromo(e.x)}<div><p>Man of the match</p><h3>${esc(e.x.nome)}</h3><p>${esc(e.lado?J.e.nome:J.nome)}</p><p><span class="nt ${corN(nota(e))}">${nt(nota(e))}</span><span class="fez">${fez(e)}</span></p></div></div>`)(mvp()):''}${J.fim&&J.des?.l.length?`<div class="dj"><p>${J.des.packs?'All weekly challenges done! You won 2 extra packs.':J.des.l.length>1?'Weekly challenges complete':'Weekly challenge complete'}</p>${J.des.l.map(x=>`<b>${esc(x)}</b>`).join('')}</div>`:''}${J.fim&&J.pr?`<div class="ganho"><p><b>${J.prNovo?'You won a new sticker!':'You won a sticker!'}</b></p>${cromo(J.pr)}${legenda(J.pr)}${J.prNovo?`<button class="b v" id="jCola">Go and glue</button>`:''}</div>`:''}</div>
+   <div class="w"><div class="jg"><div class="lado"><div class="ficha">${J.fim?'':`<label>Tactic <select id="jTat">${$('tTat').innerHTML}</select></label><p>${MAXSUB-J.sub} substitutions left. Tap a player or a substitute to make a change, or hold and drag to swap places.</p>`}${J.fim?notasH():''}<h3>Commentary</h3><ol class="rel">${relato()}</ol></div></div>
+   <div class="jc"><div id="jCampo">${campoS}<div id="jLinhas">${T.lin.map(({n,larga})=>`<div class="linha${larga?' larga':''}${n>4?' cheia':''}">${Array.from({length:n},()=>{const j=J.a[k];return `<button class="lugar${j.x.pos===j.role?'':' fora'}" data-j="${k++}" ${J.fim?'disabled':''} aria-label="${esc(j.x.nome)}, ${Math.round(j.en)}% energy">${cromo(j.x)}<span class="en"><i style="width:${j.en}%;background:${corEn(j.en)}"></i></span><span class="sin">${sinais(j)}</span></button>`}).join('')}</div>`).join('')}</div></div>
     <div class="ficha banco5"><h3>Bench</h3><div id="jBanco" class="sup">${J.bA.map((i,q)=>i===null?'<span class="lugar vz usado" aria-label="Empty"></span>':`<button class="lugar" data-b="${q}" ${J.fim||J.sub>=MAXSUB?'disabled':''} aria-label="${esc(TODOS[i].nome)}, substitute">${cromo(TODOS[i])}</button>`).join('')}</div></div></div></div></div>`;
-  if(J.fim){$('jOutra').onclick=()=>{J=null;jogo();scrollTo(0,0)};if($('jCola'))$('jCola').onclick=()=>{const i=J.pr.id;J=null;vaiPara(i)}}
+  cabe();if(J.fim){$('jOutra').onclick=()=>{J=null;jogo();scrollTo(0,0)};if($('jCola'))$('jCola').onclick=()=>{const i=J.pr.id;J=null;vaiPara(i)}}
   else{$('jTat').value=J.m.f;$('jTat').onfocus=$('jTat').onpointerdown=()=>{if(!J.para){J.para=true;clearTimeout(tJ);$('jPausa').textContent='Resume'}};$('jTat').onchange=e=>tatJ(e.target.value);$('jPausa').onclick=()=>pausa(!J.para);$('jRap').onclick=()=>{rapido=!rapido;corre();jogo()}}}
 let kJ=-1;const campoS=[...$('campo').querySelectorAll('svg')].map(x=>x.outerHTML).join('');
 $('jogoC').addEventListener('click',e=>{const b=e.target.closest('[data-j],[data-b]');if(b)b.dataset.j?trocaJ(+b.dataset.j):trocaB(+b.dataset.b)});

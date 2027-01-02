@@ -23,3 +23,5 @@ Collections and pictures imported on a device stay on each device and are never 
 To run it locally: `python3 -m http.server`, then open `http://localhost:8000`.
 
 When publishing, bump the version in both `sw.js` (`CACHE`) and the `?v=` of the scripts in `index.html`, so a device never mixes old and new files.
+
+Matches keep per-player numbers in `J.st` (goals, assists, chances, stops, saves). `nota()` turns them into a 1 to 10 rating and `mvp()` picks the man of the match from both teams. Totals for medals live in `S.g.c`, `S.g.mv` and `S.g.pf`.
