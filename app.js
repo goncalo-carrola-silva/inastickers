@@ -156,8 +156,9 @@ const pack=()=>`<svg viewBox="0 0 200 290" aria-hidden="true"><clipPath id="pk1"
 
 monta(ESCOLHAS);
 /* ---------- Superstars (superstars.js): ids negativos, para nunca se confundirem com a posição dos cromos do álbum ----------
-   S.sp = ids ganhos; S.sv = {id: vitórias com esse jogador} */
-const SUPS=SUPERSTARS.map(([n,nome,ids,k,v,o,todo])=>{const b=ids.map(i=>TODOS[i]).filter(x=>CROMOS.includes(x)),f=[...b].sort((p,q)=>q.val-p.val)[0];return TODOS[-n]={id:-n,s:n,t:'j',nome,todo:todo||nome,pos:f.pos,val:120,r:3,e:f.e,base:b,quer:k,vit:v,outros:o}}),SUP=new Map(SUPS.map(x=>[x.s,x])),SPAG=16;
+   S.sp = ids ganhos; S.sv = {id: dias com vitória com esse jogador}; S.sd = {id: dia da última que contou} */
+const V_CARTA=5;   // vitórias precisas por cada cromo do jogador
+const SUPS=SUPERSTARS.map(([n,nome,ids,k,o,todo])=>{const b=ids.map(i=>TODOS[i]).filter(x=>CROMOS.includes(x)),f=[...b].sort((p,q)=>q.val-p.val)[0];return TODOS[-n]={id:-n,s:n,t:'j',nome,todo:todo||nome,pos:f.pos,val:120,r:3,e:f.e,base:b,quer:k,vit:V_CARTA*b.length,outros:o}}),SUP=new Map(SUPS.map(x=>[x.s,x])),SPAG=16;
 
 /* ---------- estado ----------
    q = cópias de cada cromo (base 36), c = colado (0/1), por id; env = enviados; rec = códigos já recebidos */
@@ -532,7 +533,7 @@ let spg=0;
 /* condições: repetidos de cada cromo (entregam-se), vitórias com o jogador e outros Superstars */
 function condS(x){const r=x.base.map(b=>({b,n:Math.min(extra(b.id),x.quer)})),v=Math.min(S?.sv?.[x.s]||0,x.vit),o=x.outros.map(n=>SUP.get(n));
   const ou=[...new Set(x.base.map(b=>b.nome))].filter(y=>y!==x.nome);
-  const c=[{t:`${x.quer} spares of ${x.base.length>1?`each ${x.nome} sticker`:`the ${x.nome} sticker`}${ou.length?`, also known as ${ou.join(' and ')}`:''}`,n:r.reduce((t,q)=>t+q.n,0),de:x.base.length*x.quer,r}];if(x.vit)c.push({t:`Win ${x.vit} matches with ${x.nome}`,n:v,de:x.vit});if(o.length)c.push({t:`Superstars: ${o.map(y=>y.todo).join(', ')}`,n:o.filter(y=>colado(y.id)).length,de:o.length});return c}
+  const c=[{t:`${x.quer} spares of ${x.base.length>1?`each ${x.nome} sticker`:`the ${x.nome} sticker`}${ou.length?`, also known as ${ou.join(' and ')}`:''}`,n:r.reduce((t,q)=>t+q.n,0),de:x.base.length*x.quer,r}];if(x.vit)c.push({t:`Win with ${x.base.length>1?`any ${x.nome} sticker`:x.nome} on ${x.vit} different days`,n:v,de:x.vit,nota:v>=x.vit?'':S?.sd?.[x.s]===hoje()?'Today’s win is in. The next one counts tomorrow.':'One win a day counts.'});if(o.length)c.push({t:`Superstars: ${o.map(y=>y.todo).join(', ')}`,n:o.filter(y=>colado(y.id)).length,de:o.length});return c}
 const podeS=x=>pronto&&!colado(x.id)&&condS(x).every(c=>c.n>=c.de),prontoS=()=>pronto?SUPS.filter(podeS):[];
 const raioS='<svg viewBox="150 46 212 420" aria-hidden="true"><path d="M260 48H360L282 215H354L163 464L225 262H152Z" fill="#ffc93c"/><path d="M260 48H284L185 262H152Z" fill="#ffe48a"/></svg>';
 function entradaS(){const n=S.sp.length,p=prontoS().length;return `<div class="gerc gsup"><button type="button" class="gerb" data-sup><span class="gn">${raioS}Superstars</span><span class="gp${p?'':' zero'}">${p?`${p} ready`:'None ready'}</span><span class="barra"><i style="width:${n/SUPS.length*100}%"></i></span><small>${n} of ${SUPS.length}. They don’t come in packs</small></button></div>`}
@@ -543,7 +544,7 @@ function superP(){const n=S?.sp?.length||0,np=Math.ceil(SUPS.length/SPAG);$('spN
 function detSup(n){const x=SUP.get(n);if(!x||!pronto)return;const nm=esc(x.todo),im=`<h4>Picture</h4><div class="ops"><button data-im="${x.id}">${MINHA.has(x.id)?'Change picture':'Use my own picture'}</button>${MINHA.has(x.id)?`<button data-ix="${x.id}">${BASE.has(x.id)?'Back to the album picture':'Back to the drawing'}</button>`:''}</div>`;
   if(colado(x.id))return abreD(`${cromo(x)}<h3>${nm}</h3><p><span class="niv nivS">Superstar</span></p><p>${POS[x.pos]}. You can use this sticker in My Team, where it’s stronger than a legendary.</p>${im}`);
   const c=condS(x),ok=podeS(x),tot=x.base.length*x.quer,f=c.filter(q=>q.n>=q.de).length;
-  abreD(`<div class="spH${ok?'':' esc3'}">${cromo(x)}<div><h3 tabindex="-1" autofocus style="outline:0">${nm}</h3><p><span class="niv nivS">Superstar</span></p><p>${POS[x.pos]}. ${ok?'Everything is ready.':`${f} of ${c.length} ${c.length===1?'condition':'conditions'} met.`}</p></div></div><ul class="spC">${c.map(q=>`<li class="${q.n>=q.de?'ok':''}"><div><b>${esc(q.t)}</b><span>${q.n>=q.de?'Done':`${q.n} of ${q.de}`}</span></div><span class="barra"><i style="width:${q.n/q.de*100}%"></i></span>${q.r?`<div class="spB">${q.r.map(({b,n})=>`<button type="button" data-cr="${b.id}" class="${n>=x.quer?'ok':''}" aria-label="${esc(b.nome)}, ${esc(b.e.nome)}, ${n} of ${x.quer} spares">${Q(b.id)?cromo(b):`<span class="cromo vaz">${silh}<em>${esc(b.nome)}</em></span>`}<small>${esc(b.e.nome)}</small><b>${n}/${x.quer}</b></button>`).join('')}</div>`:''}</li>`).join('')}</ul><button type="button" class="b v spF" id="spF" ${ok?'':'disabled'}>${ok?'Make the Superstar swap':'Not ready yet'}</button><p class="nota">You hand in ${tot} spares. Your glued stickers stay in the album.</p>`);
+  abreD(`<div class="spH${ok?'':' esc3'}">${cromo(x)}<div><h3 tabindex="-1" autofocus style="outline:0">${nm}</h3><p><span class="niv nivS">Superstar</span></p><p>${POS[x.pos]}. ${ok?'Everything is ready.':`${f} of ${c.length} ${c.length===1?'condition':'conditions'} met.`}</p></div></div><ul class="spC">${c.map(q=>`<li class="${q.n>=q.de?'ok':''}"><div><b>${esc(q.t)}</b><span>${q.n>=q.de?'Done':`${q.n} of ${q.de}`}</span></div><span class="barra"><i style="width:${q.n/q.de*100}%"></i></span>${q.r?`<div class="spB">${q.r.map(({b,n})=>`<button type="button" data-cr="${b.id}" class="${n>=x.quer?'ok':''}" aria-label="${esc(b.nome)}, ${esc(b.e.nome)}, ${n} of ${x.quer} spares">${Q(b.id)?cromo(b):`<span class="cromo vaz">${silh}<em>${esc(b.nome)}</em></span>`}<small>${esc(b.e.nome)}</small><b>${n}/${x.quer}</b></button>`).join('')}</div>`:''}${q.nota?`<small class="spO">${q.nota}</small>`:''}</li>`).join('')}</ul><button type="button" class="b v spF" id="spF" ${ok?'':'disabled'}>${ok?'Make the Superstar swap':'Not ready yet'}</button><p class="nota">You hand in ${tot} spares. Your glued stickers stay in the album.</p>`);
   for(const b of $('dlgC').querySelectorAll('[data-cr]'))b.onclick=e=>{e.stopPropagation();detalhe(+b.dataset.cr)};
   let certo=false;$('spF').onclick=e=>{e.stopPropagation();if(!podeS(x))return;if(!certo){certo=true;$('spF').textContent=`Confirm: hand in ${tot} spares`;return}
     for(const b of x.base)poeQ(b.id,Q(b.id)-x.quer);S.sp=[...S.sp,x.s];grava();tudo();ruido(.45,2600,.5);abreD(`<div class="spG2">${cromo(x)}</div><h3>${nm} is a Superstar!</h3><p>The sticker is in your album, and you can use it in My Team.</p>`)}}
@@ -735,7 +736,7 @@ function semPremio(g){g.nv=Math.max(g.nv,nivelEu().n);for(const e of EQ)if(nEq(e
 function devolve(){if(!S?.env.length)return;const l=S.env.map(e=>TODOS[e?.[1]]).filter(x=>x&&CROMOS.includes(x));S.env=[];for(const x of l)poeQ(x.id,Q(x.id)+1);sozinho(grava);tudo();
   if(l.length)recado(`Old sticker codes no longer work, so ${l.length===1?`${l[0].nome} is`:`${l.length} stickers are`} back in your collection.`)}
 /* só ids que existem; as vitórias contam a partir desta versão */
-function limpaS(){S.sp=[...new Set(Array.isArray(S.sp)?S.sp:[])].filter(n=>SUP.has(n));const v={};for(const x of SUPS){const n=nInt(S.sv?.[x.s]);if(n)v[x.s]=Math.min(n,99)}S.sv=v}
+function limpaS(){S.sp=[...new Set(Array.isArray(S.sp)?S.sp:[])].filter(n=>SUP.has(n));const v={},d={};for(const x of SUPS){const n=nInt(S.sv?.[x.s]),u=okDia(S.sd?.[x.s]);if(n)v[x.s]=Math.min(n,99);if(n&&u)d[x.s]=u}S.sv=v;S.sd=d}
 function preparaG(){limpaS();S.nt=limpaNt(S.nt);S.mk=limpaMk(S.mk);reserva();const havia=!!S.g;S.g=limpaG(S.g);if(havia)return;semPremio(S.g);S.g.c.env=S.env.length;S.g.c.rec=S.rec.length;const n=medalhas();if(n.length)recado(n.length===1?`You already earned a medal: ${n[0].nome}`:`You already earned ${n.length} medals. See them in your profile.`)}
 const gerAcaso=()=>Math.random()*GERACOES.length|0;
 function avalia(){const g=S.g;if(!g)return;const n=nivelEu().n;
@@ -881,8 +882,8 @@ function acaba(){J.fim=true;const[a,b]=J.g,g=S.g,ganhou=a>b;diz('Full-time.');g.
   if(ganhou){g.c.vit++;ganhaS();if(contaSerie(g.v,J.d)&&!g.vg.includes(J.e.g))g.vg.push(J.e.g);
     if(g.o!==J.d){g.o=J.d;const l=J.e.cromos,f=l.filter(x=>!Q(x.id)),x=umaDe(f.length?f:l);J.pr=x;J.prNovo=f.length>0;poeQ(x.id,Q(x.id)+1)}}
   J.des=entrega(J.m0);grava();chapa()}
-/* vitória: conta para o Superstar de cada jogador que esteve em campo */
-function ganhaS(){const em=new Set([...J.m0.t,...J.a.map(j=>j.x.id)]);for(const x of SUPS)if(em.has(x.id)||x.base.some(b=>em.has(b.id)))S.sv[x.s]=Math.min(99,(S.sv[x.s]||0)+1)}
+/* vitória: conta para o Superstar de cada jogador que esteve em campo, uma vez por dia */
+function ganhaS(){const em=new Set([...J.m0.t,...J.a.map(j=>j.x.id)]);d=hoje();for(const x of SUPS)if(S.sd[x.s]!==d&&(em.has(x.id)||x.base.some(b=>em.has(b.id)))){S.sv[x.s]=Math.min(99,(S.sv[x.s]||0)+1);S.sd[x.s]=d}}
 function trocaJ(k){if(!J||J.fim)return;J.para=true;corre();jogo();const j=J.a[k],livres=J.bA.filter(i=>i!==null).map(i=>TODOS[i]),pode=J.sub<MAXSUB&&livres.length;
   const bt=(x,at,en)=>`<button type="button" ${at}>${cromo(x)}<small>${POS[x.pos]}${en==null?'':`, ${Math.round(en)}% energy`}</small></button>`;
   abreD(`<h3 tabindex="-1" autofocus style="outline:0">${esc(j.x.nome)}</h3><p>${POS[j.role]} spot, ${Math.round(j.en)}% energy.${j.x.pos===j.role?'':` Out of position: ${POS[j.x.pos].toLowerCase()}.`}</p>${pode?`<h4>Bring on (${MAXSUB-J.sub} left)</h4><div class="esc">${livres.map(x=>bt(x,`data-en="${x.id}"`)).join('')}</div>`:'<h4>No substitutions left</h4>'}<h4>Switch places with</h4><div class="esc">${J.a.map((q,i)=>i===k?'':bt(q.x,`data-tr="${i}"`,q.en)).join('')}</div>`);
