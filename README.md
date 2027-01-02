@@ -4,7 +4,7 @@ A personal, non-commercial football sticker album that installs on a phone (PWA)
 
 - `index.html`: page, styles and background scene
 - `app.js`: game rules, sticker art and screens
-- `dados.js`: teams, players and ratings (ratings only set each sticker's rarity and are never shown). Do not reorder: a sticker's position identifies it in saved collections
+- `dados.js`: teams, players and ratings (ratings set each sticker's rarity and decide matches; they are only shown in My Team and Match). Do not reorder: a sticker's position identifies it in saved collections
 - `taticas.js`: each team's formation and real starting eleven. Pitch positions from [InazumaEleven_API](https://github.com/Zpidero/InazumaEleven_API), team formations and lineups from the [Inazuma Eleven Wiki](https://inazuma-eleven.fandom.com) (CC BY-SA)
 - `superstars.js`: the 96 Superstars (six pages of 16) and what each one needs. They never come in packs: the player hands in spares of each of that player's stickers (2 each with more than 3 stickers, 3 each with 2 or 3, 5 with only one; other names of the same player count, like Xene and Hunter for Xavier), wins with any of them on 5 different days per sticker and, for some, owns other Superstars. Do not renumber: ids are saved in collections (`S.sp`, `S.sv`)
 - `temas.js`: one theme per team page: crest colours, scenery, building, weather and pitch. All drawings are original SVG; colours and settings follow the crests and home grounds described in the [Inazuma Eleven Wiki](https://inazuma-eleven.fandom.com)
