@@ -160,7 +160,7 @@ monta(ESCOLHAS);
 /* ---------- Superstars (superstars.js): ids negativos, para nunca se confundirem com a posição dos cromos do álbum ----------
    S.sp = ids ganhos; S.sv = {id: dias com vitória com esse jogador}; S.sd = {id: dia da última que contou} */
 const V_CARTA=5;   // vitórias precisas por cada cromo do jogador
-const SUPS=SUPERSTARS.map(([n,nome,ids,k,o,todo])=>{const b=ids.map(i=>TODOS[i]).filter(x=>CROMOS.includes(x)),f=[...b].sort((p,q)=>q.val-p.val)[0];return TODOS[-n]={id:-n,s:n,t:'j',nome,todo:todo||nome,pos:f.pos,val:Math.min(99,Math.round(95+(f.val-79)*.21)),r:3,e:f.e,base:b,quer:k,vit:V_CARTA*b.length,outros:o}}),SUP=new Map(SUPS.map(x=>[x.s,x])),SPAG=16;
+const SUPS=SUPERSTARS.map(([n,nome,ids,k,todo])=>{const b=ids.map(i=>TODOS[i]).filter(x=>CROMOS.includes(x)),f=[...b].sort((p,q)=>q.val-p.val)[0];return TODOS[-n]={id:-n,s:n,t:'j',nome,todo:todo||nome,pos:f.pos,val:Math.min(99,Math.round(95+(f.val-79)*.21)),r:3,e:f.e,base:b,quer:k,vit:V_CARTA*b.length}}),SUP=new Map(SUPS.map(x=>[x.s,x])),SPAG=16;
 
 /* ---------- estado ----------
    q = cópias de cada cromo (base 36), c = colado (0/1), por id; env = enviados; rec = códigos já recebidos */
@@ -532,10 +532,10 @@ $('gerS').onclick=e=>{const b=e.target.closest('[data-gs]');if(b)trocaG(+b.datas
 
 /* ---------- página dos Superstars ---------- */
 let spg=0;
-/* condições: repetidos de cada cromo (entregam-se), vitórias com o jogador e outros Superstars */
-function condS(x){const r=x.base.map(b=>({b,n:Math.min(extra(b.id),x.quer)})),v=Math.min(S?.sv?.[x.s]||0,x.vit),o=x.outros.map(n=>SUP.get(n));
+/* condições: repetidos de cada cromo (entregam-se) e vitórias com o jogador */
+function condS(x){const r=x.base.map(b=>({b,n:Math.min(extra(b.id),x.quer)})),v=Math.min(S?.sv?.[x.s]||0,x.vit);
   const ou=[...new Set(x.base.map(b=>b.nome))].filter(y=>y!==x.nome);
-  const c=[{t:`${x.quer} spares of ${x.base.length>1?`each ${x.nome} sticker`:`the ${x.nome} sticker`}${ou.length?`, also known as ${ou.join(' and ')}`:''}`,n:r.reduce((t,q)=>t+q.n,0),de:x.base.length*x.quer,r}];if(x.vit)c.push({t:`Win with ${x.base.length>1?`any ${x.nome} sticker`:x.nome} on ${x.vit} different days`,n:v,de:x.vit,nota:v>=x.vit?'':S?.sd?.[x.s]===hoje()?'Today’s win is in. The next one counts tomorrow.':'One win a day counts.'});if(o.length)c.push({t:`Superstars: ${o.map(y=>y.todo).join(', ')}`,n:o.filter(y=>colado(y.id)).length,de:o.length});return c}
+  const c=[{t:`${x.quer} spares of ${x.base.length>1?`each ${x.nome} sticker`:`the ${x.nome} sticker`}${ou.length?`, also known as ${ou.join(' and ')}`:''}`,n:r.reduce((t,q)=>t+q.n,0),de:x.base.length*x.quer,r}];if(x.vit)c.push({t:`Win with ${x.base.length>1?`any ${x.nome} sticker`:x.nome} on ${x.vit} different days`,n:v,de:x.vit,nota:v>=x.vit?'':S?.sd?.[x.s]===hoje()?'Today’s win is in. The next one counts tomorrow.':'One win a day counts.'});return c}
 const podeS=x=>pronto&&!colado(x.id)&&condS(x).every(c=>c.n>=c.de),prontoS=()=>pronto?SUPS.filter(podeS):[];
 const raioS='<svg viewBox="150 46 212 420" aria-hidden="true"><path d="M260 48H360L282 215H354L163 464L225 262H152Z" fill="#ffc93c"/><path d="M260 48H284L185 262H152Z" fill="#ffe48a"/></svg>';
 function entradaS(){const n=S.sp.length,p=prontoS().length;return `<div class="gerc gsup"><button type="button" class="gerb" data-sup><span class="gn">${raioS}Superstars</span><span class="gp${p?'':' zero'}">${p?`${p} ready`:'None ready'}</span><span class="barra"><i style="width:${n/SUPS.length*100}%"></i></span><small>${n} of ${SUPS.length}. They don’t come in packs</small></button></div>`}
